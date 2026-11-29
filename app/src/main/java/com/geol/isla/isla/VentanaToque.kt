@@ -1,0 +1,87 @@
+package com.geol.isla.isla
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.view.GestureDetector
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.WindowManager.LayoutParams as LP
+
+/**
+ * Ventana invisible que recibe los toques, del tamaño exacto de la isla.
+ *
+ * Vive en su propio hilo: cambiar el tamaño de una ventana (relayoutWindow) tarda hasta
+ * ~14 ms en el sistema y, si se hiciera en el hilo de dibujo, haría saltar cuadros.
+ * Aquí solo frena a este hilo, que no dibuja nada.
+ */
+class VentanaToque(
+    private val ctx: Context,
+    private val alTocar: Runnable,
+    private val alMantener: Runnable,
+) {
+    private val wm = ctx.getSystemService(WindowManager::class.java)
+    private val hilo = HandlerThread("IslaToque").apply { start() }
+    private val manejador = Handler(hilo.looper)
+    private val principal = Handler(Looper.getMainLooper())
+    private var vista: View? = null
+
+    private val params = LP(
+        1, 1,
+        LP.TYPE_ACCESSIBILITY_OVERLAY,
+        LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCH_MODAL or LP.FLAG_LAYOUT_IN_SCREEN or
+            LP.FLAG_LAYOUT_NO_LIMITS or LP.FLAG_NOT_TOUCHABLE,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        gravity = Gravity.TOP or Gravity.LEFT
+        title = "IslaToque"
+        layoutInDisplayCutoutMode = LP.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        fitInsetsTypes = 0
+        windowAnimations = 0
+        setCanPlayMoveAnimation(false)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    fun agregar() = manejador.post {
+        val gestos = GestureDetector(ctx, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapUp(e: MotionEvent): Boolean { principal.post(alTocar); return true }
+            override fun onLongPress(e: MotionEvent) { principal.post(alMantener) }
+        }, manejador)
+        val v = View(ctx).apply { setOnTouchListener { _, e -> gestos.onTouchEvent(e) } }
+        wm.addView(v, params)
+        vista = v
+    }
+
+    /** Recibe toques en el rectángulo dado (coordenadas de pantalla). */
+    fun colocar(x: Int, y: Int, w: Int, h: Int) = manejador.post {
+        val v = vista ?: return@post
+        val tocable = params.flags and LP.FLAG_NOT_TOUCHABLE == 0
+        if (tocable && params.x == x && params.y == y && params.width == w && params.height == h) return@post
+        params.x = x; params.y = y; params.width = w; params.height = h
+        params.flags = params.flags and LP.FLAG_NOT_TOUCHABLE.inv()
+        wm.updateViewLayout(v, params)
+    }
+
+    /** Deja pasar todos los toques. */
+    fun ocultar() = manejador.post {
+        val v = vista ?: return@post
+        if (params.flags and LP.FLAG_NOT_TOUCHABLE != 0) return@post
+        params.flags = params.flags or LP.FLAG_NOT_TOUCHABLE
+        params.width = 1; params.height = 1
+        wm.updateViewLayout(v, params)
+    }
+
+    fun quitar() {
+        manejador.post {
+            vista?.let { wm.removeViewImmediate(it) }
+            vista = null
+            hilo.quitSafely()
+        }
+    }
+}

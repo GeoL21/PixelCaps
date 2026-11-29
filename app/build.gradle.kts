@@ -1,6 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Firma propia: la clave vive fuera del repositorio (~/.local/share/isla/firma.properties).
+val firma = Properties().also { p ->
+    val f = file("${System.getProperty("user.home")}/.local/share/isla/firma.properties")
+    if (f.exists()) f.inputStream().use { p.load(it) }
 }
 
 android {
@@ -13,15 +21,31 @@ android {
         applicationId = "com.geol.isla"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "1.0"
+    }
+
+    signingConfigs {
+        if (firma.getProperty("archivo") != null) {
+            create("propia") {
+                storeFile = file(firma.getProperty("archivo"))
+                storePassword = firma.getProperty("clave")
+                keyAlias = firma.getProperty("alias")
+                keyPassword = firma.getProperty("clave")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("propia")
+        }
+        debug {
+            // La misma clave: así se puede pasar de depuración a optimizada sin desinstalar.
+            signingConfigs.findByName("propia")?.let { signingConfig = it }
         }
     }
 
@@ -52,6 +76,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.dynamicanimation)
     implementation(libs.androidx.datastore.preferences)
+    // Aplica el perfil de arranque (baseline-prof.txt) al instalar: la isla corre compilada desde el primer uso.
+    implementation(libs.androidx.profileinstaller)
 
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))

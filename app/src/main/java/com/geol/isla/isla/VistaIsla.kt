@@ -48,6 +48,9 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
     var alTocar: (() -> Unit)? = null
     var alMantener: (() -> Unit)? = null
 
+    /** Avisa cuando un contenido empieza a verse (true) o deja de verse (false). */
+    var alCambiarVisible: ((View, Boolean) -> Unit)? = null
+
     private val forma = FormaPildora()
 
     private var destino: Forma? = null
@@ -181,6 +184,7 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
         if (a != null && a.alpha > 0.01f) {
             // Primero se va el contenido, luego se mueve la forma.
             fundiendo = true
+            alCambiarVisible?.invoke(a, false)
             a.animate().alpha(0f).setDuration(DURACION_SALIDA).withLayer()
                 .setUpdateListener(oyenteFundido).withEndAction(iniciarMorph).start()
         } else {
@@ -195,7 +199,9 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
         visibility = VISIBLE
         ventana.crecer(max(ancho, d.ancho), max(alto, d.alto))
 
-        actual?.let { if (it !== siguiente) { it.animate().cancel(); it.alpha = 0f } }
+        actual?.let {
+            if (it !== siguiente) { it.animate().cancel(); it.alpha = 0f; alCambiarVisible?.invoke(it, false) }
+        }
         actual = siguiente
         actual?.alpha = 0f
 
@@ -220,6 +226,7 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
         fundidoPendiente = false
         val a = actual ?: return
         fundiendo = true
+        alCambiarVisible?.invoke(a, true)
         a.animate().alpha(1f).setDuration(DURACION_ENTRADA).withLayer()
             .setUpdateListener(oyenteFundido).withEndAction(finFundido).start()
     }

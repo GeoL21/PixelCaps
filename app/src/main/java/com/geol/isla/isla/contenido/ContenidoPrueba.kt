@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.geol.isla.isla.barras.BarraOndulada
 
 /** Contenidos de prueba de la etapa 2 (se reemplazan por los estados reales en la etapa 4). */
 object ContenidoPrueba {
@@ -57,7 +58,11 @@ object ContenidoPrueba {
         })
     }
 
+    /** Barra de la tarjeta de prueba (la usa el servicio para probar pausa y progreso). */
+    lateinit var barra: BarraOndulada
+
     fun tarjeta(ctx: Context): View = LinearLayout(ctx).apply {
+        barra = BarraOndulada(ctx).apply { progreso = 0.42f; fijarSinAnimar(activa = true) }
         orientation = LinearLayout.VERTICAL
         setPadding(ctx.dp(20f), ctx.dp(18f), ctx.dp(20f), ctx.dp(18f))
         addView(LinearLayout(ctx).apply {
@@ -71,8 +76,7 @@ object ContenidoPrueba {
                 addView(texto(ctx, "Artista de prueba", 14f, TEXTO_2, grueso = false))
             })
         })
-        addView(View(ctx).apply {
-            background = GradientDrawable().apply { setColor(ACENTO); cornerRadius = ctx.dp(3f).toFloat() }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ctx.dp(5f)).apply { topMargin = ctx.dp(22f) })
+        addView(barra, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = ctx.dp(16f) })
     }
 }

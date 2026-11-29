@@ -31,6 +31,8 @@ class IslaAccesibilidad : AccessibilityService() {
             i.getStringExtra("velocidad")?.let { v ->
                 Resortes.entries.firstOrNull { it.name.equals(v, true) }?.let { ventana?.vista?.resortes = it }
             }
+            if (i.hasExtra("pausa")) ContenidoPrueba.barra.activa = !i.getBooleanExtra("pausa", false)
+            if (i.hasExtra("progreso")) ContenidoPrueba.barra.progreso = i.getFloatExtra("progreso", 0f)
             i.getStringExtra("estado")?.let { probar(it) }
         }
     }
@@ -55,6 +57,10 @@ class IslaAccesibilidad : AccessibilityService() {
             }
         }
         v.vista.alMantener = { probar("nada") }
+        // La onda solo se anima con la tarjeta expandida y visible.
+        v.vista.alCambiarVisible = { vista, visible ->
+            if (vista === tarjeta) ContenidoPrueba.barra.enPantalla = visible
+        }
         if (BuildConfig.DEBUG) {
             registerReceiver(receptorPrueba, IntentFilter(ACCION_PRUEBA), RECEIVER_EXPORTED)
         }

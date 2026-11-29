@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo eventos de ventanas: sirven para ocultar la isla en juegos y video a pantalla completa.
+     No se lee el contenido de las pantallas. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
+    android:notificationTimeout="100"
+    android:isAccessibilityTool="false"
+    android:description="@string/accesibilidad_descripcion"
+    android:summary="@string/accesibilidad_resumen" />

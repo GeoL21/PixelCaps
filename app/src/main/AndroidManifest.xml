@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Para abrir la app de música cuando la sesión no trae su propia actividad. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".IslaApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_nombre"
+        android:supportsRtl="true"
+        android:theme="@style/Tema.Isla">
+
+        <activity
+            android:name=".ui.ActividadPrincipal"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Dibuja la isla con TYPE_ACCESSIBILITY_OVERLAY (sin permiso de superposición). -->
+        <service
+            android:name=".servicio.IslaAccesibilidad"
+            android:exported="false"
+            android:label="@string/servicio_accesibilidad"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accesibilidad" />
+        </service>
+
+        <!-- Lee notificaciones y da acceso a las sesiones de música. -->
+        <service
+            android:name=".servicio.IslaNotificaciones"
+            android:exported="false"
+            android:label="@string/servicio_notificaciones"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

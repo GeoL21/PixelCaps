@@ -52,8 +52,23 @@ class Presentador(ctx: Context, ventana: VentanaIsla, acc: Acciones) {
         vista.alMantener = { actual?.mantener() }
     }
 
+    private var suspendida = false
+
+    /** Suspendida: no se dibuja nada; se guarda lo último para mostrarlo al volver. */
+    fun suspender(si: Boolean) {
+        if (si == suspendida) return
+        suspendida = si
+        if (si) {
+            vista.ocultarYa()
+            actual = null
+        } else {
+            mostrar(ultima)
+        }
+    }
+
     fun mostrar(a: Actividad?) {
         ultima = a
+        if (suspendida) return
         val c: Contenido? = when (a) {
             null -> {
                 // Isla vacía: la música se fue. Si vuelve, se trata como nueva (tarjeta).

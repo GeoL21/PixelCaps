@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
@@ -15,6 +16,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import com.geol.isla.BuildConfig
 import com.geol.isla.config.AppsElegidas
 import com.geol.isla.config.Paleta
@@ -42,6 +44,7 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
     private var presentador: Presentador? = null
     private var arbitro: Arbitro? = null
     private var musica: FuenteMusica? = null
+    private var ahorro: Ahorro? = null
 
     private val receptorCarga = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -73,6 +76,10 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
         val m = FuenteMusica(this, a, manejador)
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
+        val ah = Ahorro(this, manejador) { p.suspender(it) }
+        ahorro = ah
+        ah.horizontal(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        ah.iniciar()
         Centro.conectarIsla(a, m)
         if (BuildConfig.DEBUG) {
             registerReceiver(receptorPrueba, IntentFilter(ACCION_PRUEBA), RECEIVER_EXPORTED)
@@ -80,15 +87,57 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) revisarBarra()
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            event.packageName?.toString()?.let { if (it != packageName) Centro.paqueteFrente = it }
+            event.packageName?.toString()?.let {
+                if (it != packageName) Centro.paqueteFrente = it
+                ahorro?.appAlFrente(it)
+            }
         }
+    }
+
+    private val rect = android.graphics.Rect()
+
+    /** Segunda mirada a las ventanas: confirma que la barra sigue sin estar. */
+    private val confirmarSinBarra = Runnable { ahorro?.barraDeEstado(hayBarraDeEstado()) }
+
+    /**
+     * Al cambiar de app o girar, la lista de ventanas pasa ~250 ms sin la barra de estado.
+     * Por eso "hay barra" se aplica al momento, pero "no hay barra" se confirma mirando de nuevo
+     * 400 ms después (así no parpadea la isla y no depende de que llegue otro evento).
+     */
+    private fun revisarBarra() {
+        manejador.removeCallbacks(confirmarSinBarra)
+        if (hayBarraDeEstado()) ahorro?.barraDeEstado(true)
+        else manejador.postDelayed(confirmarSinBarra, CONFIRMAR_SIN_BARRA_MS)
+    }
+
+    /**
+     * ¿Está la barra de estado? Es una ventana del sistema pegada arriba y de todo el ancho.
+     * En un video o juego a pantalla completa desaparece. Solo se mira el tipo y la posición
+     * de las ventanas, nunca su contenido.
+     */
+    private fun hayBarraDeEstado(): Boolean {
+        val ancho = ventana?.geo?.anchoPantalla ?: return true
+        for (w in windows) {
+            if (w.type != AccessibilityWindowInfo.TYPE_SYSTEM) continue
+            w.getBoundsInScreen(rect)
+            if (rect.top == 0 && rect.left == 0 && rect.width() >= ancho * 9 / 10 && rect.height() in 1..ancho / 3) return true
+        }
+        return false
     }
 
     override fun onInterrupt() = Unit
 
+    override fun onConfigurationChanged(nueva: Configuration) {
+        super.onConfigurationChanged(nueva)
+        // En horizontal la cámara queda a un costado: la isla se oculta.
+        ahorro?.horizontal(nueva.orientation == Configuration.ORIENTATION_LANDSCAPE)
+    }
+
     override fun onDestroy() {
         runCatching { unregisterReceiver(receptorCarga) }
+        ahorro?.detener()
         if (BuildConfig.DEBUG) runCatching { unregisterReceiver(receptorPrueba) }
         Centro.desconectarIsla()
         manejador.removeCallbacksAndMessages(null)
@@ -188,5 +237,6 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
     companion object {
         private const val TAG = "Isla"
         const val ACCION_PRUEBA = "com.geol.isla.PRUEBA"
+        private const val CONFIRMAR_SIN_BARRA_MS = 400L
     }
 }

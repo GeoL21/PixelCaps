@@ -39,8 +39,30 @@ class ActividadPrincipal : ComponentActivity() {
                     "llamada" to "Llamada", "tiempo" to "Temporizador", "carga" to "Carga", "nada" to "Quitar todo",
                 )
                     .forEach { (estado, nombre) -> Boton(nombre) { probar(estado) } }
+                Boton("Pantalla completa (prueba)") { pantallaCompleta() }
+                Boton("Girar (prueba)") { girar() }
             }
         }
+    }
+
+    private var completa = false
+
+    /** Oculta/muestra las barras del sistema, como un video a pantalla completa. */
+    private fun pantallaCompleta() {
+        completa = !completa
+        val c = window.insetsController ?: return
+        if (completa) {
+            c.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(android.view.WindowInsets.Type.systemBars())
+        } else {
+            c.show(android.view.WindowInsets.Type.systemBars())
+        }
+    }
+
+    private fun girar() {
+        requestedOrientation = if (requestedOrientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
     }
 
     private fun probar(estado: String) {

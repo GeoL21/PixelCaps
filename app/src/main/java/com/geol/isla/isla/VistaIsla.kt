@@ -198,6 +198,27 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
 
     fun ocultar() = mostrar(geo.oculta, null)
 
+    /**
+     * Oculta al instante, sin animación (pantalla apagada, pantalla completa, juego...).
+     * Corta resortes, fundidos y el precalentamiento, y apaga la onda y los relojes.
+     */
+    fun ocultarYa() {
+        coreografo.removeFrameCallback(esperarFrecuencia)
+        calentando = false
+        resorteAncho.cancel(); resorteAlto.cancel()
+        actual?.let {
+            it.animate().cancel()
+            it.alpha = 0f
+            it.visibility = INVISIBLE
+            alCambiarVisible?.invoke(it, false)
+        }
+        actual = null; siguiente = null; destino = null
+        fundiendo = false; fundidoPendiente = false
+        visibility = INVISIBLE
+        reiniciarEnCamara()
+        ventana.reposo()
+    }
+
     private fun morph() {
         val d = destino ?: return
         visibility = VISIBLE

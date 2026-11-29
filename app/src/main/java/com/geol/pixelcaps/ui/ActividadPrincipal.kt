@@ -22,17 +22,9 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.res.painterResource
+import com.geol.pixelcaps.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -148,7 +140,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
                 navigationIcon = {
                     if (seccion != null) {
                         IconButton(onClick = { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
+                            Icon(painterResource(R.drawable.tb_arrow_left), contentDescription = "Atrás")
                         }
                     }
                 },
@@ -237,20 +229,20 @@ private fun Inicio(
                 a.personalizados.isNotEmpty() -> "Personalizados"
                 a.origenColor == OrigenColor.FAVORITO -> "Color favorito"
                 else -> "Fondo de pantalla"
-            } + " · " + a.modoApp.nombre, Icons.Outlined.Palette) { ir(Seccion.COLORES) }
-            FilaNavegar("Fuente", "${if (a.fuente == Fuente.PROPIA) "Importada" else a.fuente.nombre} · ${nombreGrosor(a.grosorPrincipal)}", Icons.Outlined.TextFields) { ir(Seccion.FUENTE) }
-            FilaNavegar("Posición", if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) "Centrada" else "Ajustada", Icons.Outlined.VerticalAlignTop) { ir(Seccion.POSICION) }
+            } + " · " + a.modoApp.nombre, R.drawable.tb_palette) { ir(Seccion.COLORES) }
+            FilaNavegar("Fuente", "${if (a.fuente == Fuente.PROPIA) "Importada" else a.fuente.nombre} · ${nombreGrosor(a.grosorPrincipal)}", R.drawable.tb_typography) { ir(Seccion.FUENTE) }
+            FilaNavegar("Posición", if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) "Centrada" else "Ajustada", R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
         }
         Encabezado("Comportamiento")
         Grupo {
-            FilaNavegar("Estados", "${a.habilitados.size} activos", Icons.Outlined.Apps) { ir(Seccion.ESTADOS) }
-            FilaNavegar("Tiempos", "Mensajes ${segundos(a.telegramMs.toFloat())} · ${nombreVelocidad(a.velocidad)}", Icons.Outlined.Schedule) { ir(Seccion.TIEMPOS) }
-            FilaNavegar("Prioridad", "${a.orden.first().nombre} primero", Icons.Outlined.SwapVert) { ir(Seccion.PRIORIDAD) }
+            FilaNavegar("Estados", "${a.habilitados.size} activos", R.drawable.tb_apps) { ir(Seccion.ESTADOS) }
+            FilaNavegar("Tiempos", "Mensajes ${segundos(a.telegramMs.toFloat())} · ${nombreVelocidad(a.velocidad)}", R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
+            FilaNavegar("Prioridad", "${a.orden.first().nombre} primero", R.drawable.tb_arrows_sort) { ir(Seccion.PRIORIDAD) }
         }
         Encabezado("Sistema")
         Grupo {
-            FilaNavegar("Permisos", if (permisosOk) "Todo listo" else "Falta activar", Icons.Outlined.VerifiedUser) { ir(Seccion.PERMISOS) }
-            FilaNavegar("Respaldo", "Exportar, importar, restaurar", Icons.Outlined.CloudUpload) { ir(Seccion.RESPALDO) }
+            FilaNavegar("Permisos", if (permisosOk) "Todo listo" else "Falta activar", R.drawable.tb_shield_check) { ir(Seccion.PERMISOS) }
+            FilaNavegar("Respaldo", "Exportar, importar, restaurar", R.drawable.tb_cloud_upload) { ir(Seccion.RESPALDO) }
         }
     }
 }

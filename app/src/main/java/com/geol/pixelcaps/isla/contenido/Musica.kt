@@ -43,17 +43,17 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
     }
     private val artista = texto(ctx, 14f, Colores.ROSA, grueso = false).rol(Rol.SECUNDARIO)
     private val pausa = ImageView(ctx).apply {
-        setImageResource(R.drawable.ic_pausa)
+        setImageResource(R.drawable.tb_player_pause)
         background = GradientDrawable().apply { cornerRadius = radioBoton }
         val p = ctx.dp(11f); setPadding(p, p, p, p)
     }
     private val anterior = ImageView(ctx).apply {
-        setImageResource(R.drawable.ic_anterior)
+        setImageResource(R.drawable.tb_player_skip_back)
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
         val p = ctx.dp(11f); setPadding(p, p, p, p)
     }
     private val siguiente = ImageView(ctx).apply {
-        setImageResource(R.drawable.ic_siguiente)
+        setImageResource(R.drawable.tb_player_skip_forward)
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
         val p = ctx.dp(11f); setPadding(p, p, p, p)
     }
@@ -96,13 +96,13 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
                 arte.scaleType = ImageView.ScaleType.CENTER_CROP; arte.setPadding(0, 0, 0, 0)
             } else {
                 // Sin carátula: cuadro tonal con una nota musical (no el ícono de la app).
-                arte.setImageResource(R.drawable.ic_nota)
+                arte.setImageResource(R.drawable.tb_music)
                 arte.scaleType = ImageView.ScaleType.FIT_CENTER
                 val p = ctx.dp(15f); arte.setPadding(p, p, p, p)
             }
             pintarArte()
         }
-        pausa.setImageResource(if (m.sonando) R.drawable.ic_pausa else R.drawable.ic_reproducir)
+        pausa.setImageResource(if (m.sonando) R.drawable.tb_player_pause else R.drawable.tb_player_play)
         barra.proveedor = m
         barra.activa = m.sonando
         transcurrido.mostrar(m)

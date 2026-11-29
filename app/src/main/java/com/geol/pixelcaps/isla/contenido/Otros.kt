@@ -82,8 +82,14 @@ class ContenidoMensaje(private val ctx: Context, geo: Geometria, private val acc
         } else {
             iniciales.text = inicialesDe(m.nombre); iniciales.visibility = View.VISIBLE; foto.visibility = View.INVISIBLE
         }
-        val icono = m.icono?.let { runCatching { it.loadDrawable(ctx) }.getOrNull() }
-        if (icono != null) insignia.setImageDrawable(icono) else insignia.setImageResource(R.drawable.ic_chat)
+        // Insignia con el ícono de Tabler de cada estado (igual en todos): Telegram, WhatsApp o campana.
+        insignia.setImageResource(
+            when (m.tipo) {
+                TipoEstado.TELEGRAM -> R.drawable.tb_brand_telegram
+                TipoEstado.WHATSAPP -> R.drawable.tb_brand_whatsapp
+                else -> R.drawable.tb_bell
+            },
+        )
         pintar()
     }
 
@@ -140,9 +146,9 @@ class ContenidoMensaje(private val ctx: Context, geo: Geometria, private val acc
 class PildoraLlamada(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.pildoraAncha
 
-    private val icono = iconoCirculo(ctx, R.drawable.ic_llamada, ctx.dp(28f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.LLAMADA)
+    private val icono = iconoCirculo(ctx, R.drawable.tb_phone, ctx.dp(28f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.LLAMADA)
     private val reloj = TextoTiempo(ctx, 15f, Colores.ROSA, alFinal = false).registrar()
-    private val colgar = iconoCirculo(ctx, R.drawable.ic_colgar, ctx.dp(32f), ROJO_COLGAR, 0xFFFFFFFF.toInt())
+    private val colgar = iconoCirculo(ctx, R.drawable.tb_phone_off, ctx.dp(32f), ROJO_COLGAR, 0xFFFFFFFF.toInt())
     private var llamada: Llamada? = null
 
     override val vista: View = fila(ctx).apply {
@@ -174,7 +180,7 @@ class PildoraLlamada(private val ctx: Context, geo: Geometria, private val acc: 
 class PildoraTiempo(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.pildora
 
-    private val icono = iconoCirculo(ctx, R.drawable.ic_temporizador, ctx.dp(26f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.TEMPORIZADOR)
+    private val icono = iconoCirculo(ctx, R.drawable.tb_hourglass, ctx.dp(26f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.TEMPORIZADOR)
     private val reloj = TextoTiempo(ctx, 15f, Colores.ROSA, alFinal = true).registrar()
     private var tiempo: Tiempo? = null
 
@@ -202,7 +208,7 @@ class PildoraTiempo(private val ctx: Context, geo: Geometria, private val acc: A
 class ContenidoCarga(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.carga
 
-    private val icono = iconoCirculo(ctx, R.drawable.ic_rayo, ctx.dp(40f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.CARGA)
+    private val icono = iconoCirculo(ctx, R.drawable.tb_bolt, ctx.dp(40f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.CARGA)
     private val titulo = texto(ctx, 16f, Colores.ROSA, grueso = true).rol(Rol.PRINCIPAL)
     private val porcentaje = texto(ctx, 16f, Colores.ROSA, grueso = true).rol(Rol.ACENTO)
     private val barra = BarraOndulada(ctx).registrar()

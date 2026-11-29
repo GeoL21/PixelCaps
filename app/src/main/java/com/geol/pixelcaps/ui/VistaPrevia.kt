@@ -14,12 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -33,7 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import com.geol.pixelcaps.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -59,12 +54,13 @@ class EstadoPrevia {
     }
 
     companion object {
-        val OPCIONES: List<Pair<ImageVector, () -> Actividad?>> = listOf(
-            Icons.Outlined.MusicNote to { Ejemplos.musica() },
-            Icons.AutoMirrored.Outlined.Send to { Ejemplos.telegram() },
-            Icons.AutoMirrored.Outlined.Chat to { Ejemplos.whatsapp() },
-            Icons.Outlined.Notifications to { Ejemplos.otras() },
-            Icons.Outlined.Call to { Ejemplos.llamada() },
+        /** Íconos de Tabler (de línea) y el ejemplo que muestra cada botón. */
+        val OPCIONES: List<Pair<Int, () -> Actividad?>> = listOf(
+            R.drawable.tb_music to { Ejemplos.musica() },
+            R.drawable.tb_brand_telegram to { Ejemplos.telegram() },
+            R.drawable.tb_brand_whatsapp to { Ejemplos.whatsapp() },
+            R.drawable.tb_bell to { Ejemplos.otras() },
+            R.drawable.tb_phone to { Ejemplos.llamada() },
         )
         val NOMBRES = listOf("Música", "Telegram", "WhatsApp", "Otras apps", "Llamada")
     }
@@ -161,7 +157,7 @@ fun BotonesPrevia(estado: EstadoPrevia) {
                 modifier = Modifier.weight(1f).height(48.dp),
                 // Todas con la misma forma (como en el bosquejo): la elegida solo cambia de color.
                 shapes = FORMA_BOTON_PREVIA,
-            ) { Icon(icono, contentDescription = EstadoPrevia.NOMBRES[i], modifier = Modifier.size(22.dp)) }
+            ) { Icon(painterResource(icono), contentDescription = EstadoPrevia.NOMBRES[i], modifier = Modifier.size(22.dp)) }
         }
     }
 }

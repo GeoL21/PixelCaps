@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import com.geol.isla.estado.Arbitro
 import com.geol.isla.estado.Carga
+import com.geol.isla.estado.Ejemplos
 import com.geol.isla.estado.Llamada
 import com.geol.isla.estado.Mensaje
 import com.geol.isla.estado.Musica
@@ -53,6 +54,7 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
     private var musica: FuenteMusica? = null
     private var ahorro: Ahorro? = null
     private val alcance = MainScope()
+    private var ultimosDelFondo: Pair<Int, Int>? = null
 
     private val receptorCarga = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -156,6 +158,14 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
         super.onConfigurationChanged(nueva)
         // En horizontal la cámara queda a un costado: la isla se oculta.
         ahorro?.horizontal(nueva.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        // Cambió el fondo de pantalla (el sistema avisa con un cambio de configuración): si las
+        // letras siguen al fondo y sus colores cambiaron, se vuelve a preparar todo una vez.
+        val delFondo = Recursos.coloresDelFondo(this)
+        if (delFondo != ultimosDelFondo) {
+            ultimosDelFondo = delFondo
+            val a = Config.actual
+            if (ventana != null && (a.textoDelFondo || a.texto2DelFondo)) aplicarAjustes(a)
+        }
     }
 
     override fun onDestroy() {
@@ -257,27 +267,20 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
         }
     }
 
-    private fun musicaFalsa(sonando: Boolean) {
-        arbitro?.fijar(
-            Musica(
-                "com.geol.isla", "Canción de prueba con un título largo", "Artista de prueba", null,
-                sonando, 75_000L, 210_000L, 1f, SystemClock.elapsedRealtime(), null,
-            ),
-        )
-    }
+    private fun musicaFalsa(sonando: Boolean) { arbitro?.fijar(Ejemplos.musica(sonando)) }
 
     private fun probar(estado: String) {
         val a = arbitro ?: return
-        val ahora = System.currentTimeMillis()
         when (estado) {
             "musica" -> musicaFalsa(true)
             "fin_musica" -> a.quitar(TipoEstado.MUSICA)
-            "telegram" -> a.temporal(Mensaje(TipoEstado.TELEGRAM, "p1", "Ana", "Hola, ¿cómo vas? Te escribo por lo de mañana", null, Colores.TELEGRAM, "org.telegram.messenger", null))
-            "whatsapp" -> a.temporal(Mensaje(TipoEstado.WHATSAPP, "p2", "Familia · Mamá", "¿Vienes a comer el domingo?", null, Colores.WHATSAPP, "com.whatsapp", null))
-            "carga" -> a.temporal(Carga(64, true))
-            "llamada" -> a.fijar(Llamada("p3", "Ana", ahora - 83_000L, false, null, null))
+            "telegram" -> a.temporal(Ejemplos.telegram())
+            "whatsapp" -> a.temporal(Ejemplos.whatsapp())
+            "otras" -> a.temporal(Ejemplos.otras())
+            "carga" -> a.temporal(Ejemplos.carga())
+            "llamada" -> a.fijar(Ejemplos.llamada())
             "fin_llamada" -> a.quitar(TipoEstado.LLAMADA)
-            "tiempo" -> a.fijar(Tiempo("p4", ahora + 5 * 60_000L, true, true, "", null))
+            "tiempo" -> a.fijar(Ejemplos.tiempo())
             "fin_tiempo" -> a.quitar(TipoEstado.TEMPORIZADOR)
             "nada" -> a.quitarTodo()
         }

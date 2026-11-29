@@ -29,7 +29,7 @@ import kotlin.math.min
  *    fundido sobre una capa por hardware temporal (withLayer) y nunca se vuelve a medir.
  *  - No se crean objetos por cuadro: los Runnable, propiedades y oyentes se crean una vez.
  */
-class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ctx) {
+class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(ctx) {
 
     private val geo get() = ventana.geo
 

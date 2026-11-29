@@ -12,7 +12,14 @@ import java.io.File
  * cambio de configuración, nunca durante el dibujo ni una animación.
  */
 class Recursos(ctx: Context, val ajustes: Ajustes) {
-    val colores: Colores = ajustes.colores
+    /** Colores efectivos: los elegidos, con las letras del fondo de pantalla si así se pidió. */
+    val colores: Colores = ajustes.colores.let { c ->
+        val (t1, t2) = coloresDelFondo(ctx)
+        c.copy(
+            texto = if (ajustes.textoDelFondo) t1 else c.texto,
+            texto2 = if (ajustes.texto2DelFondo) t2 else c.texto2,
+        )
+    }
     val tipoPrincipal: Typeface = fuente(ctx, ajustes, ajustes.grosorPrincipal)
     val tipoSecundario: Typeface = fuente(ctx, ajustes, ajustes.grosorSecundario)
 
@@ -37,6 +44,13 @@ class Recursos(ctx: Context, val ajustes: Ajustes) {
 
     companion object {
         private val cache = HashMap<String, Typeface>()
+
+        /**
+         * Tonos claros de la paleta que Android saca del fondo de pantalla (Material You), para
+         * leerse bien sobre negro: principal casi blanco teñido, secundario un poco más tenue.
+         */
+        fun coloresDelFondo(ctx: Context): Pair<Int, Int> =
+            ctx.getColor(android.R.color.system_accent1_50) to ctx.getColor(android.R.color.system_accent2_200)
 
         /** Typeface para la fuente y el grosor pedidos (las variables usan el eje 'wght'). */
         fun fuente(ctx: Context, a: Ajustes, grosor: Int): Typeface {

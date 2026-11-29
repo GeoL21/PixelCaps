@@ -73,6 +73,14 @@ class PintorBarra(private val densidad: Float) {
         construir()
     }
 
+    /** Fracción (0..1) que corresponde a la coordenada [x]: para los deslizadores. */
+    fun fraccionEn(x: Float): Float {
+        val margen = max(grosorActivo, anchoIndicador) / 2f
+        val x0 = margen
+        val x1 = ancho - max(margen, radioPunto)
+        return if (x1 <= x0) 0f else ((x - x0) / (x1 - x0)).coerceIn(0f, 1f)
+    }
+
     /** Alto mínimo que necesita la barra (onda o indicador, lo que sea mayor). */
     fun altoNecesario(): Int = (max(altoIndicador, 2 * amplitud + grosorActivo) + 2 * densidad).toInt()
 

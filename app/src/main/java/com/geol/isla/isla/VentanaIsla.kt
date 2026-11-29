@@ -19,20 +19,20 @@ import kotlin.math.roundToInt
  *  - Toque ([VentanaToque]): invisible, del tamaño de la forma actual, en su propio hilo.
  *    Fuera de la isla los toques pasan a lo que esté debajo (por ejemplo, la barra de estado).
  */
-class VentanaIsla(private val ctx: Context) {
+class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
 
     private val wm = ctx.getSystemService(WindowManager::class.java)
-    var geo = Geometria.medir(ctx)
+    override var geo = Geometria.medir(ctx)
         private set
 
     /** Nueva geometría (cambió la posición o el tamaño en los ajustes). Solo con la isla quieta. */
-    fun reconfigurar(nueva: Geometria) {
+    override fun reconfigurar(nueva: Geometria) {
         geo = nueva
         medidasFijas()
         if (agregada) wm.updateViewLayout(raiz, params)
         vista.reiniciarEnCamara()
     }
-    val vista = VistaIsla(ctx, this)
+    override val vista = VistaIsla(ctx, this)
 
     /**
      * Raíz de la ventana, siempre visible y sin nada que dibujar. La isla se oculta DENTRO de
@@ -87,12 +87,12 @@ class VentanaIsla(private val ctx: Context) {
     }
 
     /** Al empezar una transición. Solo en Android 13–14 hace falta tocar la ventana (frecuencia). */
-    fun crecer(@Suppress("UNUSED_PARAMETER") anchoForma: Float, @Suppress("UNUSED_PARAMETER") altoForma: Float) {
+    override fun crecer(anchoForma: Float, altoForma: Float) {
         if (frecuencia(true) && agregada) wm.updateViewLayout(raiz, params)
     }
 
     /** Al terminar: la zona de toque toma el tamaño de la forma final. */
-    fun ajustar(anchoForma: Float, altoForma: Float) {
+    override fun ajustar(anchoForma: Float, altoForma: Float) {
         val g = geo
         toque.colocar(
             (g.centroX - anchoForma / 2f).roundToInt(), g.arriba.roundToInt(),
@@ -102,7 +102,7 @@ class VentanaIsla(private val ctx: Context) {
     }
 
     /** Isla oculta: no se dibuja nada y todos los toques pasan. */
-    fun reposo() {
+    override fun reposo() {
         toque.ocultar()
         if (frecuencia(false) && agregada) wm.updateViewLayout(raiz, params)
     }

@@ -24,7 +24,7 @@ import com.geol.isla.isla.contenido.TarjetaMusica
  * Traduce la actividad elegida por el árbitro a un contenido y una forma.
  * Si el contenido no cambia, solo actualiza sus datos (sin transición).
  */
-class Presentador(private val ctx: Context, private val ventana: VentanaIsla, private val acc: Acciones) {
+class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, private val acc: Acciones) {
 
     private val vista = ventana.vista
     private val manejador = Handler(Looper.getMainLooper())

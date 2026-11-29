@@ -58,6 +58,9 @@ data class Ajustes(
     val habilitados: Set<TipoEstado> = TipoEstado.entries.toSet(),
     val orden: List<TipoEstado> = TipoEstado.ORDEN_POR_DEFECTO,
     val colores: Colores = Colores(),
+    /** Letras del color del fondo de pantalla (Material You). Apagado = el color elegido. */
+    val textoDelFondo: Boolean = true,
+    val texto2DelFondo: Boolean = true,
     // Onda de las barras
     val ondaAltura: Float = 3f,
     val ondaLargo: Float = 34f,
@@ -104,6 +107,7 @@ data class Ajustes(
         put("habilitados", JSONArray(habilitados.map { it.name }))
         put("orden", JSONArray(orden.map { it.name }))
         put("colores", colores.aJson())
+        put("textoDelFondo", textoDelFondo); put("texto2DelFondo", texto2DelFondo)
         put("ondaAltura", ondaAltura.toDouble()); put("ondaLargo", ondaLargo.toDouble())
         put("ondaVelocidad", ondaVelocidad.toDouble()); put("ondaAnimada", ondaAnimada)
         put("fuente", fuente.name); put("fuentePropia", fuentePropia ?: JSONObject.NULL)
@@ -128,6 +132,8 @@ data class Ajustes(
                 habilitados = j.optJSONArray("habilitados")?.let { a -> tipos(a).toSet() } ?: d.habilitados,
                 orden = j.optJSONArray("orden")?.let { a -> completarOrden(tipos(a)) } ?: d.orden,
                 colores = j.optJSONObject("colores")?.let { Colores.deJson(it) } ?: d.colores,
+                textoDelFondo = j.optBoolean("textoDelFondo", d.textoDelFondo),
+                texto2DelFondo = j.optBoolean("texto2DelFondo", d.texto2DelFondo),
                 ondaAltura = j.optDouble("ondaAltura", d.ondaAltura.toDouble()).toFloat().coerceIn(0f, 8f),
                 ondaLargo = j.optDouble("ondaLargo", d.ondaLargo.toDouble()).toFloat().coerceIn(8f, 80f),
                 ondaVelocidad = j.optDouble("ondaVelocidad", d.ondaVelocidad.toDouble()).toFloat().coerceIn(0f, 80f),

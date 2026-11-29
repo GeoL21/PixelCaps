@@ -13,6 +13,7 @@
         android:name=".PixelCapsApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/reglas_respaldo"
+        android:localeConfig="@xml/locales_config"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_nombre"
@@ -27,6 +28,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Respuesta rápida desde la isla (cuadro con teclado). -->
+        <activity
+            android:name=".ui.ActividadResponder"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Tema.PixelCaps.Responder" />
 
         <!-- Dibuja la isla con TYPE_ACCESSIBILITY_OVERLAY (sin permiso de superposición). -->
         <service

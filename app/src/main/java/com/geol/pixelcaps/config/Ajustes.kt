@@ -6,10 +6,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Fuentes: Google Sans Flex incluida (licencia OFL), la del sistema y una importada. */
-enum class Fuente(val nombre: String, val archivo: String?) {
-    GOOGLE_SANS_FLEX("Google Sans Flex", "fuentes/GoogleSansFlex.ttf"),
-    SISTEMA("Sistema", null),
-    PROPIA("Importada", null),
+enum class Fuente(val archivo: String?) {
+    GOOGLE_SANS_FLEX("fuentes/GoogleSansFlex.ttf"),
+    SISTEMA(null),
+    PROPIA(null),
 }
 
 /** Colores del ícono de un estado. Con [marca], se usa el color de la app (Telegram, WhatsApp…). */
@@ -48,7 +48,11 @@ data class Colores(
 data class PaletaGuardada(val nombre: String, val colores: Colores)
 
 /** Apariencia de la app de configuración (la isla siempre es negra AMOLED). */
-enum class ModoApp(val nombre: String) { CLARO("Claro"), OSCURO("Oscuro"), SISTEMA("Según el sistema") }
+enum class ModoApp(@androidx.annotation.StringRes val nombre: Int) {
+    CLARO(com.geol.pixelcaps.R.string.modo_claro),
+    OSCURO(com.geol.pixelcaps.R.string.modo_oscuro),
+    SISTEMA(com.geol.pixelcaps.R.string.modo_sistema_largo),
+}
 
 /** De dónde sale la paleta: del fondo de pantalla (Material You) o de un color favorito. */
 enum class OrigenColor { FONDO, FAVORITO }
@@ -86,7 +90,7 @@ data class Ajustes(
     val ondaLargo: Float = 34f,
     val ondaVelocidad: Float = 28f,
     val ondaAnimada: Boolean = true,
-    // Fuente
+    // Fuente: siempre Google Sans Flex (estos campos se conservan solo para leer respaldos viejos).
     val fuente: Fuente = Fuente.GOOGLE_SANS_FLEX,
     val fuentePropia: String? = null,
     val grosorPrincipal: Int = 700,

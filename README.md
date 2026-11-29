@@ -1,5 +1,7 @@
 # PixelCaps
 
+[English](README.en.md) · **Español**
+
 Una **isla dinámica** para Android, hecha a medida para el Pixel 9 Pro XL (funciona desde Android 13).
 Sobre la cámara frontal muestra la música, tus mensajes de Telegram y WhatsApp, las llamadas,
 el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AMOLED.
@@ -10,21 +12,35 @@ el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AM
 - **Privada**: **no tiene permiso de internet**. Nada de lo que ve sale de tu teléfono.
 - **Material You**: la app y la isla toman sus colores de tu fondo de pantalla y cambian con él
   (o de tu color favorito, si lo eliges). La isla siempre es negra AMOLED.
-- **Modo claro y oscuro** para la app de configuración (claro por defecto).
-- **Personalizable**: cualquier color fijado a mano, fuente (Google Sans Flex incluida), tiempos,
-  prioridad entre estados, posición y tamaño, con vista previa en vivo.
+- **Mensajes**: foto del contacto, nombre, hora y mensaje; al tocar la isla, **Responder** y **Marcar como leído**.
+- **Modo claro y oscuro** para la app de configuración (claro por defecto; oscuro en negro puro).
+- **En tu idioma**: español e inglés, según el idioma del teléfono (o el que elijas para la app).
+- **Personalizable**: colores, tiempos, prioridad entre estados, posición y tamaño, con vista previa en vivo.
+  Fuente: Google Sans Flex. Íconos: Tabler Icons.
 
 > PixelCaps es un proyecto independiente y **no está afiliado a Google**. "Pixel" y "Google Sans Flex"
 > son marcas de Google LLC.
 
-## Instalar (desde el teléfono, sin PC)
+## Instalar
+
+**Por qué puede bloquearse:** Play Protect desconfía de las apps que usan accesibilidad y leen
+notificaciones si no vienen de Play Store, aunque PixelCaps **no tiene permiso de internet**.
+
+### Opción recomendada: Obtainium (instala y actualiza solo)
+
+1. Instala [Obtainium](https://github.com/ImranR98/Obtainium/releases) (app libre que descarga apps desde GitHub).
+2. En Obtainium toca **Agregar app**, pega `https://github.com/GeoL21/PixelCaps` y toca **Agregar**.
+3. Toca **Instalar**. Desde entonces te avisará de cada versión nueva.
+4. Abre PixelCaps: el **asistente de bienvenida** te lleva a cada permiso con un toque.
+
+### Alternativa: desde el navegador
 
 1. Descarga la última `PixelCaps-X.Y.apk` de [Releases](https://github.com/GeoL21/PixelCaps/releases).
-2. Ábrela y permite **instalar apps desconocidas** para tu navegador o el gestor de archivos.
-3. Abre PixelCaps: el **asistente de bienvenida** te lleva a cada permiso con un toque.
-
-**Actualizaciones automáticas**: instala [Obtainium](https://github.com/ImranR98/Obtainium), toca
-*Agregar app* y pega `https://github.com/GeoL21/PixelCaps`. Te avisará de cada versión nueva.
+2. Si Play Protect la bloquea: abre **Play Store → tu foto → Play Protect → ⚙️** y apaga un momento
+   **Analizar apps con Play Protect**.
+3. Abre la APK y permite **instalar apps desconocidas** para tu navegador o el gestor de archivos.
+4. **Vuelve a encender** "Analizar apps con Play Protect".
+5. Abre PixelCaps y sigue el asistente.
 
 **Comprobar que la APK es la original** (opcional): la huella SHA-256 del certificado de firma es
 
@@ -40,6 +56,10 @@ el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AM
 |---|---|---|
 | Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos) y si la barra de estado está visible (pantalla completa). | No lee el contenido de las pantallas: solo el tipo y la posición de las ventanas. |
 | Acceso a notificaciones | Leer la música (MediaSession), los mensajes de Telegram/WhatsApp y de las apps que elijas, las llamadas y el temporizador del Reloj. | No guarda el texto de los mensajes (solo una huella para no repetir avisos) y no los envía a ningún lado. |
+
+**Notificaciones dobles**: al llegar un mensaje, Android también muestra su notificación emergente y
+la isla tapa la mitad. En *PixelCaps → Permisos → Evitar notificaciones dobles* hay botones que abren
+los ajustes de notificaciones de WhatsApp y Telegram para desactivar "Mostrar en la pantalla".
 
 **Aviso "Revisar app con acceso total a dispositivos"**: Android lo muestra con cualquier app que use
 el servicio de accesibilidad sin ser una ayuda para personas con discapacidad (islas, gestos,

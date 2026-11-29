@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.ui
 
+import com.geol.pixelcaps.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,15 +32,16 @@ import androidx.compose.ui.unit.sp
  */
 @Composable
 fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val ctx = LocalContext.current
     val c = LocalColores.current
     @Suppress("UNUSED_VARIABLE") val r = revision // se vuelve a leer al volver de Ajustes
     val acc = accesibilidadActiva(ctx)
     val noti = notificacionesActivas(ctx)
 
-    Text("Bienvenido a PixelCaps", color = c.texto, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+    Text(res.getString(R.string.bienvenido), color = c.texto, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
     Text(
-        "Una isla dinámica sobre la cámara: música, mensajes, llamadas, temporizador y carga.",
+        res.getString(R.string.bienvenido_texto),
         color = c.texto2, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
     )
     Grupo {
@@ -47,7 +49,7 @@ fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
             Text("🔒", fontSize = 22.sp)
             Spacer(Modifier.width(12.dp))
             Text(
-                "Sin internet: nada de lo que PixelCaps ve sale de tu teléfono.",
+                res.getString(R.string.sin_internet),
                 color = c.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             )
         }
@@ -55,22 +57,17 @@ fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
     Spacer(Modifier.height(8.dp))
 
     Paso(
-        numero = 1, hecho = acc, titulo = "Servicio de accesibilidad",
-        texto = "Dibuja la isla sobre la cámara y la oculta en juegos y videos. No lee lo que hay en tu pantalla. " +
-            "En la lista, toca PixelCaps (en \"Apps descargadas\") y actívalo.",
-        boton = "Activar accesibilidad",
+        numero = 1, hecho = acc, titulo = res.getString(R.string.perm_accesibilidad),
+        texto = res.getString(R.string.paso_acc_texto),
+        boton = res.getString(R.string.activar_acc),
     ) { abrirAccesibilidad(ctx) }
     if (!acc) {
         Grupo {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                Text("Vas a ver un aviso de Android", color = c.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(res.getString(R.string.aviso_android_titulo), color = c.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Al activar la accesibilidad, Android muestra \"Revisar app con acceso total a dispositivos\". " +
-                        "Sale con cualquier app que use la accesibilidad para algo que no es una ayuda para personas " +
-                        "con discapacidad (islas, gestos, automatización). PixelCaps la usa solo para dibujar la isla y " +
-                        "saber si hay un juego o un video a pantalla completa: no lee lo que escribes, no toca nada por ti " +
-                        "y no tiene internet. Puedes cerrar el aviso con la ✕.",
+                    res.getString(R.string.aviso_android_texto),
                     color = c.texto2, fontSize = 15.sp,
                 )
             }
@@ -78,23 +75,24 @@ fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
         Spacer(Modifier.height(10.dp))
     }
     Paso(
-        numero = 2, hecho = noti, titulo = "Acceso a notificaciones",
-        texto = "Para mostrar la música, tus mensajes, las llamadas y el temporizador. No guarda el texto de tus mensajes.",
-        boton = "Activar notificaciones",
+        numero = 2, hecho = noti, titulo = res.getString(R.string.perm_notificaciones),
+        texto = res.getString(R.string.paso_noti_texto),
+        boton = res.getString(R.string.activar_noti),
     ) { abrirNotificaciones(ctx) }
 
+    // Paso 3: quitar la notificación emergente de WhatsApp y Telegram (si no, sale doble).
+    Paso3Dobles()
+
     if (!acc || !noti) {
-        Encabezado("¿El interruptor sale en gris?")
+        Encabezado(res.getString(R.string.gris_titulo))
         Grupo {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Text(
-                    "Android bloquea estos permisos en apps instaladas fuera de una tienda (\"Ajuste restringido\"). " +
-                        "Toca el interruptor en gris una vez, vuelve aquí y abre Info de la app → ⋮ (arriba a la derecha) → " +
-                        "Permitir ajustes restringidos. Luego repite el paso.",
+                    res.getString(R.string.gris_texto),
                     color = c.texto2, fontSize = 15.sp,
                 )
             }
-            FilaNavegar("Abrir Info de la app", null) { abrirInfoApp(ctx) }
+            FilaNavegar(res.getString(R.string.abrir_info_app), null) { abrirInfoApp(ctx) }
         }
     }
 
@@ -104,16 +102,17 @@ fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
             onClick = alTerminar,
             modifier = Modifier.fillMaxWidth().height(56.dp),
             colors = ButtonDefaults.buttonColors(),
-        ) { Text("Empezar", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+        ) { Text(res.getString(R.string.empezar), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
     } else {
         TextButton(onClick = alTerminar, modifier = Modifier.fillMaxWidth()) {
-            Text("Ahora no", color = c.texto2, fontSize = 16.sp)
+            Text(res.getString(R.string.ahora_no), color = c.texto2, fontSize = 16.sp)
         }
     }
 }
 
 @Composable
 private fun Paso(numero: Int, hecho: Boolean, titulo: String, texto: String, boton: String, alPulsar: () -> Unit) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     Grupo {
         Column(Modifier.padding(18.dp)) {
@@ -131,7 +130,7 @@ private fun Paso(numero: Int, hecho: Boolean, titulo: String, texto: String, bot
             Text(texto, color = c.texto2, fontSize = 15.sp)
             Spacer(Modifier.height(12.dp))
             if (hecho) {
-                Text("Activo", color = c.acento, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(res.getString(R.string.activo), color = c.acento, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             } else {
                 Button(
                     onClick = alPulsar,
@@ -144,3 +143,11 @@ private fun Paso(numero: Int, hecho: Boolean, titulo: String, texto: String, bot
     Spacer(Modifier.height(10.dp))
 }
 
+
+@Composable
+private fun Paso3Dobles() {
+    val res = androidx.compose.ui.platform.LocalResources.current
+    Encabezado("3 · " + androidx.compose.ui.res.stringResource(com.geol.pixelcaps.R.string.dobles_titulo))
+    GrupoNotificacionesDobles()
+    Spacer(Modifier.height(10.dp))
+}

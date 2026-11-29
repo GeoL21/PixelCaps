@@ -27,6 +27,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
@@ -47,7 +48,9 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import com.geol.pixelcaps.R
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -58,10 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.geol.pixelcaps.isla.barras.EstiloBarra
 import com.geol.pixelcaps.isla.barras.PintorBarra
-import java.util.Locale
 import kotlin.math.roundToInt
 
-val ES: Locale = Locale.forLanguageTag("es")
 
 /** Vibración corta en cada paso de un deslizador (como Material 3 Expressive). */
 fun android.view.View.tic() {
@@ -125,10 +126,10 @@ fun Grupo(contenido: @Composable () -> Unit) {
 
 /** Ícono en un círculo tonal (secondaryContainer). */
 @Composable
-fun IconoTonal(icono: ImageVector, tam: Int = 40) {
+fun IconoTonal(@DrawableRes icono: Int, tam: Int = 40) {
     val c = LocalColores.current
     Box(Modifier.size(tam.dp).clip(CircleShape).background(c.contenedor), contentAlignment = Alignment.Center) {
-        Icon(icono, null, tint = c.sobreContenedor, modifier = Modifier.size((tam * 0.55f).dp))
+        Icon(painterResource(icono), null, tint = c.sobreContenedor, modifier = Modifier.size((tam * 0.55f).dp))
     }
 }
 
@@ -139,7 +140,7 @@ fun Fila(
     alPulsar: (() -> Unit)? = null,
     izquierda: (@Composable () -> Unit)? = null,
     derecha: (@Composable () -> Unit)? = null,
-    icono: ImageVector? = null,
+    @DrawableRes icono: Int? = null,
 ) {
     val c = LocalColores.current
     Row(
@@ -161,12 +162,23 @@ fun Fila(
 
 /** Fila que abre otra pantalla (sin flecha: en M3 Expressive toda la fila es el botón). */
 @Composable
-fun FilaNavegar(titulo: String, detalle: String? = null, icono: ImageVector? = null, alPulsar: () -> Unit) =
+fun FilaNavegar(titulo: String, detalle: String? = null, @DrawableRes icono: Int? = null, alPulsar: () -> Unit) =
     Fila(titulo, detalle, alPulsar, icono = icono)
 
+/** Interruptor con el check dentro del círculo cuando está activado (como en los Ajustes del Pixel). */
 @Composable
-fun FilaInterruptor(titulo: String, detalle: String? = null, valor: Boolean, icono: ImageVector? = null, alCambiar: (Boolean) -> Unit) =
-    Fila(titulo, detalle, alPulsar = { alCambiar(!valor) }, icono = icono, derecha = { Switch(checked = valor, onCheckedChange = alCambiar) })
+fun Interruptor(valor: Boolean, alCambiar: (Boolean) -> Unit) =
+    Switch(
+        checked = valor,
+        onCheckedChange = alCambiar,
+        thumbContent = if (valor) {
+            { Icon(painterResource(R.drawable.tb_check), null, Modifier.size(SwitchDefaults.IconSize)) }
+        } else null,
+    )
+
+@Composable
+fun FilaInterruptor(titulo: String, detalle: String? = null, valor: Boolean, @DrawableRes icono: Int? = null, alCambiar: (Boolean) -> Unit) =
+    Fila(titulo, detalle, alPulsar = { alCambiar(!valor) }, icono = icono, derecha = { Interruptor(valor, alCambiar) })
 
 @Composable
 fun Muestra(color: Int, tam: Int = 28) {
@@ -279,4 +291,5 @@ fun Deslizador(
     }
 }
 
-fun segundos(ms: Float) = String.format(ES, "%.1f s", ms / 1000f)
+/** Segundos con el formato del teléfono (1.5 s / 1,5 s). */
+fun segundos(ms: Float) = String.format("%.1f s", ms / 1000f)

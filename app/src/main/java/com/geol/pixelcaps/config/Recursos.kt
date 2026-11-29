@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Typeface
 import android.util.Log
 import com.geol.pixelcaps.isla.barras.EstiloBarra
-import java.io.File
 
 /**
  * Todo lo que la isla necesita para dibujar, ya preparado a partir de [Ajustes]: fuentes
@@ -91,31 +90,19 @@ class Recursos(ctx: Context, val ajustes: Ajustes) {
         /** Para detectar un cambio de fondo de pantalla: el acento de la paleta del sistema. */
         fun huellaDelFondo(ctx: Context): Int = ctx.getColor(android.R.color.system_accent1_200) xor ctx.getColor(android.R.color.system_neutral1_50)
 
-        /** Typeface para la fuente y el grosor pedidos (las variables usan el eje 'wght'). */
-        fun fuente(ctx: Context, a: Ajustes, grosor: Int): Typeface {
-            val clave = "${a.fuente}|${a.fuentePropia}|$grosor"
+        /**
+         * Typeface de Google Sans Flex (la única fuente de PixelCaps) con el grosor pedido, usando
+         * el eje 'wght' de la fuente variable.
+         */
+        fun fuente(ctx: Context, @Suppress("UNUSED_PARAMETER") a: Ajustes, grosor: Int): Typeface {
+            val clave = "gsf|$grosor"
             cache[clave]?.let { return it }
             val t: Typeface = try {
-                when (a.fuente) {
-                    Fuente.SISTEMA -> Typeface.create(Typeface.DEFAULT, grosor, false)
-                    Fuente.PROPIA -> {
-                        // Solo archivos dentro de la carpeta privada de la app (lo importado con el selector).
-                        val dir = File(ctx.filesDir, "fuentes").canonicalPath
-                        val f = a.fuentePropia?.let { File(it) }?.takeIf { it.canRead() && it.canonicalPath.startsWith(dir) }
-                        if (f == null) Typeface.create(Typeface.DEFAULT, grosor, false)
-                        else {
-                            // Si la fuente importada no es variable, el eje se ignora y el grosor
-                            // se simula con la versión "negrita" del sistema.
-                            val base = Typeface.Builder(f).setFontVariationSettings("'wght' $grosor").build()
-                            Typeface.create(base, grosor, false)
-                        }
-                    }
-                    else -> Typeface.Builder(ctx.assets, a.fuente.archivo!!)
-                        .setFontVariationSettings("'wght' $grosor")
-                        .build()
-                }
+                Typeface.Builder(ctx.assets, Fuente.GOOGLE_SANS_FLEX.archivo!!)
+                    .setFontVariationSettings("'wght' $grosor")
+                    .build()
             } catch (e: Exception) {
-                Log.w("PixelCaps", "No se pudo cargar la fuente ${a.fuente}", e)
+                Log.w("PixelCaps", "No se pudo cargar Google Sans Flex", e)
                 Typeface.create(Typeface.DEFAULT, grosor, false)
             }
             if (cache.size > 24) cache.clear()

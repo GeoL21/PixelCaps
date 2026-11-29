@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import kotlin.math.roundToInt
+import com.geol.pixelcaps.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,42 +65,45 @@ typealias Cambiar = ((Ajustes) -> Ajustes) -> Unit
 
 @Composable
 fun PantallaEstados(a: Ajustes, cambiar: Cambiar, alElegirApps: () -> Unit) {
-    Encabezado("Qué aparece en la isla")
+    val res = androidx.compose.ui.platform.LocalResources.current
+    Encabezado(res.getString(R.string.estados_encabezado))
     Grupo {
         for (t in TipoEstado.entries) {
-            FilaInterruptor(t.nombre, detalleEstado(t), t in a.habilitados) { si ->
+            FilaInterruptor(res.getString(t.nombre), res.getString(detalleEstado(t)), t in a.habilitados) { si ->
                 cambiar { it.copy(habilitados = if (si) it.habilitados + t else it.habilitados - t) }
             }
         }
     }
-    Encabezado("Otras apps")
-    Grupo { FilaNavegar("Elegir apps", "${a.apps.size} elegidas", alPulsar = alElegirApps) }
+    Encabezado(res.getString(R.string.estado_otras))
+    Grupo { FilaNavegar(res.getString(R.string.sec_apps), res.getQuantityString(R.plurals.apps_elegidas, a.apps.size, a.apps.size), alPulsar = alElegirApps) }
 }
 
-private fun detalleEstado(t: TipoEstado) = when (t) {
-    TipoEstado.LLAMADA -> "Tiempo en curso y botón para colgar"
-    TipoEstado.TEMPORIZADOR -> "Temporizador y cronómetro del Reloj"
-    TipoEstado.MUSICA -> "Cualquier app con controles de música"
-    TipoEstado.TELEGRAM -> "Nombre y una línea del mensaje"
-    TipoEstado.WHATSAPP -> "WhatsApp y WhatsApp Business"
-    TipoEstado.OTRAS -> "Notificaciones de las apps que elijas"
-    TipoEstado.CARGA -> "Al conectar el cargador"
+@androidx.annotation.StringRes
+private fun detalleEstado(t: TipoEstado): Int = when (t) {
+    TipoEstado.LLAMADA -> R.string.det_llamada
+    TipoEstado.TEMPORIZADOR -> R.string.det_temporizador
+    TipoEstado.MUSICA -> R.string.det_musica
+    TipoEstado.TELEGRAM -> R.string.det_telegram
+    TipoEstado.WHATSAPP -> R.string.det_whatsapp
+    TipoEstado.OTRAS -> R.string.det_otras
+    TipoEstado.CARGA -> R.string.det_carga
 }
 
 // ---------------- 2. Colores ----------------
 
 /** Estilos rápidos predefinidos: color semilla (null = fondo de pantalla). */
-private val ESTILOS: List<Pair<String, Int?>> = listOf(
-    "Fondo de pantalla" to null,
-    "Rosa" to 0xFFE8A0B4.toInt(),
-    "Azul" to 0xFF8AB4F8.toInt(),
-    "Blanco" to 0xFFFFFFFF.toInt(),
+private val ESTILOS: List<Pair<Int, Int?>> = listOf(
+    R.string.colores_fondo_pantalla to null,
+    R.string.estilo_rosa to 0xFFE8A0B4.toInt(),
+    R.string.estilo_azul to 0xFF8AB4F8.toInt(),
+    R.string.estilo_blanco to 0xFFFFFFFF.toInt(),
 )
 
 /** Círculo de estilo: mitad el color de la paleta, mitad el fondo de la isla; anillo si está elegido. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CirculoEstilo(texto: Int, fondo: Int, elegido: Boolean, descripcion: String, alPulsar: () -> Unit, alMantener: (() -> Unit)? = null) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     androidx.compose.foundation.layout.Box(
         Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape)
@@ -121,6 +127,7 @@ private class EdicionColor(
 
 @Composable
 fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val ctx = LocalContext.current
     val c = LocalColores.current
     val d = Colores()
@@ -130,22 +137,22 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     var editando by remember { mutableStateOf<EdicionColor?>(null) }
     var borrarPaleta by remember { mutableStateOf<PaletaGuardada?>(null) }
 
-    /** Un color que sigue la paleta salvo que el usuario lo fije; "Restaurar" lo devuelve a la paleta. */
+    /** Un color que sigue la paleta salvo que el usuario lo fije; res.getString(R.string.restaurar) lo devuelve a la paleta. */
     fun dinamico(t: String, clave: String, actual: Int, f: (Colores, Int) -> Colores) {
         editando = EdicionColor(t, actual,
             fijar = { aj, v -> aj.copy(colores = f(aj.colores, v), personalizados = aj.personalizados + clave) },
             restaurar = { aj -> aj.copy(personalizados = aj.personalizados - clave) })
     }
-    /** Un color fijo (fondo y borde de la isla); "Restaurar" vuelve al valor por defecto. */
+    /** Un color fijo (fondo y borde de la isla); res.getString(R.string.restaurar) vuelve al valor por defecto. */
     fun fijo(t: String, actual: Int, pd: Int, f: (Colores, Int) -> Colores) {
         editando = EdicionColor(t, actual,
             fijar = { aj, v -> aj.copy(colores = f(aj.colores, v)) },
             restaurar = { aj -> aj.copy(colores = f(aj.colores, pd)) })
     }
-    fun estado(clave: String) = if (clave in m) "Fijado a mano" else "Sigue la paleta"
+    fun estado(clave: String) = if (clave in m) res.getString(R.string.color_fijado) else res.getString(R.string.color_sigue)
 
     // ---- Estilos rápidos ----
-    Encabezado("Estilos rápidos")
+    Encabezado(res.getString(R.string.estilos_rapidos))
     Grupo {
         androidx.compose.foundation.layout.Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
@@ -156,7 +163,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
                 else a.copy(origenColor = OrigenColor.FAVORITO, colorFavorito = semilla, personalizados = emptySet())
                 val elegido = m.isEmpty() && (if (semilla == null) a.origenColor == OrigenColor.FONDO
                     else a.origenColor == OrigenColor.FAVORITO && a.colorFavorito == semilla)
-                CirculoEstilo(Recursos.paletaIsla(ctx, opcion).acento, a.colores.fondo, elegido, nombre, { cambiar { opcion.copy(modoApp = it.modoApp, colores = it.colores) } })
+                CirculoEstilo(Recursos.paletaIsla(ctx, opcion).acento, a.colores.fondo, elegido, res.getString(nombre), { cambiar { opcion.copy(modoApp = it.modoApp, colores = it.colores) } })
             }
             // Paletas guardadas (mantener para borrar)
             for (p in a.paletas) {
@@ -171,14 +178,14 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
                 Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (propio) c.acento else c.contenedor)
                     .clickable {
-                        editando = EdicionColor("Tu color", a.colorFavorito,
+                        editando = EdicionColor(res.getString(R.string.tu_color), a.colorFavorito,
                             fijar = { aj, v -> aj.copy(origenColor = OrigenColor.FAVORITO, colorFavorito = v, personalizados = emptySet()) },
                             restaurar = { aj -> aj.copy(origenColor = OrigenColor.FONDO, personalizados = emptySet()) })
                     },
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Rounded.Add, contentDescription = "Crear un estilo con tu color",
+                    painterResource(R.drawable.tb_plus), contentDescription = res.getString(R.string.crear_estilo),
                     tint = if (propio) c.sobreAcento else c.sobreContenedor,
                 )
             }
@@ -186,73 +193,68 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     }
 
     // ---- Isla ----
-    Encabezado("Isla")
+    Encabezado(res.getString(R.string.enc_isla))
     Grupo {
-        FilaColor("Fondo", a.colores.fondo) { fijo("Fondo de la isla", a.colores.fondo, d.fondo) { cc, v -> cc.copy(fondo = v) } }
-        FilaColor("Borde", a.colores.borde) { fijo("Borde", a.colores.borde, d.borde) { cc, v -> cc.copy(borde = v) } }
-        Deslizador("Grosor del borde", a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) "Sin borde" else String.format(ES, "%.1f px", it) }) { v ->
+        FilaColor(res.getString(R.string.fondo), a.colores.fondo) { fijo(res.getString(R.string.fondo_isla), a.colores.fondo, d.fondo) { cc, v -> cc.copy(fondo = v) } }
+        FilaColor(res.getString(R.string.borde), a.colores.borde) { fijo(res.getString(R.string.borde), a.colores.borde, d.borde) { cc, v -> cc.copy(borde = v) } }
+        Deslizador(res.getString(R.string.grosor_borde), a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) res.getString(R.string.sin_borde) else String.format("%.1f px", it) }) { v ->
             cambiar { it.copy(colores = it.colores.copy(grosorBorde = v)) }
         }
     }
 
     // ---- Texto ----
-    Encabezado("Texto")
+    Encabezado(res.getString(R.string.enc_texto))
     Grupo {
-        TextoConOrigen("Principal", Clave.TEXTO, ef.texto, a, cambiar) { dinamico("Texto principal", Clave.TEXTO, ef.texto) { cc, v -> cc.copy(texto = v) } }
-        TextoConOrigen("Secundario", Clave.TEXTO2, ef.texto2, a, cambiar) { dinamico("Texto secundario", Clave.TEXTO2, ef.texto2) { cc, v -> cc.copy(texto2 = v) } }
+        TextoConOrigen(res.getString(R.string.principal), Clave.TEXTO, ef.texto, a, cambiar) { dinamico(res.getString(R.string.texto_principal), Clave.TEXTO, ef.texto) { cc, v -> cc.copy(texto = v) } }
+        TextoConOrigen(res.getString(R.string.secundario), Clave.TEXTO2, ef.texto2, a, cambiar) { dinamico(res.getString(R.string.texto_secundario), Clave.TEXTO2, ef.texto2) { cc, v -> cc.copy(texto2 = v) } }
     }
 
     // ---- Tema de la app ----
-    Encabezado("Tema de la app")
+    Encabezado(res.getString(R.string.tema_app))
     Grupo {
-        Segmentado(listOf(ModoApp.CLARO to "Claro", ModoApp.OSCURO to "Oscuro", ModoApp.SISTEMA to "Sistema"), a.modoApp) { v ->
+        Segmentado(listOf(ModoApp.CLARO to res.getString(R.string.modo_claro), ModoApp.OSCURO to res.getString(R.string.modo_oscuro), ModoApp.SISTEMA to res.getString(R.string.grupo_sistema)), a.modoApp) { v ->
             cambiar { it.copy(modoApp = v) }
         }
     }
 
     // ---- Acento y barras ----
-    Encabezado("Acento y barras")
+    Encabezado(res.getString(R.string.acento_barras))
     Grupo {
-        FilaColor("Acento", ef.acento, estado(Clave.ACENTO)) { dinamico("Acento", Clave.ACENTO, ef.acento) { cc, v -> cc.copy(acento = v) } }
-        FilaColor("Pista inactiva", ef.pista, estado(Clave.PISTA)) { dinamico("Pista inactiva", Clave.PISTA, ef.pista) { cc, v -> cc.copy(pista = v) } }
+        FilaColor(res.getString(R.string.acento), ef.acento, estado(Clave.ACENTO)) { dinamico(res.getString(R.string.acento), Clave.ACENTO, ef.acento) { cc, v -> cc.copy(acento = v) } }
+        FilaColor(res.getString(R.string.pista_inactiva), ef.pista, estado(Clave.PISTA)) { dinamico(res.getString(R.string.pista_inactiva), Clave.PISTA, ef.pista) { cc, v -> cc.copy(pista = v) } }
     }
 
     // ---- Íconos ----
-    Encabezado("Íconos de cada estado")
-    for (t in TipoEstado.entries) {
+    Encabezado(res.getString(R.string.iconos_estado))
+    // Los mensajes llevan una insignia igual en todos (color de acento), así que aquí solo van
+    // los estados con ícono propio en la isla.
+    for (t in listOf(TipoEstado.LLAMADA, TipoEstado.TEMPORIZADOR, TipoEstado.MUSICA, TipoEstado.CARGA)) {
         val ci = ef.icono(t)
         fun conIcono(cc: Colores, nuevo: ColoresIcono) = cc.copy(iconos = cc.iconos + (t to nuevo))
         Grupo {
-            Fila(t.nombre)
-            if (t == TipoEstado.TELEGRAM || t == TipoEstado.WHATSAPP || t == TipoEstado.OTRAS) {
-                FilaInterruptor("Usar color de marca", if (t == TipoEstado.OTRAS) "El color que trae cada app" else null, ci.marca) { v ->
-                    cambiar { it.copy(colores = conIcono(it.colores, it.colores.icono(t).copy(marca = v))) }
-                }
+            Fila(res.getString(t.nombre))
+            FilaColor(res.getString(R.string.fondo_icono), ci.fondo, estado(Clave.iconoFondo(t))) {
+                dinamico(res.getString(R.string.fondo_icono_de, res.getString(t.nombre)), Clave.iconoFondo(t), ci.fondo) { cc, v -> conIcono(cc, cc.icono(t).copy(fondo = v)) }
             }
-            if (!ci.marca) {
-                FilaColor("Fondo del ícono", ci.fondo, estado(Clave.iconoFondo(t))) {
-                    dinamico("Fondo del ícono · ${t.nombre}", Clave.iconoFondo(t), ci.fondo) { cc, v -> conIcono(cc, cc.icono(t).copy(fondo = v)) }
-                }
-                FilaColor("Color del ícono", ci.icono, estado(Clave.iconoColor(t))) {
-                    dinamico("Ícono · ${t.nombre}", Clave.iconoColor(t), ci.icono) { cc, v -> conIcono(cc, cc.icono(t).copy(icono = v)) }
-                }
+            FilaColor(res.getString(R.string.color_icono), ci.icono, estado(Clave.iconoColor(t))) {
+                dinamico(res.getString(R.string.icono_de, res.getString(t.nombre)), Clave.iconoColor(t), ci.icono) { cc, v -> conIcono(cc, cc.icono(t).copy(icono = v)) }
             }
         }
         Spacer(Modifier.height(8.dp))
     }
 
     // ---- Onda ----
-    Encabezado("Onda de las barras")
+    Encabezado(res.getString(R.string.onda_barras))
     Grupo {
-        FilaInterruptor("Onda animada", "Apagada ahorra batería: la onda queda quieta", a.ondaAnimada) { v -> cambiar { it.copy(ondaAnimada = v) } }
-        Deslizador("Altura", a.ondaAltura, 0f..8f, 0.5f, { String.format(ES, "%.1f dp", it) }) { v -> cambiar { it.copy(ondaAltura = v) } }
-        Deslizador("Largo", a.ondaLargo, 8f..80f, 2f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(ondaLargo = v) } }
-        Deslizador("Velocidad", a.ondaVelocidad, 0f..80f, 2f, { "${it.toInt()}" }) { v -> cambiar { it.copy(ondaVelocidad = v) } }
+        FilaInterruptor(res.getString(R.string.onda_animada), res.getString(R.string.onda_animada_det), a.ondaAnimada) { v -> cambiar { it.copy(ondaAnimada = v) } }
+        Deslizador(res.getString(R.string.altura), a.ondaAltura, 0f..8f, 0.5f, { String.format("%.1f dp", it) }) { v -> cambiar { it.copy(ondaAltura = v) } }
+        Deslizador(res.getString(R.string.largo), a.ondaLargo, 8f..80f, 2f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(ondaLargo = v) } }
+        Deslizador(res.getString(R.string.velocidad), a.ondaVelocidad, 0f..80f, 2f, { "${it.toInt()}" }) { v -> cambiar { it.copy(ondaVelocidad = v) } }
     }
 
-    Encabezado("Guardar")
+    Encabezado(res.getString(R.string.guardar))
     var guardando by remember { mutableStateOf(false) }
-    Grupo { FilaNavegar("Guardar los colores actuales como estilo", "Aparece en Estilos rápidos (mantén para borrarlo)") { guardando = true } }
+    Grupo { FilaNavegar(res.getString(R.string.guardar_estilo_fila), res.getString(R.string.guardar_estilo_det)) { guardando = true } }
 
     editando?.let { e ->
         SelectorColor(e.titulo, e.actual, alRestaurar = { cambiar { e.restaurar(it) } }, alCerrar = { editando = null }) { v -> cambiar { e.fijar(it, v) } }
@@ -260,26 +262,26 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     borrarPaleta?.let { p ->
         AlertDialog(
             onDismissRequest = { borrarPaleta = null },
-            title = { Text("¿Borrar \"${p.nombre}\"?") },
-            confirmButton = { TextButton(onClick = { cambiar { it.copy(paletas = it.paletas - p) }; borrarPaleta = null }) { Text("Borrar") } },
-            dismissButton = { TextButton(onClick = { borrarPaleta = null }) { Text("Cancelar") } },
+            title = { Text(res.getString(R.string.borrar_estilo_titulo, p.nombre)) },
+            confirmButton = { TextButton(onClick = { cambiar { it.copy(paletas = it.paletas - p) }; borrarPaleta = null }) { Text(res.getString(R.string.borrar)) } },
+            dismissButton = { TextButton(onClick = { borrarPaleta = null }) { Text(res.getString(R.string.comun_cancelar)) } },
         )
     }
     if (guardando) {
         var nombre by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { guardando = false },
-            title = { Text("Guardar estilo") },
-            text = { OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true) },
+            title = { Text(res.getString(R.string.guardar_estilo)) },
+            text = { OutlinedTextField(nombre, { nombre = it }, label = { Text(res.getString(R.string.nombre)) }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
-                    val n = nombre.trim().ifEmpty { "Mi estilo" }
+                    val n = nombre.trim().ifEmpty { res.getString(R.string.mi_estilo) }
                     // Se guardan los colores que se ven ahora (paleta + lo fijado a mano).
                     cambiar { it.copy(paletas = it.paletas.filter { p -> p.nombre != n } + PaletaGuardada(n, Recursos.coloresIsla(ctx, it))) }
                     guardando = false
-                }) { Text("Guardar") }
+                }) { Text(res.getString(R.string.guardar)) }
             },
-            dismissButton = { TextButton(onClick = { guardando = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { guardando = false }) { Text(res.getString(R.string.comun_cancelar)) } },
         )
     }
 }
@@ -287,108 +289,40 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
 /** Texto principal o secundario: muestra a la derecha y "Fondo de pantalla | Mi color" debajo. */
 @Composable
 private fun TextoConOrigen(titulo: String, clave: String, color: Int, a: Ajustes, cambiar: Cambiar, alElegir: () -> Unit) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     Column {
         Fila(titulo, null, alPulsar = alElegir, derecha = { Muestra(color) })
-        Segmentado(listOf(false to "Fondo de pantalla", true to "Mi color"), clave in a.personalizados) { mio ->
+        Segmentado(listOf(false to res.getString(R.string.colores_fondo_pantalla), true to res.getString(R.string.mi_color)), clave in a.personalizados) { mio ->
             if (mio) alElegir() else cambiar { it.copy(personalizados = it.personalizados - clave) }
         }
     }
 }
 
-// ---------------- 3. Fuente ----------------
-
-private val GROSORES = listOf(400 to "Normal", 500 to "Medio", 700 to "Negrita")
-
-@Composable
-fun PantallaFuente(a: Ajustes, cambiar: Cambiar) {
-    val ctx = LocalContext.current
-    var error by remember { mutableStateOf<String?>(null) }
-    val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val ruta = importarFuente(ctx, uri)
-        if (ruta == null) error = "Ese archivo no parece una fuente .ttf u .otf válida."
-        else cambiar { it.copy(fuente = Fuente.PROPIA, fuentePropia = ruta) }
-    }
-    Encabezado("Fuente")
-    Grupo {
-        for (f in Fuente.entries) {
-            if (f == Fuente.PROPIA && a.fuentePropia == null) continue
-            val tf = Recursos.fuente(ctx, a.copy(fuente = f), 700)
-            Fila(
-                if (f == Fuente.PROPIA) "Importada" else f.nombre,
-                null,
-                alPulsar = { cambiar { it.copy(fuente = f) } },
-                derecha = { if (f == a.fuente) Text("✓", color = LocalColores.current.acento, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
-                izquierda = {
-                    Text("Aa 0:42", fontFamily = FontFamily(androidx.compose.ui.text.font.Typeface(tf)), fontSize = 20.sp, color = LocalColores.current.texto)
-                },
-            )
-        }
-        FilaNavegar("Importar fuente…", ".ttf u .otf desde el teléfono") {
-            importar.launch(arrayOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream"))
-        }
-    }
-    Encabezado("Texto principal")
-    Grupo {
-        Segmentado(GROSORES, a.grosorPrincipal.let { g -> GROSORES.minBy { kotlin.math.abs(it.first - g) }.first }) { g -> cambiar { it.copy(grosorPrincipal = g) } }
-        Deslizador("Tamaño", a.tamPrincipal, 12f..22f, 0.5f, { String.format(ES, "%.1f sp", it) }) { v -> cambiar { it.copy(tamPrincipal = v) } }
-    }
-    Encabezado("Texto secundario")
-    Grupo {
-        Segmentado(GROSORES, a.grosorSecundario.let { g -> GROSORES.minBy { kotlin.math.abs(it.first - g) }.first }) { g -> cambiar { it.copy(grosorSecundario = g) } }
-        Deslizador("Tamaño", a.tamSecundario, 10f..20f, 0.5f, { String.format(ES, "%.1f sp", it) }) { v -> cambiar { it.copy(tamSecundario = v) } }
-    }
-    error?.let {
-        AlertDialog(onDismissRequest = { error = null }, title = { Text("No se pudo importar") }, text = { Text(it) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text("Entendido") } })
-    }
-}
-
-/** Copia la fuente elegida a la carpeta privada de la app y comprueba que se pueda usar. */
-private fun importarFuente(ctx: Context, uri: Uri): String? = try {
-    val dir = File(ctx.filesDir, "fuentes").apply { mkdirs() }
-    val destino = File(dir, "propia.ttf")
-    // Máximo 20 MB: una fuente real pesa mucho menos; así un archivo enorme no llena el teléfono.
-    ctx.contentResolver.openInputStream(uri)?.use { ent ->
-        destino.outputStream().use { sal ->
-            val buf = ByteArray(64 * 1024); var total = 0L
-            while (true) {
-                val n = ent.read(buf); if (n < 0) break
-                total += n; if (total > MAX_FUENTE) { sal.close(); destino.delete(); return null }
-                sal.write(buf, 0, n)
-            }
-        }
-    } ?: return null
-    val tf = android.graphics.Typeface.Builder(destino).build()
-    if (tf == null || destino.length() < 1000) { destino.delete(); null } else destino.absolutePath
-} catch (e: Exception) {
-    null
-}
-
-private const val MAX_FUENTE = 20L * 1024 * 1024
+/** Un respaldo real ocupa unos pocos KB: se rechazan archivos mayores. */
 private const val MAX_RESPALDO = 256 * 1024
 
 // ---------------- 4. Tiempos ----------------
 
 @Composable
 fun PantallaTiempos(a: Ajustes, cambiar: Cambiar) {
-    Encabezado("Cuánto dura cada aviso")
+    val res = androidx.compose.ui.platform.LocalResources.current
+    Encabezado(res.getString(R.string.tiempos_encabezado))
     Grupo {
-        Deslizador("Telegram", a.telegramMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(telegramMs = v.toLong()) } }
-        Deslizador("WhatsApp", a.whatsappMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(whatsappMs = v.toLong()) } }
-        Deslizador("Otras apps", a.otrasMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(otrasMs = v.toLong()) } }
-        Deslizador("Carga", a.cargaMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(cargaMs = v.toLong()) } }
+        Deslizador(res.getString(R.string.estado_telegram), a.telegramMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(telegramMs = v.toLong()) } }
+        Deslizador(res.getString(R.string.estado_whatsapp), a.whatsappMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(whatsappMs = v.toLong()) } }
+        Deslizador(res.getString(R.string.estado_otras), a.otrasMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(otrasMs = v.toLong()) } }
+        Deslizador(res.getString(R.string.estado_carga), a.cargaMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(cargaMs = v.toLong()) } }
     }
-    Encabezado("Música")
+    Encabezado(res.getString(R.string.enc_musica))
     Grupo {
-        Deslizador("Tarjeta grande antes de pasar a píldora", a.musicaTarjetaMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v ->
+        Deslizador(res.getString(R.string.tarjeta_antes_pildora), a.musicaTarjetaMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v ->
             cambiar { it.copy(musicaTarjetaMs = v.toLong()) }
         }
     }
-    Encabezado("Animación")
+    Encabezado(res.getString(R.string.enc_animacion))
     Grupo {
-        Fila("Velocidad y rebote", "Siempre a 120 Hz")
-        Segmentado(listOf(Resortes.SUAVE to "Suave", Resortes.NORMAL to "Normal", Resortes.RAPIDO to "Rápido"), a.velocidad) { v ->
+        Fila(res.getString(R.string.velocidad_rebote), res.getString(R.string.siempre_120))
+        Segmentado(listOf(Resortes.SUAVE to res.getString(R.string.velocidad_suave), Resortes.NORMAL to res.getString(R.string.velocidad_normal), Resortes.RAPIDO to res.getString(R.string.velocidad_rapida)), a.velocidad) { v ->
             cambiar { it.copy(velocidad = v) }
         }
     }
@@ -398,25 +332,27 @@ fun PantallaTiempos(a: Ajustes, cambiar: Cambiar) {
 
 @Composable
 fun PantallaPrioridad(a: Ajustes, cambiar: Cambiar) {
-    Encabezado("Mantén una fila y muévela. El de arriba gana.")
+    val res = androidx.compose.ui.platform.LocalResources.current
+    Encabezado(res.getString(R.string.prioridad_encabezado))
     ListaPrioridad(a.orden) { nuevo -> cambiar { it.copy(orden = nuevo) } }
     Text(
-        "Los mensajes y la carga interrumpen unos segundos lo que se esté viendo; solo una llamada los bloquea. Si llegan varios a la vez, esperan en este orden.",
+        res.getString(R.string.prioridad_explica),
         color = LocalColores.current.texto2, fontSize = 14.sp, modifier = Modifier.padding(8.dp),
     )
-    Grupo { FilaNavegar("Restaurar orden por defecto", null) { cambiar { it.copy(orden = TipoEstado.ORDEN_POR_DEFECTO) } } }
+    Grupo { FilaNavegar(res.getString(R.string.restaurar_orden), null) { cambiar { it.copy(orden = TipoEstado.ORDEN_POR_DEFECTO) } } }
 }
 
 // ---------------- 6. Posición ----------------
 
 @Composable
 fun PantallaPosicion(a: Ajustes, cambiar: Cambiar) {
-    Encabezado("Ajuste fino sobre la cámara")
+    val res = androidx.compose.ui.platform.LocalResources.current
+    Encabezado(res.getString(R.string.posicion_encabezado))
     Grupo {
-        Deslizador("Horizontal (X)", a.desplazX, -40f..40f, 1f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(desplazX = v) } }
-        Deslizador("Vertical (Y)", a.desplazY, -20f..40f, 1f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(desplazY = v) } }
-        Deslizador("Tamaño en reposo", a.escalaReposo, 0.7f..1.4f, 0.05f, { "${(it * 100).toInt()} %" }) { v -> cambiar { it.copy(escalaReposo = v) } }
-        FilaNavegar("Restaurar posición y tamaño", "Centrada sobre la cámara, 100 %") {
+        Deslizador(res.getString(R.string.horizontal), a.desplazX, -40f..40f, 1f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(desplazX = v) } }
+        Deslizador(res.getString(R.string.vertical), a.desplazY, -20f..40f, 1f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(desplazY = v) } }
+        Deslizador(res.getString(R.string.tam_reposo), a.escalaReposo, 0.7f..1.4f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(escalaReposo = v) } }
+        FilaNavegar(res.getString(R.string.restaurar_posicion), res.getString(R.string.restaurar_posicion_det)) {
             cambiar { it.copy(desplazX = 0f, desplazY = 0f, escalaReposo = 1f) }
         }
     }
@@ -455,57 +391,99 @@ fun abrirNotificaciones(ctx: Context) = abrir(
     Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
 )
 
+/** Un clic: los ajustes de notificaciones de otra app (para quitar su ventana emergente). */
+fun abrirNotificacionesDe(ctx: Context, paquete: String) = abrir(
+    ctx,
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, paquete)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$paquete")),
+)
+
+private fun instalada(ctx: Context, paquete: String) =
+    runCatching { ctx.packageManager.getApplicationInfo(paquete, 0) }.isSuccess
+
+/**
+ * "Evitar notificaciones dobles": la notificación emergente de Android sale a la vez que la isla
+ * y queda medio tapada. Lleva a los ajustes de WhatsApp y Telegram para quitar la emergente.
+ */
+@Composable
+fun GrupoNotificacionesDobles() {
+    val res = androidx.compose.ui.platform.LocalResources.current
+    val ctx = LocalContext.current
+    Grupo {
+        // El título va en el encabezado de la sección; aquí solo la explicación.
+        Text(
+            stringResource(R.string.dobles_texto), color = LocalColores.current.texto2, fontSize = 15.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        )
+        for ((paquete, titulo, icono) in listOf(
+            Triple("com.whatsapp", R.string.dobles_whatsapp, R.drawable.tb_brand_whatsapp),
+            Triple("org.telegram.messenger", R.string.dobles_telegram, R.drawable.tb_brand_telegram),
+        )) {
+            val hay = instalada(ctx, paquete)
+            Fila(
+                stringResource(titulo),
+                if (hay) null else stringResource(R.string.dobles_no_instalada),
+                alPulsar = if (hay) ({ abrirNotificacionesDe(ctx, paquete) }) else null,
+                icono = icono,
+            )
+        }
+    }
+}
+
 /** Un clic: Info de la app (para "Permitir ajustes restringidos"). */
 fun abrirInfoApp(ctx: Context) =
     ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
 
 @Composable
 fun PantallaPermisos(revision: Int) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val ctx = LocalContext.current
     val c = LocalColores.current
     @Suppress("UNUSED_VARIABLE") val r = revision // se vuelve a leer al volver de Ajustes
     val acc = accesibilidadActiva(ctx)
     val noti = notificacionesActivas(ctx)
-    Encabezado("Privacidad")
+    Encabezado(res.getString(R.string.privacidad))
     Grupo {
         Text(
-            "PixelCaps no tiene permiso de internet: nada de lo que ve sale de tu teléfono. No guarda el texto de tus mensajes ni lo que aparece en la pantalla.",
+            res.getString(R.string.privacidad_texto),
             color = c.texto2, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
         )
     }
-    Encabezado("Si un permiso sale en gris: ajustes restringidos")
+    Encabezado(res.getString(R.string.restringidos_titulo))
     Grupo {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
             Text(
-                "Como PixelCaps se instaló con adb, Android puede bloquear sus permisos y mostrarlos en gris (\"Ajuste restringido\"). " +
-                    "Para desbloquearlos: Info de la app → ⋮ (arriba a la derecha) → Permitir ajustes restringidos. " +
-                    "Si el menú ⋮ no muestra esa opción, no hace falta este paso.",
+                res.getString(R.string.restringidos_texto),
                 color = c.texto2, fontSize = 15.sp,
             )
         }
-        FilaNavegar("Abrir Info de la app", null) { abrirInfoApp(ctx) }
+        FilaNavegar(res.getString(R.string.abrir_info_app), null) { abrirInfoApp(ctx) }
     }
-    Encabezado("Permisos")
+    Encabezado(res.getString(R.string.sec_permisos))
     Grupo {
         Fila(
-            "Servicio de accesibilidad",
-            if (acc) "Activo: dibuja la isla" else "Falta: sin esto no hay isla",
+            res.getString(R.string.perm_accesibilidad),
+            if (acc) res.getString(R.string.perm_acc_ok) else res.getString(R.string.perm_acc_no),
             alPulsar = { abrirAccesibilidad(ctx) },
             derecha = { Text(if (acc) "✓" else "!", color = if (acc) c.acento else c.aviso, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
         )
         Fila(
-            "Acceso a notificaciones",
-            if (noti) "Activo: mensajes, llamadas, música" else "Falta: sin esto solo hay carga",
+            res.getString(R.string.perm_notificaciones),
+            if (noti) res.getString(R.string.perm_noti_ok) else res.getString(R.string.perm_noti_no),
             alPulsar = { abrirNotificaciones(ctx) },
             derecha = { Text(if (noti) "✓" else "!", color = if (noti) c.acento else c.aviso, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
         )
     }
+    Encabezado(stringResource(R.string.dobles_titulo))
+    GrupoNotificacionesDobles()
 }
 
 // ---------------- 8. Respaldo ----------------
 
 @Composable
 fun PantallaRespaldo(a: Ajustes, cambiar: Cambiar) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val ctx = LocalContext.current
     var mensaje by remember { mutableStateOf<String?>(null) }
     var confirmar by remember { mutableStateOf(false) }
@@ -513,8 +491,8 @@ fun PantallaRespaldo(a: Ajustes, cambiar: Cambiar) {
         if (uri == null) return@rememberLauncherForActivityResult
         mensaje = try {
             ctx.contentResolver.openOutputStream(uri)?.use { it.write(a.aJson().toString(2).toByteArray()) }
-            "Configuración exportada."
-        } catch (e: Exception) { "No se pudo guardar el archivo." }
+            res.getString(R.string.exportado)
+        } catch (e: Exception) { res.getString(R.string.no_guardar) }
     }
     val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -525,37 +503,30 @@ fun PantallaRespaldo(a: Ajustes, cambiar: Cambiar) {
                 if (b.size > MAX_RESPALDO) error("demasiado grande")
                 b.decodeToString()
             } ?: error("vacío")
-            // La fuente importada es un archivo de ESTE teléfono: no viaja en el respaldo. Se
-            // conserva la que ya hay; si el respaldo pedía una importada y aquí no hay, va la del sistema.
             val leido = Ajustes.deJson(org.json.JSONObject(texto))
-            cambiar { actual ->
-                leido.copy(
-                    fuentePropia = actual.fuentePropia,
-                    fuente = if (leido.fuente == Fuente.PROPIA && actual.fuentePropia == null) Fuente.SISTEMA else leido.fuente,
-                )
-            }
-            "Configuración importada."
-        } catch (e: Exception) { "Ese archivo no es un respaldo de PixelCaps." }
+            cambiar { leido }
+            res.getString(R.string.importado)
+        } catch (e: Exception) { res.getString(R.string.no_respaldo) }
     }
-    Encabezado("Respaldo")
+    Encabezado(res.getString(R.string.sec_respaldo))
     Grupo {
-        FilaNavegar("Exportar configuración", "Colores, fuentes, tiempos, prioridad, onda… (.json)") { exportar.launch("pixelcaps-configuracion.json") }
-        FilaNavegar("Importar configuración", "Desde un archivo .json") { importar.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+        FilaNavegar(res.getString(R.string.exportar), res.getString(R.string.exportar_det)) { exportar.launch(res.getString(R.string.archivo_respaldo)) }
+        FilaNavegar(res.getString(R.string.importar), res.getString(R.string.importar_det)) { importar.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
     }
-    Encabezado("Empezar de cero")
-    Grupo { FilaNavegar("Restaurar todo", "Vuelve a PixelUI AMOLED y a los valores por defecto") { confirmar = true } }
+    Encabezado(res.getString(R.string.empezar_cero))
+    Grupo { FilaNavegar(res.getString(R.string.restaurar_todo), res.getString(R.string.restaurar_todo_det)) { confirmar = true } }
     if (confirmar) {
         AlertDialog(
             onDismissRequest = { confirmar = false },
-            title = { Text("¿Restaurar todo?") },
-            text = { Text("Se pierden tus colores, fuentes, tiempos y prioridad. Las paletas guardadas se conservan.") },
-            confirmButton = { TextButton(onClick = { cambiar { Ajustes(paletas = it.paletas) }; confirmar = false }) { Text("Restaurar") } },
-            dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
+            title = { Text(res.getString(R.string.restaurar_todo_titulo)) },
+            text = { Text(res.getString(R.string.restaurar_todo_texto)) },
+            confirmButton = { TextButton(onClick = { cambiar { Ajustes(paletas = it.paletas) }; confirmar = false }) { Text(res.getString(R.string.restaurar)) } },
+            dismissButton = { TextButton(onClick = { confirmar = false }) { Text(res.getString(R.string.comun_cancelar)) } },
         )
     }
     mensaje?.let {
         AlertDialog(onDismissRequest = { mensaje = null }, text = { Text(it) },
-            confirmButton = { TextButton(onClick = { mensaje = null }) { Text("Entendido") } })
+            confirmButton = { TextButton(onClick = { mensaje = null }) { Text(res.getString(R.string.entendido)) } })
     }
 }
 

@@ -11,6 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import com.geol.pixelcaps.config.Ajustes
 import com.geol.pixelcaps.config.OrigenColor
 import com.geol.pixelcaps.config.Tonos
@@ -90,9 +96,33 @@ private fun esquemaBase(ctx: Context, a: Ajustes, oscuro: Boolean): ColorScheme 
     )
 }
 
+/** Google Sans Flex (la única fuente de PixelCaps) en todos los estilos de Material 3. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun tipografia(assets: android.content.res.AssetManager): Typography {
+    val familia = FontFamily(
+        listOf(400, 500, 600, 700).map { w ->
+            Font(
+                "fuentes/GoogleSansFlex.ttf", assets, FontWeight(w),
+                variationSettings = FontVariation.Settings(FontVariation.weight(w)),
+            )
+        },
+    )
+    val t = Typography()
+    fun f(e: TextStyle) = e.copy(fontFamily = familia)
+    return Typography(
+        displayLarge = f(t.displayLarge), displayMedium = f(t.displayMedium), displaySmall = f(t.displaySmall),
+        headlineLarge = f(t.headlineLarge), headlineMedium = f(t.headlineMedium), headlineSmall = f(t.headlineSmall),
+        titleLarge = f(t.titleLarge), titleMedium = f(t.titleMedium), titleSmall = f(t.titleSmall),
+        bodyLarge = f(t.bodyLarge), bodyMedium = f(t.bodyMedium), bodySmall = f(t.bodySmall),
+        labelLarge = f(t.labelLarge), labelMedium = f(t.labelMedium), labelSmall = f(t.labelSmall),
+    )
+}
+
 @Composable
 fun TemaApp(esquema: ColorScheme, contenido: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = esquema) {
+    val assets = androidx.compose.ui.platform.LocalContext.current.assets
+    val tipo = androidx.compose.runtime.remember(assets) { tipografia(assets) }
+    MaterialTheme(colorScheme = esquema, typography = tipo) {
         CompositionLocalProvider(LocalColores provides ColoresApp.de(esquema), content = contenido)
     }
 }

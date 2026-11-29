@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.ui
 
+import com.geol.pixelcaps.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.geol.pixelcaps.config.hexAColor
 import kotlin.math.atan2
+import kotlin.math.roundToInt
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
@@ -48,17 +50,18 @@ import kotlin.math.sin
 
 /**
  * Selector de color: disco HSV (tono alrededor, saturación hacia el centro), brillo, opacidad,
- * campo hexadecimal y "Restaurar este color". Devuelve el color al aceptar.
+ * campo hexadecimal y res.getString(R.string.restaurar_color). Devuelve el color al aceptar.
  */
 @Composable
 fun SelectorColor(
     titulo: String,
     inicial: Int,
-    /** "Restaurar este color": vuelve a seguir la paleta (o a su valor por defecto). */
+    /** res.getString(R.string.restaurar_color): vuelve a seguir la paleta (o a su valor por defecto). */
     alRestaurar: () -> Unit,
     alCerrar: () -> Unit,
     alAceptar: (Int) -> Unit,
 ) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     val hsv0 = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(inicial, it) } }
     var tono by remember { mutableFloatStateOf(hsv0[0]) }
@@ -118,8 +121,8 @@ fun SelectorColor(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Deslizador("Brillo", brillo, 0f..1f, 0.01f, { "${(it * 100).toInt()} %" }, vibrar = false) { brillo = it; sincronizarHex() }
-            Deslizador("Opacidad", alfa, 0f..1f, 0.01f, { "${(it * 100).toInt()} %" }, vibrar = false) { alfa = it; sincronizarHex() }
+            Deslizador(res.getString(R.string.brillo), brillo, 0f..1f, 0.01f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }, vibrar = false) { brillo = it; sincronizarHex() }
+            Deslizador(res.getString(R.string.opacidad), alfa, 0f..1f, 0.01f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }, vibrar = false) { alfa = it; sincronizarHex() }
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = hex,
@@ -134,7 +137,7 @@ fun SelectorColor(
                             }
                         }
                     },
-                    label = { Text("Hexadecimal") },
+                    label = { Text(res.getString(R.string.hexadecimal)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     modifier = Modifier.weight(1f),
@@ -146,15 +149,15 @@ fun SelectorColor(
                         Spacer(Modifier.width(6.dp))
                         Muestra(actual(), 26)
                     }
-                    Text("antes · ahora", color = c.texto2, fontSize = 11.sp)
+                    Text(res.getString(R.string.antes_ahora), color = c.texto2, fontSize = 11.sp)
                 }
             }
             TextButton(onClick = { alRestaurar(); alCerrar() }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text("Restaurar este color", color = c.acento, fontWeight = FontWeight.Bold)
+                Text(res.getString(R.string.restaurar_color), color = c.acento, fontWeight = FontWeight.Bold)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = alCerrar) { Text("Cancelar", color = c.texto2) }
-                TextButton(onClick = { alAceptar(actual()); alCerrar() }) { Text("Aceptar", color = c.acento, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = alCerrar) { Text(res.getString(R.string.comun_cancelar), color = c.texto2) }
+                TextButton(onClick = { alAceptar(actual()); alCerrar() }) { Text(res.getString(R.string.aceptar), color = c.acento, fontWeight = FontWeight.Bold) }
             }
         }
     }

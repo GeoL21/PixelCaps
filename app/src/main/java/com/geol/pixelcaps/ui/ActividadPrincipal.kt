@@ -22,23 +22,14 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.res.painterResource
+import com.geol.pixelcaps.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -63,7 +54,6 @@ import androidx.lifecycle.lifecycleScope
 import com.geol.pixelcaps.config.Ajustes
 import com.geol.pixelcaps.config.Almacen
 import com.geol.pixelcaps.config.Config
-import com.geol.pixelcaps.config.Fuente
 import com.geol.pixelcaps.config.ModoApp
 import com.geol.pixelcaps.config.OrigenColor
 import com.geol.pixelcaps.isla.Resortes
@@ -93,7 +83,9 @@ class ActividadPrincipal : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = estilo, navigationBarStyle = estilo)
             }
             val esq = remember(ajustes.origenColor, ajustes.colorFavorito, oscuro, revision) { esquema(this, ajustes, oscuro) }
-            TemaApp(esq) { Raiz(ajustes, cambiar, revision) }
+            // Solo depuración: abrir el asistente aunque los permisos estén activos (para revisarlo).
+            val forzarAsistente = com.geol.pixelcaps.BuildConfig.DEBUG && intent.getBooleanExtra("asistente", false)
+            TemaApp(esq) { Raiz(ajustes, cambiar, revision, forzarAsistente) }
         }
     }
 
@@ -103,25 +95,26 @@ class ActividadPrincipal : ComponentActivity() {
     }
 }
 
-private enum class Seccion(val titulo: String) {
-    ESTADOS("Estados"), COLORES("Colores"), FUENTE("Fuente"), TIEMPOS("Tiempos"),
-    PRIORIDAD("Prioridad"), POSICION("Posición"), PERMISOS("Permisos"), RESPALDO("Respaldo"), APPS("Elegir apps"),
+private enum class Seccion(@androidx.annotation.StringRes val titulo: Int) {
+    ESTADOS(R.string.sec_estados), COLORES(R.string.sec_colores), TIEMPOS(R.string.sec_tiempos),
+    PRIORIDAD(R.string.sec_prioridad), POSICION(R.string.sec_posicion), PERMISOS(R.string.sec_permisos), RESPALDO(R.string.sec_respaldo), APPS(R.string.sec_apps),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
+private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: Boolean = false) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     val ctx = LocalContext.current
     var seccion by rememberSaveable { mutableStateOf<Seccion?>(null) }
     BackHandler(enabled = seccion != null) { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }
 
-    // Asistente de bienvenida: mientras falte algún permiso (hasta que se toque "Ahora no").
+    // Asistente de bienvenida: mientras falte algún permiso (hasta que se toque res.getString(R.string.ahora_no)).
     var asistenteCerrado by rememberSaveable { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val rev = revision
     val faltanPermisos = !accesibilidadActiva(ctx) || !notificacionesActivas(ctx)
-    val enAsistente = faltanPermisos && !asistenteCerrado && seccion == null
-    val previa = remember { EstadoPrevia() }
+    val enAsistente = (faltanPermisos || forzarAsistente) && !asistenteCerrado && seccion == null
+    val previa = remember { EstadoPrevia(ctx) }
 
     // Título grande que se encoge a barra al hacer scroll (exitUntilCollapsed).
     val estadoBarra = rememberTopAppBarState()
@@ -133,9 +126,9 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
         estadoBarra.contentOffset = 0f
     }
     val titulo = when {
-        seccion != null -> seccion!!.titulo
-        enAsistente -> "Bienvenida"
-        else -> "PixelCaps"
+        seccion != null -> res.getString(seccion!!.titulo)
+        enAsistente -> res.getString(R.string.titulo_bienvenida)
+        else -> res.getString(R.string.app_nombre)
     }
 
     Scaffold(
@@ -144,10 +137,12 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
         topBar = {
             LargeTopAppBar(
                 title = { Text(titulo, maxLines = 1) },
+                // Menos aire sobre el título grande (el estándar son 152 dp); igual se encoge al hacer scroll.
+                expandedHeight = 120.dp,
                 navigationIcon = {
                     if (seccion != null) {
                         IconButton(onClick = { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
+                            Icon(painterResource(R.drawable.tb_arrow_left), contentDescription = res.getString(R.string.atras))
                         }
                     }
                 },
@@ -166,7 +161,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
                     Inicio(a, cambiar, previa, revision, alAbrirAsistente = { asistenteCerrado = false }) { seccion = it }
                 }
                 else -> {
-                    if (s == Seccion.COLORES || s == Seccion.FUENTE || s == Seccion.POSICION) {
+                    if (s == Seccion.COLORES || s == Seccion.POSICION) {
                         Spacer(Modifier.height(4.dp))
                         VistaPreviaCompacta(a, previa)
                         BotonesPrevia(previa)
@@ -175,7 +170,6 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
                         when (s) {
                             Seccion.ESTADOS -> PantallaEstados(a, cambiar) { seccion = Seccion.APPS }
                             Seccion.COLORES -> PantallaColores(a, cambiar)
-                            Seccion.FUENTE -> PantallaFuente(a, cambiar)
                             Seccion.TIEMPOS -> PantallaTiempos(a, cambiar)
                             Seccion.PRIORIDAD -> PantallaPrioridad(a, cambiar)
                             Seccion.POSICION -> PantallaPosicion(a, cambiar)
@@ -201,6 +195,7 @@ private fun Inicio(
     alAbrirAsistente: () -> Unit,
     ir: (Seccion) -> Unit,
 ) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val ctx = LocalContext.current
     @Suppress("UNUSED_VARIABLE") val r = revision
     val permisosOk = accesibilidadActiva(ctx) && notificacionesActivas(ctx)
@@ -221,39 +216,42 @@ private fun Inicio(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Usar PixelCaps", color = esq.onPrimaryContainer, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-            if (!permisosOk) Text("Faltan permisos: toca para activarlos", color = esq.onPrimaryContainer, fontSize = 14.sp)
+            Text(res.getString(R.string.usar_pixelcaps), color = esq.onPrimaryContainer, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            if (!permisosOk) Text(res.getString(R.string.faltan_permisos_toca), color = esq.onPrimaryContainer, fontSize = 14.sp)
         }
-        Switch(checked = encendida, onCheckedChange = { si ->
+        Interruptor(encendida, alCambiar = { si ->
             if (!permisosOk) alAbrirAsistente() else cambiar { it.copy(activa = si) }
         })
     }
 
     Column(Modifier.padding(horizontal = 16.dp)) {
-        Encabezado("Apariencia")
+        Encabezado(res.getString(R.string.grupo_apariencia))
         Grupo {
-            FilaNavegar("Colores", when {
-                a.personalizados.isNotEmpty() -> "Personalizados"
-                a.origenColor == OrigenColor.FAVORITO -> "Color favorito"
-                else -> "Fondo de pantalla"
-            } + " · " + a.modoApp.nombre, Icons.Rounded.Palette) { ir(Seccion.COLORES) }
-            FilaNavegar("Fuente", "${if (a.fuente == Fuente.PROPIA) "Importada" else a.fuente.nombre} · ${nombreGrosor(a.grosorPrincipal)}", Icons.Rounded.TextFields) { ir(Seccion.FUENTE) }
-            FilaNavegar("Posición", if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) "Centrada" else "Ajustada", Icons.Rounded.VerticalAlignTop) { ir(Seccion.POSICION) }
+            FilaNavegar(res.getString(R.string.sec_colores), when {
+                a.personalizados.isNotEmpty() -> res.getString(R.string.colores_personalizados)
+                a.origenColor == OrigenColor.FAVORITO -> res.getString(R.string.colores_favorito)
+                else -> res.getString(R.string.colores_fondo_pantalla)
+            } + " · " + res.getString(a.modoApp.nombre), R.drawable.tb_palette) { ir(Seccion.COLORES) }
+            FilaNavegar(res.getString(R.string.sec_posicion), if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) res.getString(R.string.posicion_centrada) else res.getString(R.string.posicion_ajustada), R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
         }
-        Encabezado("Comportamiento")
+        Encabezado(res.getString(R.string.grupo_comportamiento))
         Grupo {
-            FilaNavegar("Estados", "${a.habilitados.size} activos", Icons.Rounded.Apps) { ir(Seccion.ESTADOS) }
-            FilaNavegar("Tiempos", "Mensajes ${segundos(a.telegramMs.toFloat())} · ${nombreVelocidad(a.velocidad)}", Icons.Rounded.Schedule) { ir(Seccion.TIEMPOS) }
-            FilaNavegar("Prioridad", "${a.orden.first().nombre} primero", Icons.Rounded.SwapVert) { ir(Seccion.PRIORIDAD) }
+            FilaNavegar(res.getString(R.string.sec_estados), res.getQuantityString(R.plurals.estados_activos, a.habilitados.size, a.habilitados.size), R.drawable.tb_apps) { ir(Seccion.ESTADOS) }
+            FilaNavegar(res.getString(R.string.sec_tiempos), res.getString(R.string.inicio_tiempos_detalle, segundos(a.telegramMs.toFloat()), res.getString(nombreVelocidad(a.velocidad))), R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
+            FilaNavegar(res.getString(R.string.sec_prioridad), res.getString(R.string.inicio_prioridad_detalle, res.getString(a.orden.first().nombre)), R.drawable.tb_arrows_sort) { ir(Seccion.PRIORIDAD) }
         }
-        Encabezado("Sistema")
+        Encabezado(res.getString(R.string.grupo_sistema))
         Grupo {
-            FilaNavegar("Permisos", if (permisosOk) "Todo listo" else "Falta activar", Icons.Rounded.VerifiedUser) { ir(Seccion.PERMISOS) }
-            FilaNavegar("Respaldo", "Exportar, importar, restaurar", Icons.Rounded.CloudUpload) { ir(Seccion.RESPALDO) }
+            FilaNavegar(res.getString(R.string.sec_permisos), if (permisosOk) res.getString(R.string.permisos_todo_listo) else res.getString(R.string.permisos_falta), R.drawable.tb_shield_check) { ir(Seccion.PERMISOS) }
+            FilaNavegar(res.getString(R.string.sec_respaldo), res.getString(R.string.respaldo_detalle), R.drawable.tb_cloud_upload) { ir(Seccion.RESPALDO) }
         }
     }
 }
 
-private fun nombreGrosor(g: Int) = when { g >= 650 -> "Negrita"; g >= 480 -> "Medio"; else -> "Normal" }
-private fun nombreVelocidad(r: Resortes) = when (r) { Resortes.SUAVE -> "Suave"; Resortes.NORMAL -> "Normal"; Resortes.RAPIDO -> "Rápido" }
+@androidx.annotation.StringRes
+private fun nombreVelocidad(r: Resortes): Int = when (r) {
+    Resortes.SUAVE -> R.string.velocidad_suave
+    Resortes.NORMAL -> R.string.velocidad_normal
+    Resortes.RAPIDO -> R.string.velocidad_rapida
+}
 

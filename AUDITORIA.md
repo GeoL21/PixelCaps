@@ -24,7 +24,7 @@ endurecieron las importaciones de archivos y la lectura de notificaciones.
 | Notificaciones mal formadas | ✅ corregido | Un error al leer la notificación de otra app ya no puede cerrar los servicios: se ignora. |
 | Accesibilidad | ✅ | Solo se usan los eventos de cambio de ventana y la lista de ventanas (tipo y posición) para detectar juegos y pantalla completa. Nunca se leen los nodos de contenido. Descrito en la pantalla del permiso y en el asistente. |
 | Acciones en tu nombre | ✅ | Pausar/siguiente, abrir una conversación o colgar solo ocurren cuando **tú tocas** la isla. |
-| Importar fuente | ✅ corregido | Límite de 20 MB; se copia a la carpeta privada y solo se cargan fuentes de esa carpeta (una ruta en un respaldo manipulado ya no puede apuntar a otros archivos). |
+| Importar fuente | ✅ eliminado | Desde la 1.3 la app usa siempre Google Sans Flex (incluida): ya no se importan archivos de fuente. |
 | Importar respaldo | ✅ corregido | Límite de 256 KB, valores acotados, nombres de paquete validados y máximo de 50 paletas y 500 apps. La fuente importada no viaja en el respaldo. |
 | Compatibilidad | ✅ corregido | `setCanPlayMoveAnimation` (Android 14) se llamaba sin comprobar la versión: **en Android 13 la isla se cerraba**. Ahora se comprueba. |
 | Fugas de memoria | ✅ corregido | El objeto que une los servicios retenía el servicio de accesibilidad a través de la fuente de música; ahora usa el contexto de la aplicación. |

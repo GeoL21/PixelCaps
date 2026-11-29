@@ -121,6 +121,10 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
      */
     fun registrar(contenido: View, forma: Forma) {
         contenido.alpha = 0f
+        // Los contenidos que no se ven quedan INVISIBLE: no se graban ni se dibujan (con solo
+        // alfa 0 el sistema igual los recorre y sube sus imágenes, y el primer cuadro tardaba).
+        // INVISIBLE, a diferencia de GONE, no pide layout al cambiar.
+        contenido.visibility = INVISIBLE
         // El fundido solo cambia el alfa del contenido (no redibuja la isla), así que el contenido
         // también vota por 120 Hz; si no, Android usa la categoría "normal" = 60 Hz en este Pixel.
         if (Build.VERSION.SDK_INT >= 35) contenido.setRequestedFrameRate(120f)
@@ -200,10 +204,13 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
         ventana.crecer(max(ancho, d.ancho), max(alto, d.alto))
 
         actual?.let {
-            if (it !== siguiente) { it.animate().cancel(); it.alpha = 0f; alCambiarVisible?.invoke(it, false) }
+            if (it !== siguiente) {
+                it.animate().cancel(); it.alpha = 0f; it.visibility = INVISIBLE
+                alCambiarVisible?.invoke(it, false)
+            }
         }
         actual = siguiente
-        actual?.alpha = 0f
+        actual?.let { it.alpha = 0f; it.visibility = VISIBLE }
 
         inicioAncho = ancho
         inicioAlto = alto
@@ -236,6 +243,7 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
         if (fundidoPendiente) fundirEntrada()
         if (ocultarAlFinal) {
             visibility = INVISIBLE
+            actual?.visibility = INVISIBLE
             actual = null
             ventana.reposo()
         } else {

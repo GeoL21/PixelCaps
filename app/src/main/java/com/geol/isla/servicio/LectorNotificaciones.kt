@@ -125,9 +125,39 @@ object LectorNotificaciones {
         a.fijar(Llamada(sbn.key, nombre, if (corre) n.`when` else 0L, entrante, colgar, n.contentIntent))
     }
 
+    /**
+     * Android 16+: el Reloj usa MetricStyle ("android.metrics"). Cada métrica trae un Bundle
+     * "value"; para tiempos: zeroElapsedRealtime (cuándo llega a cero, en elapsedRealtime) y
+     * countDown. Se convierte a hora de reloj una sola vez, aquí.
+     */
+    private fun metrica(sbn: StatusBarNotification, x: Bundle): Tiempo? {
+        val lista = x.getParcelableArrayList("android.metrics", Bundle::class.java) ?: return null
+        val m = lista.getOrNull(x.getInt("android.metrics.criticalIndex", 0)) ?: lista.firstOrNull() ?: return null
+        val v = m.getBundle("value") ?: return null
+        val regresiva = v.getBoolean("countDown", false)
+        val cero = v.getLong("zeroElapsedRealtime", 0L)
+        // En pausa no hay punto cero y el Reloj manda "pausedDuration" (ms que faltan). Por si
+        // otra versión usa otro nombre, se busca cualquier duración congelada.
+        val pausaMs = if (v.containsKey("pausedDuration")) v.getLong("pausedDuration") else v.keySet().firstOrNull { k ->
+            k != "zeroElapsedRealtime" && k != "_type" && k != "format" &&
+                (k.contains("paus", true) || k.contains("duration", true) || k.contains("remaining", true) || k.contains("elapsed", true))
+        }?.let { v.getLong(it, -1L) }?.takeIf { it >= 0 }
+        val n = sbn.notification
+        return if (cero > 0L && pausaMs == null) {
+            val base = cero - android.os.SystemClock.elapsedRealtime() + System.currentTimeMillis()
+            Tiempo(sbn.key, base, regresiva, corriendo = true, textoFijo = "", abrir = n.contentIntent)
+        } else {
+            val seg = (pausaMs ?: 0L) / 1000
+            val texto = if (seg >= 3600) "%d:%02d:%02d".format(seg / 3600, seg / 60 % 60, seg % 60)
+            else "%d:%02d".format(seg / 60, seg % 60)
+            Tiempo(sbn.key, 0L, regresiva, corriendo = false, textoFijo = texto, abrir = n.contentIntent)
+        }
+    }
+
     private fun tiempo(sbn: StatusBarNotification, a: Arbitro) {
         val n = sbn.notification
         val x = n.extras
+        metrica(sbn, x)?.let { claveTiempo = sbn.key; a.fijar(it); return }
         val corre = x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.`when` > 0
         val fijo = (x.getCharSequence(Notification.EXTRA_TITLE) ?: x.getCharSequence(Notification.EXTRA_TEXT))
             ?.toString()?.let { t -> Regex("-?\\d{1,2}(:\\d{2}){1,2}").find(t)?.value ?: t.take(8) } ?: ""

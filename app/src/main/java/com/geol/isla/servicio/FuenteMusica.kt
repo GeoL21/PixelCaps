@@ -80,8 +80,12 @@ class FuenteMusica(private val ctx: Context, private val arbitro: Arbitro, priva
 
     private fun sonando(c: MediaController): Boolean {
         val s = c.playbackState?.state ?: return false
+        // Los estados de transición (conectando, saltando de canción) cuentan como "sonando":
+        // si no, al cambiar de canción la onda se aplana un instante o la isla queda en pausa.
         return s == PlaybackState.STATE_PLAYING || s == PlaybackState.STATE_BUFFERING ||
-            s == PlaybackState.STATE_FAST_FORWARDING || s == PlaybackState.STATE_REWINDING
+            s == PlaybackState.STATE_FAST_FORWARDING || s == PlaybackState.STATE_REWINDING ||
+            s == PlaybackState.STATE_CONNECTING || s == PlaybackState.STATE_SKIPPING_TO_NEXT ||
+            s == PlaybackState.STATE_SKIPPING_TO_PREVIOUS || s == PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM
     }
 
     private fun reevaluar() {

@@ -68,8 +68,9 @@ class TextoTiempo(ctx: Context, sp: Float, color: Int, private val alFinal: Bool
 
     private fun actualizar(ahora: Long) {
         val ms = if (regresiva) base - ahora else ahora - base
-        // Regresiva: se redondea hacia arriba (como el reloj de Google). Pasado el fin, cuenta en negativo.
-        var seg = if (regresiva) Math.floorDiv(ms + 999, 1000L) else Math.floorDiv(ms, 1000L)
+        // Se redondea hacia abajo, igual que el chip del sistema (si no, los dos relojes
+        // muestran un segundo distinto). Pasado el fin, cuenta en negativo.
+        var seg = Math.floorDiv(ms, 1000L)
         var i = 0
         if (seg < 0) { buf[i++] = '-'; seg = -seg }
         val h = seg / 3600; val m = (seg / 60) % 60; val s = seg % 60

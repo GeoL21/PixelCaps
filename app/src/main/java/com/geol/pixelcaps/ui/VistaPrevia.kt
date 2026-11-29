@@ -93,6 +93,7 @@ fun VistaPreviaCompacta(ajustes: Ajustes, estado: EstadoPrevia) {
                     override fun abrirApp(paquete: String) = Unit
                     override fun pausarOReanudar(m: Musica) { estado.actividad = Ejemplos.musica(!m.sonando) }
                     override fun siguiente(m: Musica) = Unit
+                    override fun anterior(m: Musica) = Unit
                     override fun abrirMusica(m: Musica) = Unit
                     override fun expandirMusica() { presentador?.expandirMusica() }
                     override fun cerrarTemporal() = Unit

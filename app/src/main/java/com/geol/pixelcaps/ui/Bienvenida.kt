@@ -60,6 +60,23 @@ fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
             "En la lista, toca PixelCaps (en \"Apps descargadas\") y actívalo.",
         boton = "Activar accesibilidad",
     ) { abrirAccesibilidad(ctx) }
+    if (!acc) {
+        Grupo {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                Text("Vas a ver un aviso de Android", color = c.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Al activar la accesibilidad, Android muestra \"Revisar app con acceso total a dispositivos\". " +
+                        "Sale con cualquier app que use la accesibilidad para algo que no es una ayuda para personas " +
+                        "con discapacidad (islas, gestos, automatización). PixelCaps la usa solo para dibujar la isla y " +
+                        "saber si hay un juego o un video a pantalla completa: no lee lo que escribes, no toca nada por ti " +
+                        "y no tiene internet. Puedes cerrar el aviso con la ✕.",
+                    color = c.texto2, fontSize = 15.sp,
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+    }
     Paso(
         numero = 2, hecho = noti, titulo = "Acceso a notificaciones",
         texto = "Para mostrar la música, tus mensajes, las llamadas y el temporizador. No guarda el texto de tus mensajes.",

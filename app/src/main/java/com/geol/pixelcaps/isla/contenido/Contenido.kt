@@ -17,6 +17,7 @@ interface Acciones {
     fun abrirApp(paquete: String)
     fun pausarOReanudar(m: Musica)
     fun siguiente(m: Musica)
+    fun anterior(m: Musica)
     fun abrirMusica(m: Musica)
     /** Muestra la tarjeta grande de música (y reinicia su tiempo). */
     fun expandirMusica()

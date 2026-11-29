@@ -25,7 +25,7 @@ private fun ImageView.portada(ctx: Context, m: Musica) {
 
 /**
  * Tarjeta grande: carátula (o un cuadro tonal con una nota), título que se desplaza si es largo,
- * artista, pausa (botón relleno del color primario) y siguiente (tonal), y la barra ondulada
+ * artista, anterior y siguiente (tonales) con la pausa en medio (rellena del color primario), y la barra ondulada
  * con el tiempo transcurrido y el total a los lados.
  */
 class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
@@ -43,6 +43,11 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
     private val pausa = ImageView(ctx).apply {
         setImageResource(R.drawable.ic_pausa)
         background = GradientDrawable().apply { cornerRadius = radioBoton }
+        val p = ctx.dp(11f); setPadding(p, p, p, p)
+    }
+    private val anterior = ImageView(ctx).apply {
+        setImageResource(R.drawable.ic_anterior)
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
         val p = ctx.dp(11f); setPadding(p, p, p, p)
     }
     private val siguiente = ImageView(ctx).apply {
@@ -66,8 +71,9 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
                 addView(titulo)
                 addView(artista, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(3f) })
             }, pesoUno())
+            addView(anterior, LinearLayout.LayoutParams(ctx.dp(46f), ctx.dp(46f)).apply { marginEnd = ctx.dp(6f) })
             addView(pausa, LinearLayout.LayoutParams(ctx.dp(46f), ctx.dp(46f)))
-            addView(siguiente, LinearLayout.LayoutParams(ctx.dp(46f), ctx.dp(46f)).apply { marginStart = ctx.dp(8f) })
+            addView(siguiente, LinearLayout.LayoutParams(ctx.dp(46f), ctx.dp(46f)).apply { marginStart = ctx.dp(6f) })
         }, LinearLayout.LayoutParams(-1, -2))
         addView(fila(ctx).apply {
             addView(transcurrido, LinearLayout.LayoutParams(-2, -2))
@@ -114,9 +120,11 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
         // Pausa: relleno del color primario claro con el ícono en su color "sobre" (buen contraste).
         (pausa.background as GradientDrawable).setColor(r.colores.acento)
         pausa.imageTintList = ColorStateList.valueOf(r.sobreAcento)
-        // Siguiente: tonal y redondo.
-        (siguiente.background as GradientDrawable).setColor(r.tonal)
-        siguiente.imageTintList = ColorStateList.valueOf(r.sobreTonal)
+        // Anterior y siguiente: tonales y redondos.
+        for (b in listOf(anterior, siguiente)) {
+            (b.background as GradientDrawable).setColor(r.tonal)
+            b.imageTintList = ColorStateList.valueOf(r.sobreTonal)
+        }
         transcurrido.estilo(r.tipoSecundario, r.colores.texto2)
         duracion.estilo(r.tipoSecundario, r.colores.texto2)
         pintarArte()
@@ -125,7 +133,11 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
     override fun tocar(x: Float, y: Float) {
         val m = musica ?: return
         acc.vibrar(false)
-        if (dentro(siguiente, vista, x, y, ctx.dp(8f))) acc.siguiente(m) else acc.pausarOReanudar(m)
+        when {
+            dentro(siguiente, vista, x, y, ctx.dp(3f)) -> acc.siguiente(m)
+            dentro(anterior, vista, x, y, ctx.dp(3f)) -> acc.anterior(m)
+            else -> acc.pausarOReanudar(m)
+        }
         acc.expandirMusica()
     }
 

@@ -41,6 +41,11 @@ el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AM
 | Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos) y si la barra de estado está visible (pantalla completa). | No lee el contenido de las pantallas: solo el tipo y la posición de las ventanas. |
 | Acceso a notificaciones | Leer la música (MediaSession), los mensajes de Telegram/WhatsApp y de las apps que elijas, las llamadas y el temporizador del Reloj. | No guarda el texto de los mensajes (solo una huella para no repetir avisos) y no los envía a ningún lado. |
 
+**Aviso "Revisar app con acceso total a dispositivos"**: Android lo muestra con cualquier app que use
+el servicio de accesibilidad sin ser una ayuda para personas con discapacidad (islas, gestos,
+automatización). No es un análisis de PixelCaps. La app no se declara "herramienta de accesibilidad"
+para evitarlo, porque no lo es. Puedes cerrar el aviso con la ✕.
+
 **"Ajuste restringido"**: Android bloquea estos dos permisos en apps instaladas fuera de una tienda.
 Si el interruptor sale en gris: tócalo una vez, ve a *Ajustes → Apps → PixelCaps → ⋮ →
 Permitir ajustes restringidos* y vuelve a intentarlo. Si no aparece el ⋮, desde una PC:

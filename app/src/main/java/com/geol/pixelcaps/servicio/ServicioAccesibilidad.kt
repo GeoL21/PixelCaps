@@ -222,6 +222,16 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         m.controlador?.transportControls?.skipToNext()
     }
 
+    /**
+     * Como en el Pixel: si la canción ya avanzó más de 3 s, vuelve a su inicio; si está al
+     * principio (por ejemplo, justo después de ese primer toque), pasa a la anterior.
+     */
+    override fun anterior(m: Musica) {
+        val c = m.controlador ?: return
+        val pos = if (m.duracionMs > 0) (m.progreso() * m.duracionMs).toLong() else (c.playbackState?.position ?: 0L)
+        if (pos > REINICIAR_SI_PASO_MS) c.transportControls.seekTo(0) else c.transportControls.skipToPrevious()
+    }
+
     override fun abrirMusica(m: Musica) {
         if (!enviar(m.controlador?.sessionActivity)) abrirApp(m.paquete)
     }
@@ -271,5 +281,6 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     companion object {
         private const val TAG = "PixelCaps"
         private const val CONFIRMAR_SIN_BARRA_MS = 400L
+        private const val REINICIAR_SI_PASO_MS = 3000L
     }
 }

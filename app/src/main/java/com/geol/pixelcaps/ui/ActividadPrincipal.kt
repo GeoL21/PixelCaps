@@ -2,14 +2,13 @@ package com.geol.pixelcaps.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.LaunchedEffect
-import com.geol.pixelcaps.config.ModoApp
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,23 +18,43 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.VerticalAlignTop
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,10 +64,12 @@ import com.geol.pixelcaps.config.Ajustes
 import com.geol.pixelcaps.config.Almacen
 import com.geol.pixelcaps.config.Config
 import com.geol.pixelcaps.config.Fuente
+import com.geol.pixelcaps.config.ModoApp
+import com.geol.pixelcaps.config.OrigenColor
 import com.geol.pixelcaps.isla.Resortes
 import kotlinx.coroutines.launch
 
-/** App de configuración de PixelCaps: PixelUI negro, vista previa en vivo arriba y ocho secciones. */
+/** App de configuración de PixelCaps, al estilo de los Ajustes del Pixel (M3 Expressive). */
 class ActividadPrincipal : ComponentActivity() {
 
     /** Sube al volver a la app (para releer el estado de los permisos). */
@@ -87,42 +108,81 @@ private enum class Seccion(val titulo: String) {
     PRIORIDAD("Prioridad"), POSICION("Posición"), PERMISOS("Permisos"), RESPALDO("Respaldo"), APPS("Elegir apps"),
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
     val c = LocalColores.current
-    var seccion by rememberSaveable { mutableStateOf<Seccion?>(null) }
     val ctx = LocalContext.current
+    var seccion by rememberSaveable { mutableStateOf<Seccion?>(null) }
+    BackHandler(enabled = seccion != null) { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }
+
     // Asistente de bienvenida: mientras falte algún permiso (hasta que se toque "Ahora no").
     var asistenteCerrado by rememberSaveable { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val rev = revision
     val faltanPermisos = !accesibilidadActiva(ctx) || !notificacionesActivas(ctx)
     val enAsistente = faltanPermisos && !asistenteCerrado && seccion == null
-    BackHandler(enabled = seccion != null) { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }
+    val previa = remember { EstadoPrevia() }
 
+    // Título grande que se encoge a barra al hacer scroll (exitUntilCollapsed).
+    val estadoBarra = rememberTopAppBarState()
+    val comportamiento = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(estadoBarra)
     val desplazamiento = rememberScrollState()
-    // Cada sección empieza arriba (si no, se hereda el desplazamiento de la anterior).
-    androidx.compose.runtime.LaunchedEffect(seccion, enAsistente) { desplazamiento.scrollTo(0) }
-    Column(Modifier.fillMaxSize().background(c.fondo)) {
-        Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-        VistaPrevia(a)
+    LaunchedEffect(seccion, enAsistente) {
+        desplazamiento.scrollTo(0)
+        estadoBarra.heightOffset = 0f
+        estadoBarra.contentOffset = 0f
+    }
+    val titulo = when {
+        seccion != null -> seccion!!.titulo
+        enAsistente -> "Bienvenida"
+        else -> "PixelCaps"
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize().nestedScroll(comportamiento.nestedScrollConnection),
+        containerColor = c.fondo,
+        topBar = {
+            LargeTopAppBar(
+                title = { Text(titulo, maxLines = 1) },
+                navigationIcon = {
+                    if (seccion != null) {
+                        IconButton(onClick = { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = c.fondo, scrolledContainerColor = c.fondo),
+                scrollBehavior = comportamiento,
+            )
+        },
+    ) { relleno ->
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).padding(horizontal = 14.dp),
+            Modifier.fillMaxSize().padding(top = relleno.calculateTopPadding()).verticalScroll(desplazamiento),
         ) {
-            Spacer(Modifier.height(10.dp))
             when (val s = seccion) {
-                null -> if (enAsistente) Bienvenida(revision) { asistenteCerrado = true } else Inicio(a, revision) { seccion = it }
+                null -> if (enAsistente) {
+                    Column(Modifier.padding(horizontal = 16.dp)) { Bienvenida(revision) { asistenteCerrado = true } }
+                } else {
+                    Inicio(a, cambiar, previa, revision, alAbrirAsistente = { asistenteCerrado = false }) { seccion = it }
+                }
                 else -> {
-                    Titulo(s.titulo, Modifier.padding(start = 8.dp, top = 4.dp))
-                    when (s) {
-                        Seccion.ESTADOS -> PantallaEstados(a, cambiar) { seccion = Seccion.APPS }
-                        Seccion.COLORES -> PantallaColores(a, cambiar)
-                        Seccion.FUENTE -> PantallaFuente(a, cambiar)
-                        Seccion.TIEMPOS -> PantallaTiempos(a, cambiar)
-                        Seccion.PRIORIDAD -> PantallaPrioridad(a, cambiar)
-                        Seccion.POSICION -> PantallaPosicion(a, cambiar)
-                        Seccion.PERMISOS -> PantallaPermisos(revision)
-                        Seccion.RESPALDO -> PantallaRespaldo(a, cambiar)
-                        Seccion.APPS -> ElegirApps(a.apps) { nuevas -> cambiar { it.copy(apps = nuevas) } }
+                    if (s == Seccion.COLORES || s == Seccion.FUENTE || s == Seccion.POSICION) {
+                        Spacer(Modifier.height(4.dp))
+                        VistaPreviaCompacta(a, previa)
+                        BotonesPrevia(previa)
+                    }
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        when (s) {
+                            Seccion.ESTADOS -> PantallaEstados(a, cambiar) { seccion = Seccion.APPS }
+                            Seccion.COLORES -> PantallaColores(a, cambiar)
+                            Seccion.FUENTE -> PantallaFuente(a, cambiar)
+                            Seccion.TIEMPOS -> PantallaTiempos(a, cambiar)
+                            Seccion.PRIORIDAD -> PantallaPrioridad(a, cambiar)
+                            Seccion.POSICION -> PantallaPosicion(a, cambiar)
+                            Seccion.PERMISOS -> PantallaPermisos(revision)
+                            Seccion.RESPALDO -> PantallaRespaldo(a, cambiar)
+                            Seccion.APPS -> ElegirApps(a.apps) { nuevas -> cambiar { it.copy(apps = nuevas) } }
+                        }
                     }
                 }
             }
@@ -133,34 +193,67 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
 }
 
 @Composable
-private fun Inicio(a: Ajustes, revision: Int, ir: (Seccion) -> Unit) {
+private fun Inicio(
+    a: Ajustes,
+    cambiar: Cambiar,
+    previa: EstadoPrevia,
+    revision: Int,
+    alAbrirAsistente: () -> Unit,
+    ir: (Seccion) -> Unit,
+) {
     val ctx = LocalContext.current
-    val c = LocalColores.current
     @Suppress("UNUSED_VARIABLE") val r = revision
-    val faltan = listOf(accesibilidadActiva(ctx), notificacionesActivas(ctx)).count { !it }
-    Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Titulo("PixelCaps")
+    val permisosOk = accesibilidadActiva(ctx) && notificacionesActivas(ctx)
+
+    VistaPreviaCompacta(a, previa)
+    BotonesPrevia(previa)
+
+    // Tarjeta principal, como "Usar ahorro de batería" del Pixel.
+    val encendida = a.activa && permisosOk
+    val esq = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(esq.primaryContainer)
+            .clickable {
+                if (!permisosOk) alAbrirAsistente() else cambiar { it.copy(activa = !it.activa) }
+            }
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Usar PixelCaps", color = esq.onPrimaryContainer, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            if (!permisosOk) Text("Faltan permisos: toca para activarlos", color = esq.onPrimaryContainer, fontSize = 14.sp)
+        }
+        Switch(checked = encendida, onCheckedChange = { si ->
+            if (!permisosOk) alAbrirAsistente() else cambiar { it.copy(activa = si) }
+        })
     }
-    Text(
-        if (faltan == 0) "● Servicio activo" else "● Falta${if (faltan > 1) "n" else ""} $faltan permiso${if (faltan > 1) "s" else ""}",
-        color = if (faltan == 0) c.acento else c.aviso, fontWeight = FontWeight.Bold, fontSize = 15.sp,
-        modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
-    )
-    Grupo {
-        FilaNavegar("Estados", "${a.habilitados.size} activos") { ir(Seccion.ESTADOS) }
-        FilaNavegar("Colores", when {
-            a.personalizados.isNotEmpty() -> "Personalizados"
-            a.origenColor == com.geol.pixelcaps.config.OrigenColor.FAVORITO -> "Color favorito"
-            else -> "Fondo de pantalla"
-        } + " · " + a.modoApp.nombre) { ir(Seccion.COLORES) }
-        FilaNavegar("Fuente", "${if (a.fuente == Fuente.PROPIA) "Importada" else a.fuente.nombre} · ${nombreGrosor(a.grosorPrincipal)}") { ir(Seccion.FUENTE) }
-        FilaNavegar("Tiempos", "Mensajes ${segundos(a.telegramMs.toFloat())} · ${nombreVelocidad(a.velocidad)}") { ir(Seccion.TIEMPOS) }
-        FilaNavegar("Prioridad", "${a.orden.first().nombre} primero") { ir(Seccion.PRIORIDAD) }
-        FilaNavegar("Posición", if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) "Centrada" else "Ajustada") { ir(Seccion.POSICION) }
-        FilaNavegar("Permisos", if (faltan == 0) "Todo listo" else "⚠ Falta${if (faltan > 1) "n" else ""} $faltan") { ir(Seccion.PERMISOS) }
-        FilaNavegar("Respaldo", "Exportar, importar, restaurar") { ir(Seccion.RESPALDO) }
+
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Encabezado("Apariencia")
+        Grupo {
+            FilaNavegar("Colores", when {
+                a.personalizados.isNotEmpty() -> "Personalizados"
+                a.origenColor == OrigenColor.FAVORITO -> "Color favorito"
+                else -> "Fondo de pantalla"
+            } + " · " + a.modoApp.nombre, Icons.Rounded.Palette) { ir(Seccion.COLORES) }
+            FilaNavegar("Fuente", "${if (a.fuente == Fuente.PROPIA) "Importada" else a.fuente.nombre} · ${nombreGrosor(a.grosorPrincipal)}", Icons.Rounded.TextFields) { ir(Seccion.FUENTE) }
+            FilaNavegar("Posición", if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) "Centrada" else "Ajustada", Icons.Rounded.VerticalAlignTop) { ir(Seccion.POSICION) }
+        }
+        Encabezado("Comportamiento")
+        Grupo {
+            FilaNavegar("Estados", "${a.habilitados.size} activos", Icons.Rounded.Apps) { ir(Seccion.ESTADOS) }
+            FilaNavegar("Tiempos", "Mensajes ${segundos(a.telegramMs.toFloat())} · ${nombreVelocidad(a.velocidad)}", Icons.Rounded.Schedule) { ir(Seccion.TIEMPOS) }
+            FilaNavegar("Prioridad", "${a.orden.first().nombre} primero", Icons.Rounded.SwapVert) { ir(Seccion.PRIORIDAD) }
+        }
+        Encabezado("Sistema")
+        Grupo {
+            FilaNavegar("Permisos", if (permisosOk) "Todo listo" else "Falta activar", Icons.Rounded.VerifiedUser) { ir(Seccion.PERMISOS) }
+            FilaNavegar("Respaldo", "Exportar, importar, restaurar", Icons.Rounded.CloudUpload) { ir(Seccion.RESPALDO) }
+        }
     }
 }
 
 private fun nombreGrosor(g: Int) = when { g >= 650 -> "Negrita"; g >= 480 -> "Medio"; else -> "Normal" }
 private fun nombreVelocidad(r: Resortes) = when (r) { Resortes.SUAVE -> "Suave"; Resortes.NORMAL -> "Normal"; Resortes.RAPIDO -> "Rápido" }
+

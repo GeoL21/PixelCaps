@@ -86,6 +86,9 @@ class Ahorro(
 
     fun horizontal(si: Boolean) = poner(HORIZONTAL, si)
 
+    /** Interruptor "Usar PixelCaps" apagado. */
+    fun apagadaPorUsuario(si: Boolean) = poner(USUARIO, si)
+
     /** App en primer plano. Se ignoran el teclado y la interfaz del sistema. */
     fun appAlFrente(paquete: String) {
         if (paquete == "com.android.systemui" || paquete == tecladoActual()) return
@@ -120,6 +123,7 @@ class Ahorro(
         if (motivos and PANTALLA_COMPLETA != 0) add("pantalla completa")
         if (motivos and JUEGO != 0) add("juego")
         if (motivos and HORIZONTAL != 0) add("horizontal")
+        if (motivos and USUARIO != 0) add("apagada por el usuario")
     }.joinToString()
 
     private companion object {
@@ -128,6 +132,7 @@ class Ahorro(
         const val PANTALLA_COMPLETA = 4
         const val JUEGO = 8
         const val HORIZONTAL = 16
+        const val USUARIO = 32
         const val ESPERA_BARRAS = 700L
     }
 }

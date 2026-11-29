@@ -69,7 +69,7 @@ object LectorNotificaciones {
             TipoEstado.WHATSAPP -> Colores.WHATSAPP
             else -> n.color.takeIf { it != Notification.COLOR_DEFAULT && it != 0 }?.let { it or 0xFF000000.toInt() } ?: 0 // 0 = usar el acento
         }
-        a.temporal(Mensaje(tipo, sbn.key, nombre, texto, n.smallIcon, color, pkg, n.contentIntent))
+        a.temporal(Mensaje(tipo, sbn.key, nombre, texto, n.smallIcon, color, pkg, n.contentIntent, fotoDe(x) ?: n.getLargeIcon(), sbn.postTime))
     }
 
     fun quitar(sbn: StatusBarNotification, a: Arbitro) {
@@ -82,6 +82,12 @@ object LectorNotificaciones {
 
     private fun recordar(sbn: StatusBarNotification) {
         nombreYTexto(sbn.notification.extras)?.let { (n, t) -> vistos[sbn.key] = "$n|$t".hashCode() }
+    }
+
+    /** Foto del remitente del último mensaje (MessagingStyle), si la trae. */
+    private fun fotoDe(x: Bundle): android.graphics.drawable.Icon? {
+        val ultimo = x.getParcelableArray(Notification.EXTRA_MESSAGES, Parcelable::class.java)?.lastOrNull() as? Bundle ?: return null
+        return ultimo.getParcelable("sender_person", Person::class.java)?.icon
     }
 
     /** Remitente y texto del último mensaje (MessagingStyle si existe; si no, título y texto). */

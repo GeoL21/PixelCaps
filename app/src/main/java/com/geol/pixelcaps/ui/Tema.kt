@@ -39,7 +39,7 @@ data class ColoresApp(
     companion object {
         fun de(e: ColorScheme) = ColoresApp(
             fondo = e.surface,
-            tarjeta = e.surfaceContainer,
+            tarjeta = e.surfaceContainerHigh,
             tarjetaAlta = e.surfaceContainerHighest,
             linea = e.outlineVariant,
             texto = e.onSurface,
@@ -48,7 +48,7 @@ data class ColoresApp(
             sobreAcento = e.onPrimary,
             contenedor = e.secondaryContainer,
             sobreContenedor = e.onSecondaryContainer,
-            pista = e.surfaceContainerHighest,
+            pista = e.secondaryContainer,
             aviso = e.error,
         )
     }
@@ -56,8 +56,16 @@ data class ColoresApp(
 
 val LocalColores = staticCompositionLocalOf { ColoresApp.de(lightColorScheme()) }
 
-/** Esquema Material 3: del fondo de pantalla (Material You) o generado desde el color favorito. */
+/**
+ * Esquema Material 3: del fondo de pantalla (Material You) o generado desde el color favorito.
+ * En modo oscuro el fondo es negro puro (AMOLED); las tarjetas conservan su tono para verse.
+ */
 fun esquema(ctx: Context, a: Ajustes, oscuro: Boolean): ColorScheme {
+    val base = esquemaBase(ctx, a, oscuro)
+    return if (oscuro) base.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black) else base
+}
+
+private fun esquemaBase(ctx: Context, a: Ajustes, oscuro: Boolean): ColorScheme {
     if (a.origenColor == OrigenColor.FONDO) {
         return if (oscuro) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
     }

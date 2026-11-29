@@ -21,8 +21,8 @@ android {
         applicationId = "com.geol.pixelcaps"
         minSdk = 33
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.1"
+        versionCode = 4
+        versionName = "1.2"
     }
 
     signingConfigs {
@@ -84,4 +84,5 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons)
 }

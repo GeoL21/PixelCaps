@@ -37,7 +37,7 @@ fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
     val acc = accesibilidadActiva(ctx)
     val noti = notificacionesActivas(ctx)
 
-    Titulo("Bienvenido a PixelCaps", Modifier.padding(start = 8.dp, top = 4.dp))
+    Text("Bienvenido a PixelCaps", color = c.texto, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
     Text(
         "Una isla dinámica sobre la cámara: música, mensajes, llamadas, temporizador y carga.",
         color = c.texto2, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),

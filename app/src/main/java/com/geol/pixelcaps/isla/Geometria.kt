@@ -31,7 +31,7 @@ class Geometria(
     /** Borde superior fijo: la isla crece hacia abajo desde aquí. */
     val arriba = camaraY - altoPildora * 0.5f + dp(desplazY)
     /** Radio máximo de las esquinas de las tarjetas. */
-    val radioTarjeta = dp(36f)
+    val radioTarjeta = dp(28f)
     /** Margen extra de la ventana para que el rebote del resorte no se recorte. */
     val margen = dp(16f)
 
@@ -49,9 +49,9 @@ class Geometria(
     val pildora = Forma(dp(196f) * escala, altoPildora)
     /** Píldora de llamada: cabe el botón de colgar. */
     val pildoraAncha = Forma(dp(244f) * escala, altoPildora)
-    val mensaje = Forma(anchoTarjeta, despejeCamara + dp(62f))
+    val mensaje = Forma(anchoTarjeta, despejeCamara + dp(60f))
     val carga = Forma(anchoTarjeta, despejeCamara + dp(74f))
-    val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(128f))
+    val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(104f))
 
     /** La ventana de dibujo tiene siempre este tamaño (la forma más grande posible). */
     val anchoMaximo = anchoTarjeta

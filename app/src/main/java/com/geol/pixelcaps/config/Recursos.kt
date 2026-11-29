@@ -18,6 +18,12 @@ class Recursos(ctx: Context, val ajustes: Ajustes) {
      */
     val colores: Colores = coloresIsla(ctx, ajustes)
 
+    /** Botón relleno (pausa): el acento, con el ícono en su color "sobre". */
+    val sobreAcento: Int = sobre(colores.acento)
+    /** Botón tonal (siguiente, foto sin imagen): tono oscuro de la paleta y su texto. */
+    val tonal: Int = Tonos.de(ctx, ajustes).s(30)
+    val sobreTonal: Int = Tonos.de(ctx, ajustes).s(90)
+
     val tipoPrincipal: Typeface = fuente(ctx, ajustes, ajustes.grosorPrincipal)
     val tipoSecundario: Typeface = fuente(ctx, ajustes, ajustes.grosorSecundario)
 
@@ -42,6 +48,10 @@ class Recursos(ctx: Context, val ajustes: Ajustes) {
 
     companion object {
         private val cache = HashMap<String, Typeface>()
+
+        /** Negro o blanco (con un toque del color) según lo claro que sea el fondo. */
+        fun sobre(fondo: Int): Int =
+            if (androidx.core.graphics.ColorUtils.calculateLuminance(fondo) > 0.45) 0xFF1B1B1F.toInt() else 0xFFFFFFFF.toInt()
 
         /** La paleta para la isla (sobre negro): tonos claros para letras y acento, oscuros para íconos. */
         fun paletaIsla(ctx: Context, a: Ajustes): Colores {

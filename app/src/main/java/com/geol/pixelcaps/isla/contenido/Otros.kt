@@ -2,7 +2,11 @@ package com.geol.pixelcaps.isla.contenido
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.LinearLayout
 import com.geol.pixelcaps.R
 import com.geol.pixelcaps.config.Colores
@@ -16,52 +20,89 @@ import com.geol.pixelcaps.isla.Forma
 import com.geol.pixelcaps.isla.Geometria
 import com.geol.pixelcaps.isla.barras.BarraOndulada
 
-/** Mensaje (Telegram, WhatsApp u otra app): ícono con color de marca, nombre y una línea. */
+/**
+ * Mensaje (Telegram, WhatsApp u otra app), compacto: foto del contacto (o sus iniciales en un
+ * círculo tonal) con el ícono de la app como insignia; nombre en negrita con la hora a la
+ * derecha y, debajo, el mensaje en una línea.
+ */
 class ContenidoMensaje(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.mensaje
 
-    private val icono = iconoCirculo(ctx, R.drawable.ic_chat, ctx.dp(42f), Colores.TELEGRAM, 0xFFFFFFFF.toInt(), 0.24f)
+    private val ladoFoto = ctx.dp(44f)
+    private val ladoInsignia = ctx.dp(20f)
+    private val foto = imagenRedondeada(ctx, ladoFoto, ladoFoto / 2f).apply {
+        layoutParams = android.widget.FrameLayout.LayoutParams(ladoFoto, ladoFoto)
+    }
+    private val iniciales = TextView(ctx).apply {
+        gravity = Gravity.CENTER
+        textSize = 17f
+        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 700, false)
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
+        layoutParams = android.widget.FrameLayout.LayoutParams(ladoFoto, ladoFoto)
+    }
+    private val insignia = ImageView(ctx).apply {
+        val p = ctx.dp(3.5f); setPadding(p, p, p, p)
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
+        layoutParams = android.widget.FrameLayout.LayoutParams(ladoInsignia, ladoInsignia, Gravity.END or Gravity.BOTTOM)
+    }
+    private val avatar = android.widget.FrameLayout(ctx).apply {
+        val extra = ctx.dp(4f)
+        addView(foto); addView(iniciales); addView(insignia)
+        layoutParams = LinearLayout.LayoutParams(ladoFoto + extra, ladoFoto + extra)
+    }
     private val nombre = texto(ctx, 16f, Colores.ROSA, grueso = true).rol(Rol.PRINCIPAL)
+    private val hora = texto(ctx, 12f, Colores.ROSA, grueso = false).rol(Rol.SECUNDARIO, -2f)
     private val linea = texto(ctx, 14f, Colores.ROSA, grueso = false).rol(Rol.SECUNDARIO)
     private var mensaje: Mensaje? = null
 
     override val vista: View = columna(ctx).apply {
-        setPadding(ctx.dp(18f), geo.despejeCamara.toInt(), ctx.dp(18f), ctx.dp(12f))
+        // 12 dp a los lados y abajo; arriba, lo justo para no tapar la cámara.
+        setPadding(ctx.dp(12f), geo.despejeCamara.toInt(), ctx.dp(14f), ctx.dp(12f))
         addView(fila(ctx).apply {
-            addView(icono)
+            addView(avatar)
             addView(columna(ctx).apply {
-                setPadding(ctx.dp(12f), 0, 0, 0)
-                addView(nombre)
-                addView(linea, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(3f) })
+                setPadding(ctx.dp(10f), 0, 0, 0)
+                addView(fila(ctx).apply {
+                    addView(nombre, pesoUno())
+                    addView(hora, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ctx.dp(8f) })
+                })
+                addView(linea, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2f) })
             }, pesoUno())
         }, LinearLayout.LayoutParams(-1, -2))
     }
 
     fun mostrar(m: Mensaje) {
         mensaje = m
-        val d = m.icono?.let { runCatching { it.loadDrawable(ctx) }.getOrNull() }
-        if (d != null) icono.setImageDrawable(d) else icono.setImageResource(R.drawable.ic_chat)
-        pintarIcono()
         nombre.text = m.nombre
         linea.text = m.texto
+        hora.text = horaDe(m.cuando)
+        val d = m.foto?.let { runCatching { it.loadDrawable(ctx) }.getOrNull() }
+        if (d != null) {
+            foto.setImageDrawable(d); foto.visibility = View.VISIBLE; iniciales.visibility = View.INVISIBLE
+        } else {
+            iniciales.text = inicialesDe(m.nombre); iniciales.visibility = View.VISIBLE; foto.visibility = View.INVISIBLE
+        }
+        val icono = m.icono?.let { runCatching { it.loadDrawable(ctx) }.getOrNull() }
+        if (icono != null) insignia.setImageDrawable(icono) else insignia.setImageResource(R.drawable.ic_chat)
+        pintar()
     }
 
-    /** "Usar color de marca": círculo del color de la app y dibujo blanco; si no, los colores elegidos. */
-    private fun pintarIcono() {
+    /** Insignia: color de marca (o el de la app) con el ícono en blanco; si no, los colores elegidos. */
+    private fun pintar() {
         val m = mensaje ?: return
-        val ci = recursos?.colores?.icono(m.tipo) ?: return
-        if (ci.marca) {
-            icono.circulo(if (m.color != 0) m.color else recursos!!.colores.acento)
-            icono.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-        } else {
-            icono.circulo(ci.fondo)
-            icono.imageTintList = ColorStateList.valueOf(ci.icono)
-        }
+        val r = recursos ?: return
+        val ci = r.colores.icono(m.tipo)
+        val (fondo, dibujo) = if (ci.marca) (if (m.color != 0) m.color else r.colores.acento) to 0xFFFFFFFF.toInt()
+        else ci.fondo to ci.icono
+        (insignia.background as GradientDrawable).apply { setColor(fondo); setStroke(ctx.dp(2f), r.colores.fondo) }
+        insignia.imageTintList = ColorStateList.valueOf(dibujo)
+        (iniciales.background as GradientDrawable).setColor(r.tonal)
+        iniciales.setTextColor(r.sobreTonal)
     }
 
     override fun aplicar(r: Recursos) {
         super.aplicar(r)
-        pintarIcono()
+        pintar()
     }
 
     override fun tocar(x: Float, y: Float) {
@@ -72,6 +113,27 @@ class ContenidoMensaje(private val ctx: Context, geo: Geometria, private val acc
     }
 
     override fun mantener() { mensaje?.let { acc.vibrar(true); acc.abrirApp(it.paquete); acc.cerrarTemporal() } }
+
+    private companion object {
+        fun inicialesDe(nombre: String): String {
+            val partes = nombre.split(' ', '·').filter { it.isNotBlank() && it.first().isLetterOrDigit() }
+            return when {
+                partes.isEmpty() -> "?"
+                partes.size == 1 -> partes[0].take(1).uppercase()
+                else -> (partes[0].take(1) + partes[1].take(1)).uppercase()
+            }
+        }
+
+        /** "ahora" si es de este minuto; si no, "hace N min" o la hora. */
+        fun horaDe(cuando: Long): String {
+            val seg = (System.currentTimeMillis() - cuando) / 1000
+            return when {
+                seg < 60 -> "ahora"
+                seg < 3600 -> "hace ${seg / 60} min"
+                else -> java.text.SimpleDateFormat("H:mm", java.util.Locale.forLanguageTag("es")).format(java.util.Date(cuando))
+            }
+        }
+    }
 }
 
 /** Píldora de llamada: ícono, tiempo en curso y botón de colgar (si la notificación lo trae). */

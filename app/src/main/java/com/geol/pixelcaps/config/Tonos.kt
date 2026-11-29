@@ -35,7 +35,8 @@ class Tonos(private val primario: (Int) -> Int, private val secundario: (Int) ->
             val hsl = FloatArray(3)
             ColorUtils.colorToHSL(color, hsl)
             fun gen(sat: Float): (Int) -> Int = { tono -> ColorUtils.HSLToColor(floatArrayOf(hsl[0], sat, tono / 100f)) }
-            val s = hsl[1].coerceIn(0.35f, 0.85f)
+            // Un color casi gris (blanco, negro, gris) da una paleta neutra, sin teñir.
+            val s = if (hsl[1] < 0.08f) 0f else hsl[1].coerceIn(0.35f, 0.85f)
             return Tonos(gen(s), gen(s * 0.35f), gen(0.06f))
         }
 

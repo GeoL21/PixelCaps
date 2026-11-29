@@ -52,6 +52,10 @@ class Mensaje(
     val color: Int,
     val paquete: String,
     val abrir: PendingIntent?,
+    /** Foto del contacto (si la notificación la trae). */
+    val foto: Icon? = null,
+    /** Hora del mensaje (System.currentTimeMillis). */
+    val cuando: Long = System.currentTimeMillis(),
 ) : Actividad
 
 class Llamada(

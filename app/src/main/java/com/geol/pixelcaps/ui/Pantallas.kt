@@ -7,6 +7,21 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,7 +71,7 @@ fun PantallaEstados(a: Ajustes, cambiar: Cambiar, alElegirApps: () -> Unit) {
         }
     }
     Encabezado("Otras apps")
-    Grupo { FilaNavegar("Elegir apps", "${a.apps.size} elegidas", alElegirApps) }
+    Grupo { FilaNavegar("Elegir apps", "${a.apps.size} elegidas", alPulsar = alElegirApps) }
 }
 
 private fun detalleEstado(t: TipoEstado) = when (t) {
@@ -71,6 +86,32 @@ private fun detalleEstado(t: TipoEstado) = when (t) {
 
 // ---------------- 2. Colores ----------------
 
+/** Estilos rápidos predefinidos: color semilla (null = fondo de pantalla). */
+private val ESTILOS: List<Pair<String, Int?>> = listOf(
+    "Fondo de pantalla" to null,
+    "Rosa" to 0xFFE8A0B4.toInt(),
+    "Azul" to 0xFF8AB4F8.toInt(),
+    "Blanco" to 0xFFFFFFFF.toInt(),
+)
+
+/** Círculo de estilo: mitad el color de la paleta, mitad el fondo de la isla; anillo si está elegido. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CirculoEstilo(texto: Int, fondo: Int, elegido: Boolean, descripcion: String, alPulsar: () -> Unit, alMantener: (() -> Unit)? = null) {
+    val c = LocalColores.current
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .then(if (elegido) Modifier.border(3.dp, c.acento, androidx.compose.foundation.shape.CircleShape) else Modifier)
+            .padding(if (elegido) 6.dp else 0.dp)
+            .combinedClickable(onClick = alPulsar, onLongClick = alMantener, onClickLabel = descripcion),
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawArc(androidx.compose.ui.graphics.Color(texto), 90f, 180f, useCenter = true)
+            drawArc(androidx.compose.ui.graphics.Color(fondo), 270f, 180f, useCenter = true)
+        }
+    }
+}
+
 private class EdicionColor(
     val titulo: String,
     val actual: Int,
@@ -81,12 +122,13 @@ private class EdicionColor(
 @Composable
 fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     val ctx = LocalContext.current
+    val c = LocalColores.current
     val d = Colores()
     // Lo que se ve de verdad en la isla: la paleta + lo fijado a mano.
     val ef = Recursos.coloresIsla(ctx, a)
     val m = a.personalizados
     var editando by remember { mutableStateOf<EdicionColor?>(null) }
-    var guardando by remember { mutableStateOf(false) }
+    var borrarPaleta by remember { mutableStateOf<PaletaGuardada?>(null) }
 
     /** Un color que sigue la paleta salvo que el usuario lo fije; "Restaurar" lo devuelve a la paleta. */
     fun dinamico(t: String, clave: String, actual: Int, f: (Colores, Int) -> Colores) {
@@ -102,53 +144,84 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     }
     fun estado(clave: String) = if (clave in m) "Fijado a mano" else "Sigue la paleta"
 
-    Encabezado("Apariencia de la app")
+    // ---- Estilos rápidos ----
+    Encabezado("Estilos rápidos")
+    Grupo {
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            for ((nombre, semilla) in ESTILOS) {
+                val opcion = if (semilla == null) a.copy(origenColor = OrigenColor.FONDO, personalizados = emptySet())
+                else a.copy(origenColor = OrigenColor.FAVORITO, colorFavorito = semilla, personalizados = emptySet())
+                val elegido = m.isEmpty() && (if (semilla == null) a.origenColor == OrigenColor.FONDO
+                    else a.origenColor == OrigenColor.FAVORITO && a.colorFavorito == semilla)
+                CirculoEstilo(Recursos.paletaIsla(ctx, opcion).acento, a.colores.fondo, elegido, nombre, { cambiar { opcion.copy(modoApp = it.modoApp, colores = it.colores) } })
+            }
+            // Paletas guardadas (mantener para borrar)
+            for (p in a.paletas) {
+                val elegido = m == Clave.TODAS && a.colores == p.colores
+                CirculoEstilo(p.colores.acento, p.colores.fondo, elegido, p.nombre,
+                    alPulsar = { cambiar { it.copy(colores = p.colores, personalizados = Clave.TODAS) } },
+                    alMantener = { borrarPaleta = p })
+            }
+            // Un estilo propio: color favorito elegido en la rueda
+            val propio = m.isEmpty() && a.origenColor == OrigenColor.FAVORITO && ESTILOS.none { it.second == a.colorFavorito }
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (propio) c.acento else c.contenedor)
+                    .clickable {
+                        editando = EdicionColor("Tu color", a.colorFavorito,
+                            fijar = { aj, v -> aj.copy(origenColor = OrigenColor.FAVORITO, colorFavorito = v, personalizados = emptySet()) },
+                            restaurar = { aj -> aj.copy(origenColor = OrigenColor.FONDO, personalizados = emptySet()) })
+                    },
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Add, contentDescription = "Crear un estilo con tu color",
+                    tint = if (propio) c.sobreAcento else c.sobreContenedor,
+                )
+            }
+        }
+    }
+
+    // ---- Isla ----
+    Encabezado("Isla")
+    Grupo {
+        FilaColor("Fondo", a.colores.fondo) { fijo("Fondo de la isla", a.colores.fondo, d.fondo) { cc, v -> cc.copy(fondo = v) } }
+        FilaColor("Borde", a.colores.borde) { fijo("Borde", a.colores.borde, d.borde) { cc, v -> cc.copy(borde = v) } }
+        Deslizador("Grosor del borde", a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) "Sin borde" else String.format(ES, "%.1f px", it) }) { v ->
+            cambiar { it.copy(colores = it.colores.copy(grosorBorde = v)) }
+        }
+    }
+
+    // ---- Texto ----
+    Encabezado("Texto")
+    Grupo {
+        TextoConOrigen("Principal", Clave.TEXTO, ef.texto, a, cambiar) { dinamico("Texto principal", Clave.TEXTO, ef.texto) { cc, v -> cc.copy(texto = v) } }
+        TextoConOrigen("Secundario", Clave.TEXTO2, ef.texto2, a, cambiar) { dinamico("Texto secundario", Clave.TEXTO2, ef.texto2) { cc, v -> cc.copy(texto2 = v) } }
+    }
+
+    // ---- Tema de la app ----
+    Encabezado("Tema de la app")
     Grupo {
         Segmentado(listOf(ModoApp.CLARO to "Claro", ModoApp.OSCURO to "Oscuro", ModoApp.SISTEMA to "Sistema"), a.modoApp) { v ->
             cambiar { it.copy(modoApp = v) }
         }
     }
 
-    Encabezado("Paleta de colores")
+    // ---- Acento y barras ----
+    Encabezado("Acento y barras")
     Grupo {
-        Segmentado(listOf(OrigenColor.FONDO to "Fondo de pantalla", OrigenColor.FAVORITO to "Color favorito"), a.origenColor) { v ->
-            cambiar { it.copy(origenColor = v) }
-        }
-        if (a.origenColor == OrigenColor.FAVORITO) {
-            FilaColor("Mi color favorito", a.colorFavorito) {
-                editando = EdicionColor("Color favorito", a.colorFavorito,
-                    fijar = { aj, v -> aj.copy(colorFavorito = v) },
-                    restaurar = { aj -> aj.copy(colorFavorito = Ajustes.POR_DEFECTO.colorFavorito) })
-            }
-        }
-        Text(
-            if (a.origenColor == OrigenColor.FONDO) "La app y la isla toman los colores de tu fondo de pantalla (Material You) y cambian con él."
-            else "La app y la isla generan todos sus colores a partir de tu color favorito.",
-            color = LocalColores.current.texto2, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
-        )
+        FilaColor("Acento", ef.acento, estado(Clave.ACENTO)) { dinamico("Acento", Clave.ACENTO, ef.acento) { cc, v -> cc.copy(acento = v) } }
+        FilaColor("Pista inactiva", ef.pista, estado(Clave.PISTA)) { dinamico("Pista inactiva", Clave.PISTA, ef.pista) { cc, v -> cc.copy(pista = v) } }
     }
 
-    Encabezado("Isla (siempre AMOLED)")
-    Grupo {
-        Fila("Fondo de la isla", "#%08X".format(a.colores.fondo), { fijo("Fondo de la isla", a.colores.fondo, d.fondo) { c, v -> c.copy(fondo = v) } }, derecha = { Muestra(a.colores.fondo) })
-        Fila("Borde", "#%08X".format(a.colores.borde), { fijo("Borde", a.colores.borde, d.borde) { c, v -> c.copy(borde = v) } }, derecha = { Muestra(a.colores.borde) })
-        Deslizador("Grosor del borde", a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) "Sin borde" else String.format(ES, "%.1f px", it) }) { v ->
-            cambiar { it.copy(colores = it.colores.copy(grosorBorde = v)) }
-        }
-    }
-
-    Encabezado("Letras, acento y barras")
-    Grupo {
-        Fila("Texto principal", estado(Clave.TEXTO), { dinamico("Texto principal", Clave.TEXTO, ef.texto) { c, v -> c.copy(texto = v) } }, derecha = { Muestra(ef.texto) })
-        Fila("Texto secundario", estado(Clave.TEXTO2), { dinamico("Texto secundario", Clave.TEXTO2, ef.texto2) { c, v -> c.copy(texto2 = v) } }, derecha = { Muestra(ef.texto2) })
-        Fila("Acento (íconos y parte activa)", estado(Clave.ACENTO), { dinamico("Acento", Clave.ACENTO, ef.acento) { c, v -> c.copy(acento = v) } }, derecha = { Muestra(ef.acento) })
-        Fila("Pista inactiva", estado(Clave.PISTA), { dinamico("Pista inactiva", Clave.PISTA, ef.pista) { c, v -> c.copy(pista = v) } }, derecha = { Muestra(ef.pista) })
-    }
-
+    // ---- Íconos ----
     Encabezado("Íconos de cada estado")
     for (t in TipoEstado.entries) {
         val ci = ef.icono(t)
-        fun conIcono(c: Colores, nuevo: ColoresIcono) = c.copy(iconos = c.iconos + (t to nuevo))
+        fun conIcono(cc: Colores, nuevo: ColoresIcono) = cc.copy(iconos = cc.iconos + (t to nuevo))
         Grupo {
             Fila(t.nombre)
             if (t == TipoEstado.TELEGRAM || t == TipoEstado.WHATSAPP || t == TipoEstado.OTRAS) {
@@ -157,17 +230,18 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
                 }
             }
             if (!ci.marca) {
-                Fila("Fondo del ícono", estado(Clave.iconoFondo(t)), {
-                    dinamico("Fondo del ícono · ${t.nombre}", Clave.iconoFondo(t), ci.fondo) { c, v -> conIcono(c, c.icono(t).copy(fondo = v)) }
-                }, derecha = { Muestra(ci.fondo) })
-                Fila("Color del ícono", estado(Clave.iconoColor(t)), {
-                    dinamico("Ícono · ${t.nombre}", Clave.iconoColor(t), ci.icono) { c, v -> conIcono(c, c.icono(t).copy(icono = v)) }
-                }, derecha = { Muestra(ci.icono) })
+                FilaColor("Fondo del ícono", ci.fondo, estado(Clave.iconoFondo(t))) {
+                    dinamico("Fondo del ícono · ${t.nombre}", Clave.iconoFondo(t), ci.fondo) { cc, v -> conIcono(cc, cc.icono(t).copy(fondo = v)) }
+                }
+                FilaColor("Color del ícono", ci.icono, estado(Clave.iconoColor(t))) {
+                    dinamico("Ícono · ${t.nombre}", Clave.iconoColor(t), ci.icono) { cc, v -> conIcono(cc, cc.icono(t).copy(icono = v)) }
+                }
             }
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
+        Spacer(Modifier.height(8.dp))
     }
 
+    // ---- Onda ----
     Encabezado("Onda de las barras")
     Grupo {
         FilaInterruptor("Onda animada", "Apagada ahorra batería: la onda queda quieta", a.ondaAnimada) { v -> cambiar { it.copy(ondaAnimada = v) } }
@@ -176,34 +250,30 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
         Deslizador("Velocidad", a.ondaVelocidad, 0f..80f, 2f, { "${it.toInt()}" }) { v -> cambiar { it.copy(ondaVelocidad = v) } }
     }
 
-    Encabezado("Paletas")
-    Grupo {
-        FilaNavegar("Material You", "Todo sigue al fondo de pantalla (por defecto)") {
-            cambiar { it.copy(origenColor = OrigenColor.FONDO, personalizados = emptySet(), colores = it.colores.copy(iconos = Colores.ICONOS_POR_DEFECTO)) }
-        }
-        FilaNavegar("PixelUI AMOLED", "Rosa suave y vino, fijos") {
-            cambiar { it.copy(colores = Colores(), personalizados = Clave.TODAS) }
-        }
-        for (p in a.paletas) {
-            Fila(p.nombre, "Tocar para usar", alPulsar = { cambiar { it.copy(colores = p.colores, personalizados = Clave.TODAS) } }, derecha = {
-                TextButton(onClick = { cambiar { aj -> aj.copy(paletas = aj.paletas - p) } }) { Text("Borrar", color = LocalColores.current.aviso) }
-            })
-        }
-        FilaNavegar("Guardar los colores actuales…", null) { guardando = true }
-    }
+    Encabezado("Guardar")
+    var guardando by remember { mutableStateOf(false) }
+    Grupo { FilaNavegar("Guardar los colores actuales como estilo", "Aparece en Estilos rápidos (mantén para borrarlo)") { guardando = true } }
 
     editando?.let { e ->
         SelectorColor(e.titulo, e.actual, alRestaurar = { cambiar { e.restaurar(it) } }, alCerrar = { editando = null }) { v -> cambiar { e.fijar(it, v) } }
+    }
+    borrarPaleta?.let { p ->
+        AlertDialog(
+            onDismissRequest = { borrarPaleta = null },
+            title = { Text("¿Borrar \"${p.nombre}\"?") },
+            confirmButton = { TextButton(onClick = { cambiar { it.copy(paletas = it.paletas - p) }; borrarPaleta = null }) { Text("Borrar") } },
+            dismissButton = { TextButton(onClick = { borrarPaleta = null }) { Text("Cancelar") } },
+        )
     }
     if (guardando) {
         var nombre by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { guardando = false },
-            title = { Text("Guardar paleta") },
+            title = { Text("Guardar estilo") },
             text = { OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
-                    val n = nombre.trim().ifEmpty { "Mi paleta" }
+                    val n = nombre.trim().ifEmpty { "Mi estilo" }
                     // Se guardan los colores que se ven ahora (paleta + lo fijado a mano).
                     cambiar { it.copy(paletas = it.paletas.filter { p -> p.nombre != n } + PaletaGuardada(n, Recursos.coloresIsla(ctx, it))) }
                     guardando = false
@@ -211,6 +281,17 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
             },
             dismissButton = { TextButton(onClick = { guardando = false }) { Text("Cancelar") } },
         )
+    }
+}
+
+/** Texto principal o secundario: muestra a la derecha y "Fondo de pantalla | Mi color" debajo. */
+@Composable
+private fun TextoConOrigen(titulo: String, clave: String, color: Int, a: Ajustes, cambiar: Cambiar, alElegir: () -> Unit) {
+    Column {
+        Fila(titulo, null, alPulsar = alElegir, derecha = { Muestra(color) })
+        Segmentado(listOf(false to "Fondo de pantalla", true to "Mi color"), clave in a.personalizados) { mio ->
+            if (mio) alElegir() else cambiar { it.copy(personalizados = it.personalizados - clave) }
+        }
     }
 }
 

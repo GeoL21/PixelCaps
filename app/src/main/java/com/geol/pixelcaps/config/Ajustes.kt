@@ -71,6 +71,8 @@ object Clave {
  * (un solo JSON en DataStore, el mismo formato del respaldo).
  */
 data class Ajustes(
+    /** Interruptor "Usar PixelCaps": apagado, la isla no aparece (el servicio sigue conectado). */
+    val activa: Boolean = true,
     val habilitados: Set<TipoEstado> = TipoEstado.entries.toSet(),
     val orden: List<TipoEstado> = TipoEstado.ORDEN_POR_DEFECTO,
     val colores: Colores = Colores(),
@@ -122,6 +124,7 @@ data class Ajustes(
 
     fun aJson(): JSONObject = JSONObject().apply {
         put("version", VERSION)
+        put("activa", activa)
         put("habilitados", JSONArray(habilitados.map { it.name }))
         put("orden", JSONArray(orden.map { it.name }))
         put("colores", colores.aJson())
@@ -148,6 +151,7 @@ data class Ajustes(
         fun deJson(j: JSONObject): Ajustes {
             val d = POR_DEFECTO
             return Ajustes(
+                activa = j.optBoolean("activa", true),
                 habilitados = j.optJSONArray("habilitados")?.let { a -> tipos(a).toSet() } ?: d.habilitados,
                 orden = j.optJSONArray("orden")?.let { a -> completarOrden(tipos(a)) } ?: d.orden,
                 colores = j.optJSONObject("colores")?.let { Colores.deJson(it) } ?: d.colores,

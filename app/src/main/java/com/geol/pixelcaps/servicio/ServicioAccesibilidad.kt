@@ -96,6 +96,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         val ah = Ahorro(this, manejador) { p.suspender(it) }
         ahorro = ah
         ah.horizontal(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        ah.apagadaPorUsuario(!a.activa)
         ah.iniciar()
         Centro.conectarIsla(arb, m)
     }
@@ -106,6 +107,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         Config.actual = a
         val r = Recursos(this, a)
         arbitro?.apply { orden = a.orden; habilitados = a.habilitados }
+        ahorro?.apagadaPorUsuario(!a.activa)
         val geo = if (primera || a.cambiaGeometria(antes)) Geometria.medir(this, a) else null
         presentador?.aplicar(r, geo)
     }

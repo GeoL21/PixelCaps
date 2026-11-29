@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,8 +23,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,11 +39,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -52,7 +61,7 @@ import com.geol.pixelcaps.isla.barras.PintorBarra
 import java.util.Locale
 import kotlin.math.roundToInt
 
-val ES = Locale.forLanguageTag("es")
+val ES: Locale = Locale.forLanguageTag("es")
 
 /** Vibración corta en cada paso de un deslizador (como Material 3 Expressive). */
 fun android.view.View.tic() {
@@ -61,27 +70,66 @@ fun android.view.View.tic() {
     )
 }
 
-@Composable
-fun Titulo(texto: String, modifier: Modifier = Modifier) {
-    Text(texto, color = LocalColores.current.texto, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = modifier)
-}
-
+/** Encabezado de sección en el color primario, como en los Ajustes del Pixel. */
 @Composable
 fun Encabezado(texto: String) {
     Text(
-        texto, color = LocalColores.current.acento, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 8.dp),
+        texto, color = LocalColores.current.acento, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 16.dp, top = 22.dp, bottom = 8.dp),
     )
 }
 
-/** Tarjeta redondeada que agrupa filas. */
+private val RADIO_EXTERIOR = 20.dp
+private val RADIO_INTERIOR = 5.dp
+private val SEPARACION = 2.dp
+
+/**
+ * Grupo de filas al estilo M3 Expressive: cada fila es su propia tarjeta, separadas por 2 dp;
+ * el grupo tiene esquinas exteriores de 20 dp y las interiores de 5 dp. Los fondos se dibujan
+ * detrás de cada fila según su posición (primera, del medio, última).
+ */
 @Composable
-fun Grupo(contenido: @Composable ColumnScope.() -> Unit) {
-    val c = LocalColores.current
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.tarjeta).padding(vertical = 4.dp),
+fun Grupo(contenido: @Composable () -> Unit) {
+    val fondo = LocalColores.current.tarjeta
+    val franjas = remember { ArrayList<IntArray>() }
+    Layout(
         content = contenido,
-    )
+        modifier = Modifier.fillMaxWidth().drawBehind {
+            val n = franjas.size
+            for (i in 0 until n) {
+                val (y, h) = franjas[i].let { it[0] to it[1] }
+                val ext = RADIO_EXTERIOR.toPx(); val int = RADIO_INTERIOR.toPx()
+                val arriba = if (i == 0) ext else int
+                val abajo = if (i == n - 1) ext else int
+                val forma = RoundedCornerShape(arriba, arriba, abajo, abajo)
+                translate(0f, y.toFloat()) {
+                    drawOutline(forma.createOutline(Size(size.width, h.toFloat()), layoutDirection, this), fondo)
+                }
+            }
+        },
+    ) { medibles, restr ->
+        val sep = SEPARACION.roundToPx()
+        val piezas = medibles.map { it.measure(restr.copy(minHeight = 0)) }
+        val alto = piezas.sumOf { it.height } + sep * (piezas.size - 1).coerceAtLeast(0)
+        layout(restr.maxWidth, alto) {
+            franjas.clear()
+            var y = 0
+            for (p in piezas) {
+                p.place(0, y)
+                franjas.add(intArrayOf(y, p.height))
+                y += p.height + sep
+            }
+        }
+    }
+}
+
+/** Ícono en un círculo tonal (secondaryContainer). */
+@Composable
+fun IconoTonal(icono: ImageVector, tam: Int = 40) {
+    val c = LocalColores.current
+    Box(Modifier.size(tam.dp).clip(CircleShape).background(c.contenedor), contentAlignment = Alignment.Center) {
+        Icon(icono, null, tint = c.sobreContenedor, modifier = Modifier.size((tam * 0.55f).dp))
+    }
 }
 
 @Composable
@@ -91,37 +139,37 @@ fun Fila(
     alPulsar: (() -> Unit)? = null,
     izquierda: (@Composable () -> Unit)? = null,
     derecha: (@Composable () -> Unit)? = null,
+    icono: ImageVector? = null,
 ) {
     val c = LocalColores.current
     Row(
         Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(RADIO_INTERIOR))
             .then(if (alPulsar != null) Modifier.clickable(onClick = alPulsar) else Modifier)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = if (detalle != null) 14.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icono != null) { IconoTonal(icono); Spacer(Modifier.width(16.dp)) }
         if (izquierda != null) { izquierda(); Spacer(Modifier.width(14.dp)) }
         Column(Modifier.weight(1f)) {
-            Text(titulo, color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(titulo, color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             if (detalle != null) Text(detalle, color = c.texto2, fontSize = 14.sp)
         }
         if (derecha != null) { Spacer(Modifier.width(12.dp)); derecha() }
     }
 }
 
+/** Fila que abre otra pantalla (sin flecha: en M3 Expressive toda la fila es el botón). */
 @Composable
-fun FilaNavegar(titulo: String, detalle: String? = null, alPulsar: () -> Unit) =
-    Fila(titulo, detalle, alPulsar, derecha = { Text("›", color = LocalColores.current.texto2, fontSize = 26.sp) })
+fun FilaNavegar(titulo: String, detalle: String? = null, icono: ImageVector? = null, alPulsar: () -> Unit) =
+    Fila(titulo, detalle, alPulsar, icono = icono)
 
 @Composable
-fun FilaInterruptor(titulo: String, detalle: String? = null, valor: Boolean, alCambiar: (Boolean) -> Unit) {
-    val c = LocalColores.current
-    Fila(titulo, detalle, alPulsar = { alCambiar(!valor) }, derecha = {
-        Switch(checked = valor, onCheckedChange = alCambiar)
-    })
-}
+fun FilaInterruptor(titulo: String, detalle: String? = null, valor: Boolean, icono: ImageVector? = null, alCambiar: (Boolean) -> Unit) =
+    Fila(titulo, detalle, alPulsar = { alCambiar(!valor) }, icono = icono, derecha = { Switch(checked = valor, onCheckedChange = alCambiar) })
 
 @Composable
-fun Muestra(color: Int, tam: Int = 30) {
+fun Muestra(color: Int, tam: Int = 28) {
     Box(
         Modifier.size(tam.dp).clip(CircleShape)
             .background(Color(color))
@@ -129,34 +177,42 @@ fun Muestra(color: Int, tam: Int = 30) {
     )
 }
 
+/** Color con su muestra a la derecha (el código hexadecimal solo se ve dentro del selector). */
 @Composable
-fun FilaColor(titulo: String, color: Int, alPulsar: () -> Unit) =
-    Fila(titulo, "#%08X".format(color), alPulsar, derecha = { Muestra(color) })
+fun FilaColor(titulo: String, color: Int, detalle: String? = null, alPulsar: () -> Unit) =
+    Fila(titulo, detalle, alPulsar, derecha = { Muestra(color) })
 
-/** Opciones en píldoras; la elegida va con el acento. */
+/**
+ * Botones conectados de Material 3 Expressive (ToggleButton): el elegido va relleno y en forma
+ * de píldora; los demás, tonales con esquinas interiores pequeñas.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> Segmentado(opciones: List<Pair<T, String>>, elegida: T, alCambiar: (T) -> Unit) {
-    val c = LocalColores.current
     val vista = LocalView.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((valor, nombre) in opciones) {
-            val si = valor == elegida
-            Box(
-                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp))
-                    .background(if (si) c.acento else c.tarjetaAlta)
-                    .clickable { if (!si) { vista.tic(); alCambiar(valor) } },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(nombre, color = if (si) c.sobreAcento else c.texto, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        opciones.forEachIndexed { i, (valor, nombre) ->
+            ToggleButton(
+                checked = valor == elegida,
+                onCheckedChange = { if (valor != elegida) { vista.tic(); alCambiar(valor) } },
+                modifier = Modifier.weight(1f),
+                shapes = when (i) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    opciones.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+            ) { Text(nombre, maxLines = 1, fontSize = 14.sp) }
         }
     }
 }
 
 /**
- * Deslizador estilo Material 3 Expressive (como el volumen de Mornye), dibujado con el MISMO
- * PintorBarra de la isla: pista gruesa, indicador en píldora con hueco a cada lado y punto al
- * final. Al arrastrar, el indicador se adelgaza (con resorte) y vibra en cada paso.
+ * Deslizador estilo Material 3 Expressive, dibujado con el MISMO PintorBarra de la isla: pista
+ * gruesa, indicador en píldora con hueco a cada lado y punto al final. Al arrastrar, el
+ * indicador se adelgaza (con resorte) y vibra en cada paso.
  */
 @Composable
 fun Deslizador(
@@ -173,14 +229,16 @@ fun Deslizador(
     val vista = LocalView.current
     val pintor = remember { PintorBarra(densidad) }
     remember(c.acento, c.pista) {
-        pintor.also { it.aplicar(
-            EstiloBarra(
-                grosorActivo = 16f, grosorInactivo = 16f, alturaOnda = 0f, anchoIndicador = 4f,
-                altoIndicador = 40f, hueco = 6f, radioPunto = 2.5f,
-                colorActivo = c.acento.toArgb(), colorInactivo = c.pista.toArgb(),
-                colorIndicador = c.acento.toArgb(), colorPunto = c.acento.toArgb(),
-            ),
-        ) }
+        pintor.also {
+            it.aplicar(
+                EstiloBarra(
+                    grosorActivo = 16f, grosorInactivo = 16f, alturaOnda = 0f, anchoIndicador = 4f,
+                    altoIndicador = 40f, hueco = 6f, radioPunto = 2.5f,
+                    colorActivo = c.acento.toArgb(), colorInactivo = c.pista.toArgb(),
+                    colorIndicador = c.acento.toArgb(), colorPunto = c.acento.toArgb(),
+                ),
+            )
+        }
     }
     var arrastrando by remember { mutableStateOf(false) }
     val escala by animateFloatAsState(
@@ -196,10 +254,10 @@ fun Deslizador(
         val v = n.coerceIn(rango.start, rango.endInclusive)
         if (v != actual) { if (vibrar) vista.tic(); cambio(v) }
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            Text(titulo, color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text(formato(valor), color = c.acento, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(titulo, color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(formato(valor), color = c.acento, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(6.dp))
         Canvas(

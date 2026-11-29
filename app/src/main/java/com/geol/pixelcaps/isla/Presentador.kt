@@ -32,6 +32,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private lateinit var tarjeta: TarjetaMusica
     private lateinit var pildoraMusica: PildoraMusica
     private lateinit var mensaje: ContenidoMensaje
+    private lateinit var mensajeAbierto: ContenidoMensaje
+    /** Clave del mensaje que el usuario abrió (para mostrar sus acciones). */
+    private var claveAbierto: String? = null
     private lateinit var llamada: PildoraLlamada
     private lateinit var tiempo: PildoraTiempo
     private lateinit var carga: ContenidoCarga
@@ -58,11 +61,12 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         val geo = ventana.geo
         tarjeta = TarjetaMusica(ctx, geo, acc)
         pildoraMusica = PildoraMusica(ctx, geo, acc)
-        mensaje = ContenidoMensaje(ctx, geo, acc)
+        mensaje = ContenidoMensaje(ctx, geo, acc, abierto = false)
+        mensajeAbierto = ContenidoMensaje(ctx, geo, acc, abierto = true)
         llamada = PildoraLlamada(ctx, geo, acc)
         tiempo = PildoraTiempo(ctx, geo, acc)
         carga = ContenidoCarga(ctx, geo, acc)
-        todos = listOf(tarjeta, pildoraMusica, mensaje, llamada, tiempo, carga)
+        todos = listOf(tarjeta, pildoraMusica, mensaje, mensajeAbierto, llamada, tiempo, carga)
         for (c in todos) vista.registrar(c.vista, c.forma)
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
     }
@@ -119,6 +123,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
 
     fun mostrar(a: Actividad?) {
         ultima = a
+        // Lo abierto vale solo para ese mensaje: con cualquier otra cosa vuelve a compacto.
+        if (a !is Mensaje || a.clave != claveAbierto) claveAbierto = null
         if (suspendida) return
         val c: Contenido? = when (a) {
             null -> {
@@ -136,7 +142,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 pildoraMusica.mostrar(a)
                 if (musicaExpandida) tarjeta else pildoraMusica
             }
-            is Mensaje -> mensaje.also { it.mostrar(a) }
+            is Mensaje -> (if (a.clave == claveAbierto) mensajeAbierto else mensaje).also { it.mostrar(a) }
             is Llamada -> llamada.also { it.mostrar(a) }
             is Tiempo -> tiempo.also { it.mostrar(a) }
             is Carga -> carga.also { it.mostrar(a) }
@@ -159,6 +165,12 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         musicaExpandida = true
         manejador.removeCallbacks(colapsarMusica)
         manejador.postDelayed(colapsarMusica, Config.actual.musicaTarjetaMs)
+    }
+
+    /** Abre el mensaje que se ve: la isla crece y muestra Responder / Marcar como leído. */
+    fun abrirMensaje() {
+        claveAbierto = (ultima as? Mensaje)?.clave ?: return
+        refrescar()
     }
 
     fun expandirMusica() {

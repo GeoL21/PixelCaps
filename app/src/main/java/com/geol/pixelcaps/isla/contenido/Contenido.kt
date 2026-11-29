@@ -18,6 +18,10 @@ interface Acciones {
     fun pausarOReanudar(m: Musica)
     fun siguiente(m: Musica)
     fun anterior(m: Musica)
+    /** Abre el mensaje que se ve (para mostrar Responder / Marcar como leído). */
+    fun abrirMensaje()
+    fun responder(m: com.geol.pixelcaps.estado.Mensaje)
+    fun marcarLeido(m: com.geol.pixelcaps.estado.Mensaje)
     fun abrirMusica(m: Musica)
     /** Muestra la tarjeta grande de música (y reinicia su tiempo). */
     fun expandirMusica()

@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.ui
 
+import com.geol.pixelcaps.R
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
@@ -56,6 +57,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun ListaPrioridad(orden: List<TipoEstado>, alCambiar: (List<TipoEstado>) -> Unit) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     val vista = LocalView.current
     val lista = remember(orden) { orden.toMutableStateList() }
@@ -100,7 +102,7 @@ fun ListaPrioridad(orden: List<TipoEstado>, alCambiar: (List<TipoEstado>) -> Uni
                         Text("${i + 1}", color = c.sobreContenedor, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(14.dp))
-                    Text(t.nombre, color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(androidx.compose.ui.res.stringResource(t.nombre), color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text("≡", color = c.texto2, fontSize = 24.sp)
                 }
             }
@@ -113,6 +115,7 @@ private class App(val paquete: String, val nombre: String, val icono: ImageBitma
 /** Apps instaladas (con ícono en el inicio), con buscador. Marca cuáles salen en la isla. */
 @Composable
 fun ElegirApps(elegidas: Set<String>, alCambiar: (Set<String>) -> Unit) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     val ctx = LocalContext.current
     val tamIcono = with(LocalDensity.current) { 40.dp.roundToPx() }
@@ -132,11 +135,11 @@ fun ElegirApps(elegidas: Set<String>, alCambiar: (Set<String>) -> Unit) {
     }
     var buscar by remember { mutableStateOf("") }
     Column {
-        OutlinedTextField(buscar, { buscar = it }, label = { Text("Buscar app") }, singleLine = true,
+        OutlinedTextField(buscar, { buscar = it }, label = { Text(res.getString(R.string.buscar_app)) }, singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp))
         val lista = apps
         if (lista == null) {
-            Text("Cargando apps…", color = c.texto2, modifier = Modifier.padding(18.dp))
+            Text(res.getString(R.string.cargando_apps), color = c.texto2, modifier = Modifier.padding(18.dp))
             return@Column
         }
         val filtradas = lista.filter { buscar.isBlank() || it.nombre.contains(buscar, true) }

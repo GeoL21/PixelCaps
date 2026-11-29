@@ -44,25 +44,25 @@ import com.geol.pixelcaps.isla.Presentador
 import com.geol.pixelcaps.isla.contenido.Acciones
 
 /** Qué estado muestra la vista previa (lo eligen los botones de íconos). */
-class EstadoPrevia {
+class EstadoPrevia(private val ctx: android.content.Context) {
     var opcion by mutableStateOf(0)
-    var actividad by mutableStateOf<Actividad?>(Ejemplos.musica())
+    var actividad by mutableStateOf<Actividad?>(Ejemplos.musica(ctx))
 
     fun elegir(i: Int) {
         opcion = i
-        actividad = OPCIONES[i].second()
+        actividad = OPCIONES[i].second(ctx)
     }
 
     companion object {
         /** Íconos de Tabler (de línea) y el ejemplo que muestra cada botón. */
-        val OPCIONES: List<Pair<Int, () -> Actividad?>> = listOf(
-            R.drawable.tb_music to { Ejemplos.musica() },
-            R.drawable.tb_brand_telegram to { Ejemplos.telegram() },
-            R.drawable.tb_brand_whatsapp to { Ejemplos.whatsapp() },
-            R.drawable.tb_bell to { Ejemplos.otras() },
-            R.drawable.tb_phone to { Ejemplos.llamada() },
+        val OPCIONES: List<Pair<Int, (android.content.Context) -> Actividad?>> = listOf(
+            R.drawable.tb_music to { c -> Ejemplos.musica(c) },
+            R.drawable.tb_brand_telegram to { c -> Ejemplos.telegram(c) },
+            R.drawable.tb_brand_whatsapp to { c -> Ejemplos.whatsapp(c) },
+            R.drawable.tb_bell to { c -> Ejemplos.otras(c) },
+            R.drawable.tb_phone to { c -> Ejemplos.llamada(c) },
         )
-        val NOMBRES = listOf("Música", "Telegram", "WhatsApp", "Otras apps", "Llamada")
+        val NOMBRES = listOf(R.string.estado_musica, R.string.estado_telegram, R.string.estado_whatsapp, R.string.estado_otras, R.string.estado_llamadas)
     }
 }
 
@@ -88,9 +88,12 @@ fun VistaPreviaCompacta(ajustes: Ajustes, estado: EstadoPrevia) {
                 val acc = object : Acciones {
                     override fun enviar(pi: PendingIntent?) = false
                     override fun abrirApp(paquete: String) = Unit
-                    override fun pausarOReanudar(m: Musica) { estado.actividad = Ejemplos.musica(!m.sonando) }
+                    override fun pausarOReanudar(m: Musica) { estado.actividad = Ejemplos.musica(cx, !m.sonando) }
                     override fun siguiente(m: Musica) = Unit
                     override fun anterior(m: Musica) = Unit
+                    override fun abrirMensaje() { presentador?.abrirMensaje() }
+                    override fun responder(m: com.geol.pixelcaps.estado.Mensaje) = Unit
+                    override fun marcarLeido(m: com.geol.pixelcaps.estado.Mensaje) = Unit
                     override fun abrirMusica(m: Musica) = Unit
                     override fun expandirMusica() { presentador?.expandirMusica() }
                     override fun cerrarTemporal() = Unit
@@ -157,7 +160,7 @@ fun BotonesPrevia(estado: EstadoPrevia) {
                 modifier = Modifier.weight(1f).height(48.dp),
                 // Todas con la misma forma (como en el bosquejo): la elegida solo cambia de color.
                 shapes = FORMA_BOTON_PREVIA,
-            ) { Icon(painterResource(icono), contentDescription = EstadoPrevia.NOMBRES[i], modifier = Modifier.size(22.dp)) }
+            ) { Icon(painterResource(icono), contentDescription = androidx.compose.ui.res.stringResource(EstadoPrevia.NOMBRES[i]), modifier = Modifier.size(22.dp)) }
         }
     }
 }

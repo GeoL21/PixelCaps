@@ -61,10 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.geol.pixelcaps.isla.barras.EstiloBarra
 import com.geol.pixelcaps.isla.barras.PintorBarra
-import java.util.Locale
 import kotlin.math.roundToInt
 
-val ES: Locale = Locale.forLanguageTag("es")
 
 /** Vibración corta en cada paso de un deslizador (como Material 3 Expressive). */
 fun android.view.View.tic() {
@@ -293,4 +291,5 @@ fun Deslizador(
     }
 }
 
-fun segundos(ms: Float) = String.format(ES, "%.1f s", ms / 1000f)
+/** Segundos con el formato del teléfono (1.5 s / 1,5 s). */
+fun segundos(ms: Float) = String.format("%.1f s", ms / 1000f)

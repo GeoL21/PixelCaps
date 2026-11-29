@@ -238,6 +238,28 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun expandirMusica() { presentador?.expandirMusica() }
 
+    override fun abrirMensaje() {
+        presentador?.abrirMensaje()
+        // Tiempo para leer y decidir antes de que el aviso se cierre solo.
+        arbitro?.extenderTemporal(MENSAJE_ABIERTO_MS)
+    }
+
+    /** Respuesta rápida: un cuadro pequeño para escribir (la isla no puede recibir el teclado). */
+    override fun responder(m: Mensaje) {
+        val accion = m.responder ?: return
+        arbitro?.cerrarTemporal()
+        val i = Intent(this, com.geol.pixelcaps.ui.ActividadResponder::class.java)
+            .putExtra(com.geol.pixelcaps.ui.ActividadResponder.ACCION, accion)
+            .putExtra(com.geol.pixelcaps.ui.ActividadResponder.NOMBRE, m.nombre)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY)
+        runCatching { startActivity(i) }
+    }
+
+    override fun marcarLeido(m: Mensaje) {
+        m.leido?.actionIntent?.let { pi -> runCatching { pi.send() } }
+        arbitro?.cerrarTemporal()
+    }
+
     override fun cerrarTemporal() { arbitro?.cerrarTemporal() }
 
     override fun vibrar(largo: Boolean) {
@@ -259,18 +281,18 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         alcance.launch { Almacen.cambiar(this@ServicioAccesibilidad, cambio) }
     }
 
-    private fun musicaFalsa(sonando: Boolean) { arbitro?.fijar(Ejemplos.musica(sonando)) }
+    private fun musicaFalsa(sonando: Boolean) { arbitro?.fijar(Ejemplos.musica(this, sonando)) }
 
     internal fun probar(estado: String) {
         val a = arbitro ?: return
         when (estado) {
             "musica" -> musicaFalsa(true)
             "fin_musica" -> a.quitar(TipoEstado.MUSICA)
-            "telegram" -> a.temporal(Ejemplos.telegram())
-            "whatsapp" -> a.temporal(Ejemplos.whatsapp())
-            "otras" -> a.temporal(Ejemplos.otras())
+            "telegram" -> a.temporal(Ejemplos.telegram(this))
+            "whatsapp" -> a.temporal(Ejemplos.whatsapp(this))
+            "otras" -> a.temporal(Ejemplos.otras(this))
             "carga" -> a.temporal(Ejemplos.carga())
-            "llamada" -> a.fijar(Ejemplos.llamada())
+            "llamada" -> a.fijar(Ejemplos.llamada(this))
             "fin_llamada" -> a.quitar(TipoEstado.LLAMADA)
             "tiempo" -> a.fijar(Ejemplos.tiempo())
             "fin_tiempo" -> a.quitar(TipoEstado.TEMPORIZADOR)
@@ -282,5 +304,6 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         private const val TAG = "PixelCaps"
         private const val CONFIRMAR_SIN_BARRA_MS = 400L
         private const val REINICIAR_SI_PASO_MS = 3000L
+        private const val MENSAJE_ABIERTO_MS = 10_000L
     }
 }

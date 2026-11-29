@@ -69,7 +69,12 @@ object LectorNotificaciones {
             TipoEstado.WHATSAPP -> Colores.WHATSAPP
             else -> n.color.takeIf { it != Notification.COLOR_DEFAULT && it != 0 }?.let { it or 0xFF000000.toInt() } ?: 0 // 0 = usar el acento
         }
-        a.temporal(Mensaje(tipo, sbn.key, nombre, texto, n.smallIcon, color, pkg, n.contentIntent, fotoDe(x) ?: n.getLargeIcon(), sbn.postTime))
+        a.temporal(
+            Mensaje(
+                tipo, sbn.key, nombre, texto, n.smallIcon, color, pkg, n.contentIntent, fotoDe(x) ?: n.getLargeIcon(), sbn.postTime,
+                responder = accionResponder(n), leido = accionLeido(n),
+            ),
+        )
     }
 
     fun quitar(sbn: StatusBarNotification, a: Arbitro) {
@@ -83,6 +88,18 @@ object LectorNotificaciones {
     private fun recordar(sbn: StatusBarNotification) {
         nombreYTexto(sbn.notification.extras)?.let { (n, t) -> vistos[sbn.key] = "$n|$t".hashCode() }
     }
+
+    /** La acción de respuesta rápida: la que trae un RemoteInput de texto libre. */
+    private fun accionResponder(n: Notification): Notification.Action? =
+        n.actions?.firstOrNull { ac -> ac.remoteInputs?.any { it.allowFreeFormInput } == true }
+
+    /** "Marcar como leído": por su acción semántica o, si la app no la declara, por el título. */
+    private fun accionLeido(n: Notification): Notification.Action? =
+        n.actions?.firstOrNull { it.semanticAction == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ }
+            ?: n.actions?.firstOrNull { ac ->
+                val t = ac.title?.toString()?.lowercase() ?: ""
+                ac.remoteInputs.isNullOrEmpty() && listOf("leído", "leido", "read").any { it in t }
+            }
 
     /** Foto del remitente del último mensaje (MessagingStyle), si la trae. */
     private fun fotoDe(x: Bundle): android.graphics.drawable.Icon? {
@@ -120,7 +137,7 @@ object LectorNotificaciones {
         val x = n.extras
         val tipoLlamada = x.getInt("android.callType", 0) // 1 entrante, 2 en curso, 3 filtrada
         val nombre = x.getParcelable("android.callPerson", Person::class.java)?.name?.toString()
-            ?: x.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "Llamada"
+            ?: x.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "" // el nombre no se muestra en la píldora
         val entrante = tipoLlamada == 1 || tipoLlamada == 3
         val corre = !entrante && n.`when` > 0 &&
             (x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) || tipoLlamada == 2)

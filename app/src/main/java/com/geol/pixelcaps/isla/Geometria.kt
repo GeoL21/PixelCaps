@@ -49,13 +49,21 @@ class Geometria(
     val pildora = Forma(dp(196f) * escala, altoPildora)
     /** Píldora de llamada: cabe el botón de colgar. */
     val pildoraAncha = Forma(dp(244f) * escala, altoPildora)
-    val mensaje = Forma(anchoTarjeta, despejeCamara + dp(60f))
+    /** Mensaje: una isla, no un banner (máximo 88 % del ancho), centrada. */
+    val anchoMensaje = minOf(anchoTarjeta, anchoPantalla * 0.88f)
+    /**
+     * La primera fila (foto, nombre y hora) va a la altura de la cámara, a sus lados; debajo,
+     * una línea con el mensaje. Así no queda espacio negro sobrante arriba.
+     */
+    val mensaje = Forma(anchoMensaje, altoPildora + dp(30f))
+    /** Mensaje abierto al tocarlo: hasta 3 líneas y los botones Responder / Marcar como leído. */
+    val mensajeAbierto = Forma(anchoMensaje, altoPildora + dp(110f))
     val carga = Forma(anchoTarjeta, despejeCamara + dp(74f))
     val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(104f))
 
     /** La ventana de dibujo tiene siempre este tamaño (la forma más grande posible). */
     val anchoMaximo = anchoTarjeta
-    val altoMaximo = maxOf(tarjeta.alto, carga.alto, mensaje.alto)
+    val altoMaximo = maxOf(tarjeta.alto, carga.alto, mensajeAbierto.alto)
 
     companion object {
         fun medir(ctx: Context, a: com.geol.pixelcaps.config.Ajustes = com.geol.pixelcaps.config.Ajustes.POR_DEFECTO): Geometria {

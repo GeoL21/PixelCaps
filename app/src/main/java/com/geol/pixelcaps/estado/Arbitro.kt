@@ -58,6 +58,13 @@ class Arbitro(private val manejador: Handler, private val salida: (Actividad?) -
         }
     }
 
+    /** El usuario abrió el aviso (para responder): se queda [ms] más antes de cerrarse. */
+    fun extenderTemporal(ms: Long) {
+        if (temporal == null) return
+        manejador.removeCallbacks(finTemporal)
+        manejador.postDelayed(finTemporal, ms)
+    }
+
     /** Termina ya el temporal que se está viendo (por ejemplo, al tocarlo). */
     fun cerrarTemporal() {
         if (temporal == null) return

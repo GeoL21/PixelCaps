@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.estado
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
@@ -56,7 +57,13 @@ class Mensaje(
     val foto: Icon? = null,
     /** Hora del mensaje (System.currentTimeMillis). */
     val cuando: Long = System.currentTimeMillis(),
-) : Actividad
+    /** Acción de respuesta rápida (trae RemoteInput), si la notificación la tiene. */
+    val responder: Notification.Action? = null,
+    /** Acción "Marcar como leído", si la notificación la tiene. */
+    val leido: Notification.Action? = null,
+) : Actividad {
+    val conAcciones get() = responder != null || leido != null
+}
 
 class Llamada(
     val clave: String,

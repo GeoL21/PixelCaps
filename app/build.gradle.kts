@@ -62,8 +62,8 @@ android {
     androidResources {
         // Las fuentes se leen directo del APK, sin descomprimir.
         noCompress += listOf("ttf")
-        // Solo español: no empaquetar traducciones de las librerías.
-        localeFilters += listOf("es")
+        // Inglés (por defecto) y español: no empaquetar otras traducciones de las librerías.
+        localeFilters += listOf("en", "es")
     }
 }
 

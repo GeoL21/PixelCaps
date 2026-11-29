@@ -57,7 +57,7 @@ class Geometria(
      */
     val mensaje = Forma(anchoMensaje, altoPildora + dp(30f))
     /** Mensaje abierto al tocarlo: hasta 3 líneas y los botones Responder / Marcar como leído. */
-    val mensajeAbierto = Forma(anchoMensaje, altoPildora + dp(110f))
+    val mensajeAbierto = Forma(anchoMensaje, altoPildora + dp(88f))
     val carga = Forma(anchoTarjeta, despejeCamara + dp(74f))
     val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(104f))
 

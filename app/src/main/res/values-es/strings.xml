@@ -146,7 +146,7 @@
     <string name="vertical">Vertical (Y)</string>
     <string name="tam_reposo">Tamaño en reposo</string>
     <string name="restaurar_posicion">Restaurar posición y tamaño</string>
-    <string name="restaurar_posicion_det">Centrada sobre la cámara, 100 %%</string>
+    <string name="restaurar_posicion_det" formatted="false">Centrada sobre la cámara, 100 %</string>
     <string name="privacidad">Privacidad</string>
     <string name="privacidad_texto">PixelCaps no tiene permiso de internet: nada de lo que ve sale de tu teléfono. No guarda el texto de tus mensajes ni lo que aparece en la pantalla.</string>
     <string name="restringidos_titulo">Si un permiso sale en gris: ajustes restringidos</string>

@@ -150,7 +150,7 @@
     <string name="vertical">Vertical (Y)</string>
     <string name="tam_reposo">Size at rest</string>
     <string name="restaurar_posicion">Restore position and size</string>
-    <string name="restaurar_posicion_det">Centered over the camera, 100%%</string>
+    <string name="restaurar_posicion_det" formatted="false">Centered over the camera, 100%</string>
     <string name="privacidad">Privacy</string>
     <string name="privacidad_texto">PixelCaps has no internet permission: nothing it sees leaves your phone. It does not store the text of your messages or what is on your screen.</string>
     <string name="restringidos_titulo">If a permission is grayed out: restricted settings</string>

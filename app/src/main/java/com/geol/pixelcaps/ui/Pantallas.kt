@@ -411,7 +411,11 @@ fun GrupoNotificacionesDobles() {
     val res = androidx.compose.ui.platform.LocalResources.current
     val ctx = LocalContext.current
     Grupo {
-        Fila(stringResource(R.string.dobles_titulo), stringResource(R.string.dobles_texto))
+        // El título va en el encabezado de la sección; aquí solo la explicación.
+        Text(
+            stringResource(R.string.dobles_texto), color = LocalColores.current.texto2, fontSize = 15.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        )
         for ((paquete, titulo, icono) in listOf(
             Triple("com.whatsapp", R.string.dobles_whatsapp, R.drawable.tb_brand_whatsapp),
             Triple("org.telegram.messenger", R.string.dobles_telegram, R.drawable.tb_brand_telegram),

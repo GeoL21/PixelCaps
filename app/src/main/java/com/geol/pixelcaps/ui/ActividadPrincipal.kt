@@ -83,7 +83,9 @@ class ActividadPrincipal : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = estilo, navigationBarStyle = estilo)
             }
             val esq = remember(ajustes.origenColor, ajustes.colorFavorito, oscuro, revision) { esquema(this, ajustes, oscuro) }
-            TemaApp(esq) { Raiz(ajustes, cambiar, revision) }
+            // Solo depuración: abrir el asistente aunque los permisos estén activos (para revisarlo).
+            val forzarAsistente = com.geol.pixelcaps.BuildConfig.DEBUG && intent.getBooleanExtra("asistente", false)
+            TemaApp(esq) { Raiz(ajustes, cambiar, revision, forzarAsistente) }
         }
     }
 
@@ -100,7 +102,7 @@ private enum class Seccion(@androidx.annotation.StringRes val titulo: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
+private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: Boolean = false) {
     val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -111,7 +113,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
     var asistenteCerrado by rememberSaveable { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val rev = revision
     val faltanPermisos = !accesibilidadActiva(ctx) || !notificacionesActivas(ctx)
-    val enAsistente = faltanPermisos && !asistenteCerrado && seccion == null
+    val enAsistente = (faltanPermisos || forzarAsistente) && !asistenteCerrado && seccion == null
     val previa = remember { EstadoPrevia(ctx) }
 
     // Título grande que se encoge a barra al hacer scroll (exitUntilCollapsed).

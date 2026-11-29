@@ -24,21 +24,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.VerticalAlignTop
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -144,6 +143,8 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int) {
         topBar = {
             LargeTopAppBar(
                 title = { Text(titulo, maxLines = 1) },
+                // Menos aire sobre el título grande (el estándar son 152 dp); igual se encoge al hacer scroll.
+                expandedHeight = 120.dp,
                 navigationIcon = {
                     if (seccion != null) {
                         IconButton(onClick = { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }) {
@@ -224,7 +225,7 @@ private fun Inicio(
             Text("Usar PixelCaps", color = esq.onPrimaryContainer, fontSize = 20.sp, fontWeight = FontWeight.Medium)
             if (!permisosOk) Text("Faltan permisos: toca para activarlos", color = esq.onPrimaryContainer, fontSize = 14.sp)
         }
-        Switch(checked = encendida, onCheckedChange = { si ->
+        Interruptor(encendida, alCambiar = { si ->
             if (!permisosOk) alAbrirAsistente() else cambiar { it.copy(activa = si) }
         })
     }
@@ -236,20 +237,20 @@ private fun Inicio(
                 a.personalizados.isNotEmpty() -> "Personalizados"
                 a.origenColor == OrigenColor.FAVORITO -> "Color favorito"
                 else -> "Fondo de pantalla"
-            } + " · " + a.modoApp.nombre, Icons.Rounded.Palette) { ir(Seccion.COLORES) }
-            FilaNavegar("Fuente", "${if (a.fuente == Fuente.PROPIA) "Importada" else a.fuente.nombre} · ${nombreGrosor(a.grosorPrincipal)}", Icons.Rounded.TextFields) { ir(Seccion.FUENTE) }
-            FilaNavegar("Posición", if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) "Centrada" else "Ajustada", Icons.Rounded.VerticalAlignTop) { ir(Seccion.POSICION) }
+            } + " · " + a.modoApp.nombre, Icons.Outlined.Palette) { ir(Seccion.COLORES) }
+            FilaNavegar("Fuente", "${if (a.fuente == Fuente.PROPIA) "Importada" else a.fuente.nombre} · ${nombreGrosor(a.grosorPrincipal)}", Icons.Outlined.TextFields) { ir(Seccion.FUENTE) }
+            FilaNavegar("Posición", if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) "Centrada" else "Ajustada", Icons.Outlined.VerticalAlignTop) { ir(Seccion.POSICION) }
         }
         Encabezado("Comportamiento")
         Grupo {
-            FilaNavegar("Estados", "${a.habilitados.size} activos", Icons.Rounded.Apps) { ir(Seccion.ESTADOS) }
-            FilaNavegar("Tiempos", "Mensajes ${segundos(a.telegramMs.toFloat())} · ${nombreVelocidad(a.velocidad)}", Icons.Rounded.Schedule) { ir(Seccion.TIEMPOS) }
-            FilaNavegar("Prioridad", "${a.orden.first().nombre} primero", Icons.Rounded.SwapVert) { ir(Seccion.PRIORIDAD) }
+            FilaNavegar("Estados", "${a.habilitados.size} activos", Icons.Outlined.Apps) { ir(Seccion.ESTADOS) }
+            FilaNavegar("Tiempos", "Mensajes ${segundos(a.telegramMs.toFloat())} · ${nombreVelocidad(a.velocidad)}", Icons.Outlined.Schedule) { ir(Seccion.TIEMPOS) }
+            FilaNavegar("Prioridad", "${a.orden.first().nombre} primero", Icons.Outlined.SwapVert) { ir(Seccion.PRIORIDAD) }
         }
         Encabezado("Sistema")
         Grupo {
-            FilaNavegar("Permisos", if (permisosOk) "Todo listo" else "Falta activar", Icons.Rounded.VerifiedUser) { ir(Seccion.PERMISOS) }
-            FilaNavegar("Respaldo", "Exportar, importar, restaurar", Icons.Rounded.CloudUpload) { ir(Seccion.RESPALDO) }
+            FilaNavegar("Permisos", if (permisosOk) "Todo listo" else "Falta activar", Icons.Outlined.VerifiedUser) { ir(Seccion.PERMISOS) }
+            FilaNavegar("Respaldo", "Exportar, importar, restaurar", Icons.Outlined.CloudUpload) { ir(Seccion.RESPALDO) }
         }
     }
 }

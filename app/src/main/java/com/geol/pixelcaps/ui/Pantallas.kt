@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -178,7 +178,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Rounded.Add, contentDescription = "Crear un estilo con tu color",
+                    androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = "Crear un estilo con tu color",
                     tint = if (propio) c.sobreAcento else c.sobreContenedor,
                 )
             }

@@ -15,12 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Chat
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ToggleButton
@@ -59,11 +60,11 @@ class EstadoPrevia {
 
     companion object {
         val OPCIONES: List<Pair<ImageVector, () -> Actividad?>> = listOf(
-            Icons.Rounded.MusicNote to { Ejemplos.musica() },
-            Icons.AutoMirrored.Rounded.Send to { Ejemplos.telegram() },
-            Icons.Rounded.Chat to { Ejemplos.whatsapp() },
-            Icons.Rounded.Notifications to { Ejemplos.otras() },
-            Icons.Rounded.Call to { Ejemplos.llamada() },
+            Icons.Outlined.MusicNote to { Ejemplos.musica() },
+            Icons.AutoMirrored.Outlined.Send to { Ejemplos.telegram() },
+            Icons.AutoMirrored.Outlined.Chat to { Ejemplos.whatsapp() },
+            Icons.Outlined.Notifications to { Ejemplos.otras() },
+            Icons.Outlined.Call to { Ejemplos.llamada() },
         )
         val NOMBRES = listOf("Música", "Telegram", "WhatsApp", "Otras apps", "Llamada")
     }
@@ -141,12 +142,14 @@ fun VistaPreviaCompacta(ajustes: Ajustes, estado: EstadoPrevia) {
     }
 }
 
-/** Grupo de botones conectados (solo íconos): el activo va relleno y en forma de píldora. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val FORMA_BOTON_PREVIA = RoundedCornerShape(16.dp).let { ToggleButtonShapes(it, RoundedCornerShape(12.dp), it) }
+
+/** Grupo de botones conectados (solo íconos), todos iguales: el activo solo va relleno. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BotonesPrevia(estado: EstadoPrevia) {
     val vista = LocalView.current
-    val n = EstadoPrevia.OPCIONES.size
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -156,11 +159,8 @@ fun BotonesPrevia(estado: EstadoPrevia) {
                 checked = estado.opcion == i,
                 onCheckedChange = { vista.tic(); estado.elegir(i) },
                 modifier = Modifier.weight(1f).height(48.dp),
-                shapes = when (i) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    n - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
+                // Todas con la misma forma (como en el bosquejo): la elegida solo cambia de color.
+                shapes = FORMA_BOTON_PREVIA,
             ) { Icon(icono, contentDescription = EstadoPrevia.NOMBRES[i], modifier = Modifier.size(22.dp)) }
         }
     }

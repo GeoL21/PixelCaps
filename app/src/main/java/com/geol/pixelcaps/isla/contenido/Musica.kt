@@ -38,6 +38,8 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
         ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
         marqueeRepeatLimit = 3
         isHorizontalFadingEdgeEnabled = true
+        // Difuminado más ancho en los bordes: mientras se desplaza no se ve cortado de golpe.
+        setFadingEdgeLength(ctx.dp(24f))
     }
     private val artista = texto(ctx, 14f, Colores.ROSA, grueso = false).rol(Rol.SECUNDARIO)
     private val pausa = ImageView(ctx).apply {

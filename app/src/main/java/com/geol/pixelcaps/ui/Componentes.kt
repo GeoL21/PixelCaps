@@ -27,6 +27,9 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
@@ -164,9 +167,20 @@ fun Fila(
 fun FilaNavegar(titulo: String, detalle: String? = null, icono: ImageVector? = null, alPulsar: () -> Unit) =
     Fila(titulo, detalle, alPulsar, icono = icono)
 
+/** Interruptor con el check dentro del círculo cuando está activado (como en los Ajustes del Pixel). */
+@Composable
+fun Interruptor(valor: Boolean, alCambiar: (Boolean) -> Unit) =
+    Switch(
+        checked = valor,
+        onCheckedChange = alCambiar,
+        thumbContent = if (valor) {
+            { Icon(Icons.Rounded.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
+        } else null,
+    )
+
 @Composable
 fun FilaInterruptor(titulo: String, detalle: String? = null, valor: Boolean, icono: ImageVector? = null, alCambiar: (Boolean) -> Unit) =
-    Fila(titulo, detalle, alPulsar = { alCambiar(!valor) }, icono = icono, derecha = { Switch(checked = valor, onCheckedChange = alCambiar) })
+    Fila(titulo, detalle, alPulsar = { alCambiar(!valor) }, icono = icono, derecha = { Interruptor(valor, alCambiar) })
 
 @Composable
 fun Muestra(color: Int, tam: Int = 28) {

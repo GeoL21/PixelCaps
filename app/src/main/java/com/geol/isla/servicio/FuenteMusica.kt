@@ -10,7 +10,6 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.SystemClock
 import android.util.Log
-import com.geol.isla.config.Tiempos
 import com.geol.isla.estado.Arbitro
 import com.geol.isla.estado.Musica
 import com.geol.isla.estado.TipoEstado
@@ -108,7 +107,7 @@ class FuenteMusica(private val ctx: Context, private val arbitro: Arbitro, priva
             val ya = arbitro.fijo(TipoEstado.MUSICA)
             if (ya != null) {
                 arbitro.fijar(m)
-                manejador.postDelayed(quitarPausada, Tiempos.musicaPausaMs)
+                manejador.postDelayed(quitarPausada, PAUSA_MS)
             }
         }
     }
@@ -143,6 +142,11 @@ class FuenteMusica(private val ctx: Context, private val arbitro: Arbitro, priva
             actualizadoEn = ps?.lastPositionUpdateTime?.takeIf { it > 0 } ?: SystemClock.elapsedRealtime(),
             controlador = c,
         )
+    }
+
+    private companion object {
+        /** Con la música en pausa, cuánto sigue visible antes de irse. */
+        const val PAUSA_MS = 8000L
     }
 
     private data class MediaSession2Clave(val token: Int, val paquete: String)

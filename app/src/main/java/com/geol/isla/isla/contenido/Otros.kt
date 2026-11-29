@@ -5,7 +5,9 @@ import android.content.res.ColorStateList
 import android.view.View
 import android.widget.LinearLayout
 import com.geol.isla.R
-import com.geol.isla.config.Paleta
+import com.geol.isla.config.Colores
+import com.geol.isla.config.Recursos
+import com.geol.isla.estado.TipoEstado
 import com.geol.isla.estado.Carga
 import com.geol.isla.estado.Llamada
 import com.geol.isla.estado.Mensaje
@@ -18,9 +20,9 @@ import com.geol.isla.isla.barras.BarraOndulada
 class ContenidoMensaje(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.mensaje
 
-    private val icono = iconoCirculo(ctx, R.drawable.ic_chat, ctx.dp(42f), Paleta.telegram, 0xFFFFFFFF.toInt(), 0.24f)
-    private val nombre = texto(ctx, 16f, Paleta.texto, grueso = true)
-    private val linea = texto(ctx, 14f, Paleta.texto2, grueso = false)
+    private val icono = iconoCirculo(ctx, R.drawable.ic_chat, ctx.dp(42f), Colores.TELEGRAM, 0xFFFFFFFF.toInt(), 0.24f)
+    private val nombre = texto(ctx, 16f, Colores.ROSA, grueso = true).rol(Rol.PRINCIPAL)
+    private val linea = texto(ctx, 14f, Colores.ROSA, grueso = false).rol(Rol.SECUNDARIO)
     private var mensaje: Mensaje? = null
 
     override val vista: View = columna(ctx).apply {
@@ -39,10 +41,27 @@ class ContenidoMensaje(private val ctx: Context, geo: Geometria, private val acc
         mensaje = m
         val d = m.icono?.let { runCatching { it.loadDrawable(ctx) }.getOrNull() }
         if (d != null) icono.setImageDrawable(d) else icono.setImageResource(R.drawable.ic_chat)
-        icono.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-        icono.circulo(m.color)
+        pintarIcono()
         nombre.text = m.nombre
         linea.text = m.texto
+    }
+
+    /** "Usar color de marca": círculo del color de la app y dibujo blanco; si no, los colores elegidos. */
+    private fun pintarIcono() {
+        val m = mensaje ?: return
+        val ci = recursos?.colores?.icono(m.tipo) ?: return
+        if (ci.marca) {
+            icono.circulo(if (m.color != 0) m.color else recursos!!.colores.acento)
+            icono.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+        } else {
+            icono.circulo(ci.fondo)
+            icono.imageTintList = ColorStateList.valueOf(ci.icono)
+        }
+    }
+
+    override fun aplicar(r: Recursos) {
+        super.aplicar(r)
+        pintarIcono()
     }
 
     override fun tocar(x: Float, y: Float) {
@@ -59,9 +78,9 @@ class ContenidoMensaje(private val ctx: Context, geo: Geometria, private val acc
 class PildoraLlamada(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.pildoraAncha
 
-    private val icono = iconoCirculo(ctx, R.drawable.ic_llamada, ctx.dp(28f), Paleta.fondoIcono, Paleta.acento)
-    private val reloj = TextoTiempo(ctx, 15f, Paleta.acento, alFinal = false)
-    private val colgar = iconoCirculo(ctx, R.drawable.ic_colgar, ctx.dp(32f), Paleta.colgar, 0xFFFFFFFF.toInt())
+    private val icono = iconoCirculo(ctx, R.drawable.ic_llamada, ctx.dp(28f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.LLAMADA)
+    private val reloj = TextoTiempo(ctx, 15f, Colores.ROSA, alFinal = false).registrar()
+    private val colgar = iconoCirculo(ctx, R.drawable.ic_colgar, ctx.dp(32f), ROJO_COLGAR, 0xFFFFFFFF.toInt())
     private var llamada: Llamada? = null
 
     override val vista: View = fila(ctx).apply {
@@ -93,8 +112,8 @@ class PildoraLlamada(private val ctx: Context, geo: Geometria, private val acc: 
 class PildoraTiempo(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.pildora
 
-    private val icono = iconoCirculo(ctx, R.drawable.ic_temporizador, ctx.dp(26f), Paleta.fondoIcono, Paleta.acento)
-    private val reloj = TextoTiempo(ctx, 15f, Paleta.acento, alFinal = true)
+    private val icono = iconoCirculo(ctx, R.drawable.ic_temporizador, ctx.dp(26f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.TEMPORIZADOR)
+    private val reloj = TextoTiempo(ctx, 15f, Colores.ROSA, alFinal = true).registrar()
     private var tiempo: Tiempo? = null
 
     override val vista: View = fila(ctx).apply {
@@ -121,10 +140,10 @@ class PildoraTiempo(private val ctx: Context, geo: Geometria, private val acc: A
 class ContenidoCarga(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.carga
 
-    private val icono = iconoCirculo(ctx, R.drawable.ic_rayo, ctx.dp(40f), Paleta.fondoIcono, Paleta.acento)
-    private val titulo = texto(ctx, 16f, Paleta.texto, grueso = true)
-    private val porcentaje = texto(ctx, 16f, Paleta.acento, grueso = true)
-    private val barra = BarraOndulada(ctx)
+    private val icono = iconoCirculo(ctx, R.drawable.ic_rayo, ctx.dp(40f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.CARGA)
+    private val titulo = texto(ctx, 16f, Colores.ROSA, grueso = true).rol(Rol.PRINCIPAL)
+    private val porcentaje = texto(ctx, 16f, Colores.ROSA, grueso = true).rol(Rol.ACENTO)
+    private val barra = BarraOndulada(ctx).registrar()
 
     override val vista: View = columna(ctx).apply {
         setPadding(ctx.dp(18f), geo.despejeCamara.toInt(), ctx.dp(18f), ctx.dp(10f))
@@ -147,3 +166,5 @@ class ContenidoCarga(private val ctx: Context, geo: Geometria, private val acc: 
 
     override fun visible(si: Boolean) { barra.enPantalla = si }
 }
+
+private const val ROJO_COLGAR = 0xFFE5484D.toInt()

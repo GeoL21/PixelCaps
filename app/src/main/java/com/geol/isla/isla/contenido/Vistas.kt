@@ -13,7 +13,7 @@ import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.geol.isla.config.Paleta
+import com.geol.isla.config.Colores
 
 /** Piezas comunes de los contenidos. Se usan al crear las vistas, nunca durante el dibujo. */
 internal fun Context.dp(v: Float) = (v * resources.displayMetrics.density).toInt()
@@ -51,7 +51,7 @@ internal fun imagenRedondeada(ctx: Context, lado: Int, radio: Float) = ImageView
     outlineProvider = object : ViewOutlineProvider() {
         override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, radio)
     }
-    background = GradientDrawable().apply { setColor(Paleta.fondoIcono); cornerRadius = radio }
+    background = GradientDrawable().apply { setColor(Colores.VINO); cornerRadius = radio }
 }
 
 internal fun fila(ctx: Context) = LinearLayout(ctx).apply {

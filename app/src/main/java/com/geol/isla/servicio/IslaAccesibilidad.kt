@@ -18,9 +18,16 @@ import android.view.HapticFeedbackConstants
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import com.geol.isla.BuildConfig
-import com.geol.isla.config.AppsElegidas
-import com.geol.isla.config.Paleta
-import com.geol.isla.config.Tiempos
+import com.geol.isla.config.Ajustes
+import com.geol.isla.config.Almacen
+import com.geol.isla.config.Colores
+import com.geol.isla.config.Config
+import com.geol.isla.config.Recursos
+import com.geol.isla.isla.Geometria
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 import com.geol.isla.estado.Arbitro
 import com.geol.isla.estado.Carga
 import com.geol.isla.estado.Llamada
@@ -45,6 +52,7 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
     private var arbitro: Arbitro? = null
     private var musica: FuenteMusica? = null
     private var ahorro: Ahorro? = null
+    private val alcance = MainScope()
 
     private val receptorCarga = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -58,32 +66,47 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.i(TAG, "Servicio de accesibilidad conectado")
+        // La configuración se lee una vez al arrancar y luego solo cuando cambia (Flow).
+        alcance.launch {
+            Almacen.flujo(this@IslaAccesibilidad).collect { a ->
+                if (ventana == null) crear(a) else aplicarAjustes(a)
+            }
+        }
+        if (BuildConfig.DEBUG) {
+            registerReceiver(receptorPrueba, IntentFilter(ACCION_PRUEBA), RECEIVER_EXPORTED)
+        }
+    }
+
+    private fun crear(a: Ajustes) {
+        Config.actual = a
         val v = VentanaIsla(this)
         v.agregar()
         ventana = v
         val p = Presentador(this, v, this)
         presentador = p
-        val a = Arbitro(manejador) { p.mostrar(it) }.apply {
-            duracion = {
-                when (it) {
-                    TipoEstado.CARGA -> Tiempos.cargaMs
-                    TipoEstado.OTRAS -> Tiempos.otrasMs
-                    else -> Tiempos.mensajeMs
-                }
-            }
+        val arb = Arbitro(manejador) { p.mostrar(it) }.apply {
+            duracion = { Config.actual.duracion(it) }
         }
-        arbitro = a
-        val m = FuenteMusica(this, a, manejador)
+        arbitro = arb
+        aplicarAjustes(a, primera = true)
+        val m = FuenteMusica(this, arb, manejador)
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
         val ah = Ahorro(this, manejador) { p.suspender(it) }
         ahorro = ah
         ah.horizontal(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
         ah.iniciar()
-        Centro.conectarIsla(a, m)
-        if (BuildConfig.DEBUG) {
-            registerReceiver(receptorPrueba, IntentFilter(ACCION_PRUEBA), RECEIVER_EXPORTED)
-        }
+        Centro.conectarIsla(arb, m)
+    }
+
+    /** Llega una configuración nueva: se prepara todo una vez y se aplica sin reiniciar nada. */
+    private fun aplicarAjustes(a: Ajustes, primera: Boolean = false) {
+        val antes = Config.actual
+        Config.actual = a
+        val r = Recursos(this, a)
+        arbitro?.apply { orden = a.orden; habilitados = a.habilitados }
+        val geo = if (primera || a.cambiaGeometria(antes)) Geometria.medir(this, a) else null
+        presentador?.aplicar(r, geo)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -140,6 +163,7 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
         ahorro?.detener()
         if (BuildConfig.DEBUG) runCatching { unregisterReceiver(receptorPrueba) }
         Centro.desconectarIsla()
+        alcance.cancel()
         manejador.removeCallbacksAndMessages(null)
         ventana?.quitar()
         ventana = null
@@ -203,7 +227,32 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
             i.getStringExtra("velocidad")?.let { v ->
                 Resortes.entries.firstOrNull { it.name.equals(v, true) }?.let { ventana?.vista?.resortes = it }
             }
-            i.getStringExtra("apps")?.let { AppsElegidas.paquetes = it.split(',').filter { s -> s.isNotBlank() }.toSet() }
+            i.getStringExtra("apps")?.let { lista ->
+                val apps = lista.split(',').filter { s -> s.isNotBlank() }.toSet()
+                alcance.launch { Almacen.cambiar(this@IslaAccesibilidad) { it.copy(apps = apps) } }
+            }
+            // Cambia ajustes con un JSON parcial, p. ej. {"colores":{"acento":"#FF8AB4F8"}}
+            i.getStringExtra("ajustes")?.let { parche ->
+                if (runCatching { JSONObject(parche) }.isFailure) {
+                    Log.w(TAG, "Prueba: JSON inválido: $parche"); return@let
+                }
+                alcance.launch {
+                    Almacen.cambiar(this@IslaAccesibilidad) { a ->
+                        val base = a.aJson()
+                        val p = JSONObject(parche)
+                        for (k in p.keys()) {
+                            val v = p.get(k)
+                            val actual = base.optJSONObject(k)
+                            if (v is JSONObject && actual != null) for (k2 in v.keys()) actual.put(k2, v.get(k2))
+                            else base.put(k, v)
+                        }
+                        Ajustes.deJson(base)
+                    }
+                }
+            }
+            if (i.getBooleanExtra("restaurar", false)) {
+                alcance.launch { Almacen.reemplazar(this@IslaAccesibilidad, Ajustes.POR_DEFECTO) }
+            }
             i.getStringExtra("estado")?.let { probar(it) }
         }
     }
@@ -223,8 +272,8 @@ class IslaAccesibilidad : AccessibilityService(), Acciones {
         when (estado) {
             "musica" -> musicaFalsa(true)
             "fin_musica" -> a.quitar(TipoEstado.MUSICA)
-            "telegram" -> a.temporal(Mensaje(TipoEstado.TELEGRAM, "p1", "Ana", "Hola, ¿cómo vas? Te escribo por lo de mañana", null, Paleta.telegram, "org.telegram.messenger", null))
-            "whatsapp" -> a.temporal(Mensaje(TipoEstado.WHATSAPP, "p2", "Familia · Mamá", "¿Vienes a comer el domingo?", null, Paleta.whatsapp, "com.whatsapp", null))
+            "telegram" -> a.temporal(Mensaje(TipoEstado.TELEGRAM, "p1", "Ana", "Hola, ¿cómo vas? Te escribo por lo de mañana", null, Colores.TELEGRAM, "org.telegram.messenger", null))
+            "whatsapp" -> a.temporal(Mensaje(TipoEstado.WHATSAPP, "p2", "Familia · Mamá", "¿Vienes a comer el domingo?", null, Colores.WHATSAPP, "com.whatsapp", null))
             "carga" -> a.temporal(Carga(64, true))
             "llamada" -> a.fijar(Llamada("p3", "Ana", ahora - 83_000L, false, null, null))
             "fin_llamada" -> a.quitar(TipoEstado.LLAMADA)

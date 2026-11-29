@@ -3,7 +3,8 @@ package com.geol.isla.isla
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import com.geol.isla.config.Tiempos
+import com.geol.isla.config.Config
+import com.geol.isla.config.Recursos
 import com.geol.isla.estado.Actividad
 import com.geol.isla.estado.Carga
 import com.geol.isla.estado.Llamada
@@ -23,22 +24,22 @@ import com.geol.isla.isla.contenido.TarjetaMusica
  * Traduce la actividad elegida por el árbitro a un contenido y una forma.
  * Si el contenido no cambia, solo actualiza sus datos (sin transición).
  */
-class Presentador(ctx: Context, ventana: VentanaIsla, acc: Acciones) {
+class Presentador(private val ctx: Context, private val ventana: VentanaIsla, private val acc: Acciones) {
 
     private val vista = ventana.vista
-    private val geo = ventana.geo
     private val manejador = Handler(Looper.getMainLooper())
 
-    private val tarjeta = TarjetaMusica(ctx, geo, acc)
-    private val pildoraMusica = PildoraMusica(ctx, geo, acc)
-    private val mensaje = ContenidoMensaje(ctx, geo, acc)
-    private val llamada = PildoraLlamada(ctx, geo, acc)
-    private val tiempo = PildoraTiempo(ctx, geo, acc)
-    private val carga = ContenidoCarga(ctx, geo, acc)
-    private val todos = listOf<Contenido>(tarjeta, pildoraMusica, mensaje, llamada, tiempo, carga)
+    private lateinit var tarjeta: TarjetaMusica
+    private lateinit var pildoraMusica: PildoraMusica
+    private lateinit var mensaje: ContenidoMensaje
+    private lateinit var llamada: PildoraLlamada
+    private lateinit var tiempo: PildoraTiempo
+    private lateinit var carga: ContenidoCarga
+    private var todos: List<Contenido> = emptyList()
 
     private var actual: Contenido? = null
     private var ultima: Actividad? = null
+    private var recursos: Recursos? = null
 
     private var musicaExpandida = false
     private var claveMusica: String? = null
@@ -46,10 +47,60 @@ class Presentador(ctx: Context, ventana: VentanaIsla, acc: Acciones) {
     private val colapsarMusica = Runnable { musicaExpandida = false; refrescar() }
 
     init {
-        for (c in todos) vista.registrar(c.vista, c.forma)
+        construir()
         vista.alCambiarVisible = { v, si -> todos.firstOrNull { it.vista === v }?.visible(si) }
         vista.alTocar = { x, y -> actual?.tocar(x, y) }
         vista.alMantener = { actual?.mantener() }
+    }
+
+    /** Crea los contenidos con la geometría actual y los coloca (una vez) en la isla. */
+    private fun construir() {
+        val geo = ventana.geo
+        tarjeta = TarjetaMusica(ctx, geo, acc)
+        pildoraMusica = PildoraMusica(ctx, geo, acc)
+        mensaje = ContenidoMensaje(ctx, geo, acc)
+        llamada = PildoraLlamada(ctx, geo, acc)
+        tiempo = PildoraTiempo(ctx, geo, acc)
+        carga = ContenidoCarga(ctx, geo, acc)
+        todos = listOf(tarjeta, pildoraMusica, mensaje, llamada, tiempo, carga)
+        for (c in todos) vista.registrar(c.vista, c.forma)
+        recursos?.let { r -> for (c in todos) c.aplicar(r) }
+    }
+
+    /**
+     * Configuración nueva, ya preparada. Se aplica cuando la isla está quieta. Si cambió la
+     * posición o el tamaño, se reconstruyen los contenidos (solo pasa al ajustar).
+     */
+    fun aplicar(r: Recursos, geometria: Geometria?) {
+        vista.cuandoQuieta {
+            recursos = r
+            vista.resortes = r.ajustes.velocidad
+            vista.colores(r.colores)
+            if (geometria != null) {
+                vista.quitarContenidos()
+                actual = null
+                ventana.reconfigurar(geometria)
+                construir()
+                if (!suspendida) mostrar(ultima)
+            } else {
+                // Ahora solo el que se ve; el resto, de a uno cuando el hilo esté libre entre
+                // cuadros (así un cambio de ajustes no recarga un solo cuadro con todo).
+                val visible = actual
+                visible?.aplicar(r)
+                porAplicar.clear()
+                for (c in todos) if (c !== visible) porAplicar.add(c)
+                if (!esperandoLibre) { esperandoLibre = true; Looper.myQueue().addIdleHandler(aplicarLibre) }
+            }
+        }
+    }
+
+    private val porAplicar = ArrayList<Contenido>()
+    private var esperandoLibre = false
+    private val aplicarLibre = android.os.MessageQueue.IdleHandler {
+        val r = recursos
+        if (r != null && porAplicar.isNotEmpty()) porAplicar.removeAt(porAplicar.size - 1).aplicar(r)
+        esperandoLibre = porAplicar.isNotEmpty()
+        esperandoLibre
     }
 
     private var suspendida = false
@@ -96,15 +147,18 @@ class Presentador(ctx: Context, ventana: VentanaIsla, acc: Acciones) {
             musicaExpandida = false
         }
         if (c === actual) return
+        // Por si aún no le tocó en la cola de "hilo libre": se pone al día antes de mostrarse.
+        val r = recursos
+        if (c != null && r != null && c.recursos !== r) { porAplicar.remove(c); c.aplicar(r) }
         actual = c
         if (c == null) vista.ocultar() else vista.mostrar(c.forma, c.vista)
     }
 
-    /** Tarjeta de música expandida durante [Tiempos.musicaTarjetaMs]; tocarla reinicia el tiempo. */
+    /** Tarjeta de música expandida durante [com.geol.isla.config.Ajustes.musicaTarjetaMs]; tocarla reinicia el tiempo. */
     fun expandir() {
         musicaExpandida = true
         manejador.removeCallbacks(colapsarMusica)
-        manejador.postDelayed(colapsarMusica, Tiempos.musicaTarjetaMs)
+        manejador.postDelayed(colapsarMusica, Config.actual.musicaTarjetaMs)
     }
 
     fun expandirMusica() {

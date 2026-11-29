@@ -24,6 +24,14 @@ class VentanaIsla(private val ctx: Context) {
     private val wm = ctx.getSystemService(WindowManager::class.java)
     var geo = Geometria.medir(ctx)
         private set
+
+    /** Nueva geometría (cambió la posición o el tamaño en los ajustes). Solo con la isla quieta. */
+    fun reconfigurar(nueva: Geometria) {
+        geo = nueva
+        medidasFijas()
+        if (agregada) wm.updateViewLayout(raiz, params)
+        vista.reiniciarEnCamara()
+    }
     val vista = VistaIsla(ctx, this)
 
     /**
@@ -74,8 +82,8 @@ class VentanaIsla(private val ctx: Context) {
         val w = ceil(g.anchoMaximo + 2 * g.margen).toInt()
         val h = ceil(g.arriba + g.altoMaximo + g.margen).toInt()
         params.width = w; params.height = h
-        params.x = (g.camaraX - w / 2f).roundToInt(); params.y = 0
-        vista.centroX = g.camaraX - params.x
+        params.x = (g.centroX - w / 2f).roundToInt(); params.y = 0
+        vista.centroX = g.centroX - params.x
     }
 
     /** Al empezar una transición. Solo en Android 13–14 hace falta tocar la ventana (frecuencia). */
@@ -87,7 +95,7 @@ class VentanaIsla(private val ctx: Context) {
     fun ajustar(anchoForma: Float, altoForma: Float) {
         val g = geo
         toque.colocar(
-            (g.camaraX - anchoForma / 2f).roundToInt(), g.arriba.roundToInt(),
+            (g.centroX - anchoForma / 2f).roundToInt(), g.arriba.roundToInt(),
             ceil(anchoForma).toInt(), ceil(altoForma).toInt(),
         )
         if (frecuencia(false) && agregada) wm.updateViewLayout(raiz, params)

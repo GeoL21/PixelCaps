@@ -62,7 +62,7 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
     private var inicioAlto = 0f
 
     private val iniciarMorph = Runnable { fundiendo = false; morph() }
-    private val finFundido = Runnable { fundiendo = false }
+    private val finFundido = Runnable { fundiendo = false; correrPendiente() }
     private val coreografo = Choreographer.getInstance()
     private var calentando = false
     private var fundiendo = false
@@ -198,6 +198,32 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
 
     fun ocultar() = mostrar(geo.oculta, null)
 
+    /** Colores de la píldora (fondo y borde). */
+    fun colores(c: com.geol.isla.config.Colores) = forma.colores(c.fondo, c.borde, c.grosorBorde)
+
+    /** Quita todos los contenidos (antes de reconstruirlos con otra geometría). */
+    fun quitarContenidos() {
+        ocultarYa()
+        removeAllViews()
+    }
+
+    private var pendiente: Runnable? = null
+
+    /**
+     * Ejecuta [r] cuando la isla esté quieta (sin resortes, fundidos ni precalentamiento).
+     * Así un cambio de configuración nunca cae en medio de una animación.
+     */
+    fun cuandoQuieta(r: Runnable) {
+        if (!calentando && !animando()) { pendiente = null; r.run() } else pendiente = r
+    }
+
+    private fun correrPendiente() {
+        val p = pendiente ?: return
+        if (calentando || animando()) return
+        pendiente = null
+        p.run()
+    }
+
     /**
      * Oculta al instante, sin animación (pantalla apagada, pantalla completa, juego...).
      * Corta resortes, fundidos y el precalentamiento, y apaga la onda y los relojes.
@@ -270,6 +296,7 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
         } else {
             ventana.ajustar(d.ancho, d.alto)
         }
+        if (!fundidoPendiente) correrPendiente()
     }
 
     private fun actualizarForma() {

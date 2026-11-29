@@ -40,7 +40,17 @@ class TextoTiempo(ctx: Context, sp: Float, color: Int, private val alFinal: Bool
         if (Build.VERSION.SDK_INT >= 35) setRequestedFrameRate(REQUESTED_FRAME_RATE_CATEGORY_LOW)
     }
 
-    fun color(c: Int) { pintura.color = c; invalidate() }
+    /** Fuente, tamaño (sp) y color. Solo al cambiar la configuración. */
+    fun estilo(tf: Typeface, sp: Float, c: Int) {
+        val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
+        // Solo se vuelve a medir si cambia el tamaño del texto; un color nuevo solo redibuja.
+        val medir = pintura.typeface != tf || pintura.textSize != px
+        pintura.typeface = tf
+        pintura.textSize = px
+        pintura.color = c
+        if (medir) requestLayout()
+        invalidate()
+    }
 
     fun cronometro(base: Long, regresiva: Boolean) {
         this.base = base; this.regresiva = regresiva; corriendo = true

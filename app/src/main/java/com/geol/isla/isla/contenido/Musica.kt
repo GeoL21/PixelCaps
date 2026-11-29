@@ -6,7 +6,8 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import com.geol.isla.R
-import com.geol.isla.config.Paleta
+import com.geol.isla.config.Colores
+import com.geol.isla.estado.TipoEstado
 import com.geol.isla.estado.Musica
 import com.geol.isla.isla.Forma
 import com.geol.isla.isla.Geometria
@@ -24,11 +25,11 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
     override val forma: Forma = geo.tarjeta
 
     private val arte = imagenRedondeada(ctx, ctx.dp(56f), ctx.dp(14f).toFloat())
-    private val titulo = texto(ctx, 17f, Paleta.texto, grueso = true)
-    private val artista = texto(ctx, 14f, Paleta.texto2, grueso = false)
-    private val pausa = iconoCirculo(ctx, R.drawable.ic_pausa, ctx.dp(42f), Paleta.fondoIcono, Paleta.acento)
-    private val siguiente = iconoCirculo(ctx, R.drawable.ic_siguiente, ctx.dp(42f), Paleta.fondoIcono, Paleta.acento)
-    val barra = BarraOndulada(ctx)
+    private val titulo = texto(ctx, 17f, Colores.ROSA, grueso = true).rol(Rol.PRINCIPAL, 1f)
+    private val artista = texto(ctx, 14f, Colores.ROSA, grueso = false).rol(Rol.SECUNDARIO)
+    private val pausa = iconoCirculo(ctx, R.drawable.ic_pausa, ctx.dp(42f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.MUSICA)
+    private val siguiente = iconoCirculo(ctx, R.drawable.ic_siguiente, ctx.dp(42f), Colores.VINO, Colores.ROSA).iconoDe(TipoEstado.MUSICA)
+    val barra = BarraOndulada(ctx).registrar()
     private var musica: Musica? = null
 
     override val vista: View = columna(ctx).apply {
@@ -76,7 +77,7 @@ class PildoraMusica(private val ctx: Context, geo: Geometria, private val acc: A
     override val forma: Forma = geo.pildora
 
     private val arte = imagenRedondeada(ctx, ctx.dp(26f), ctx.dp(8f).toFloat())
-    private val barra = BarraOndulada(ctx, EstiloBarra.MINI)
+    private val barra = BarraOndulada(ctx, EstiloBarra.MINI).registrar(mini = true)
     private var musica: Musica? = null
 
     override val vista: View = fila(ctx).apply {

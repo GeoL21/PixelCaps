@@ -48,7 +48,7 @@ class Mensaje(
     val texto: String,
     /** Ícono pequeño de la notificación (se pinta en blanco sobre [color]). */
     val icono: Icon?,
-    /** Color del círculo del ícono: el de marca, o el que trae la notificación (otras apps). */
+    /** Color de marca: el de la app (Telegram, WhatsApp) o el que trae la notificación; 0 = acento. */
     val color: Int,
     val paquete: String,
     val abrir: PendingIntent?,

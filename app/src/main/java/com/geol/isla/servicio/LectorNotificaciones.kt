@@ -6,8 +6,8 @@ import android.app.Person
 import android.os.Bundle
 import android.os.Parcelable
 import android.service.notification.StatusBarNotification
-import com.geol.isla.config.AppsElegidas
-import com.geol.isla.config.Paleta
+import com.geol.isla.config.Colores
+import com.geol.isla.config.Config
 import com.geol.isla.estado.Arbitro
 import com.geol.isla.estado.Llamada
 import com.geol.isla.estado.Mensaje
@@ -46,7 +46,7 @@ object LectorNotificaciones {
         val tipo = when (pkg) {
             in TELEGRAM -> TipoEstado.TELEGRAM
             in WHATSAPP -> TipoEstado.WHATSAPP
-            in AppsElegidas.paquetes -> TipoEstado.OTRAS
+            in Config.actual.apps -> TipoEstado.OTRAS
             else -> return
         }
         if (inicial) { recordar(sbn); return }
@@ -62,9 +62,9 @@ object LectorNotificaciones {
         if (vistos.size > 200) vistos.clear()
 
         val color = when (tipo) {
-            TipoEstado.TELEGRAM -> Paleta.telegram
-            TipoEstado.WHATSAPP -> Paleta.whatsapp
-            else -> n.color.takeIf { it != Notification.COLOR_DEFAULT && it != 0 }?.let { it or 0xFF000000.toInt() } ?: Paleta.acento
+            TipoEstado.TELEGRAM -> Colores.TELEGRAM
+            TipoEstado.WHATSAPP -> Colores.WHATSAPP
+            else -> n.color.takeIf { it != Notification.COLOR_DEFAULT && it != 0 }?.let { it or 0xFF000000.toInt() } ?: 0 // 0 = usar el acento
         }
         a.temporal(Mensaje(tipo, sbn.key, nombre, texto, n.smallIcon, color, pkg, n.contentIntent))
     }

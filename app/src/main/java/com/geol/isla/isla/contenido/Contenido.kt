@@ -1,7 +1,13 @@
 package com.geol.isla.isla.contenido
 
 import android.app.PendingIntent
+import android.content.res.ColorStateList
 import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import com.geol.isla.config.Recursos
+import com.geol.isla.estado.TipoEstado
+import com.geol.isla.isla.barras.BarraOndulada
 import com.geol.isla.estado.Musica
 import com.geol.isla.isla.Forma
 
@@ -23,6 +29,49 @@ interface Acciones {
 abstract class Contenido {
     abstract val vista: View
     abstract val forma: Forma
+
+    /** Papel de un texto: decide su fuente, tamaño y color según la configuración. */
+    enum class Rol { PRINCIPAL, SECUNDARIO, ACENTO }
+
+    private val textos = ArrayList<Triple<TextView, Rol, Float>>()
+    private val iconos = ArrayList<Pair<ImageView, TipoEstado>>()
+    private val barras = ArrayList<Pair<BarraOndulada, Boolean>>()
+    private val relojes = ArrayList<TextoTiempo>()
+    var recursos: Recursos? = null
+        private set
+
+    /** Registra un texto; [delta] se suma al tamaño configurado (en sp). */
+    protected fun <T : TextView> T.rol(r: Rol, delta: Float = 0f): T = also { textos.add(Triple(it, r, delta)) }
+    protected fun <T : ImageView> T.iconoDe(t: TipoEstado): T = also { iconos.add(it to t) }
+    protected fun BarraOndulada.registrar(mini: Boolean = false): BarraOndulada = also { barras.add(it to mini) }
+    protected fun TextoTiempo.registrar(): TextoTiempo = also { relojes.add(it) }
+
+    /**
+     * Aplica la configuración ya preparada. Solo se llama al cambiar los ajustes y nunca
+     * durante una animación (lo garantiza [com.geol.isla.isla.Presentador]).
+     */
+    open fun aplicar(r: Recursos) {
+        recursos = r
+        val c = r.colores
+        val a = r.ajustes
+        for ((t, rol, delta) in textos) {
+            when (rol) {
+                Rol.PRINCIPAL -> { t.typeface = r.tipoPrincipal; t.textSize = a.tamPrincipal + delta; t.setTextColor(c.texto) }
+                Rol.SECUNDARIO -> { t.typeface = r.tipoSecundario; t.textSize = a.tamSecundario + delta; t.setTextColor(c.texto2) }
+                Rol.ACENTO -> { t.typeface = r.tipoPrincipal; t.textSize = a.tamPrincipal + delta; t.setTextColor(c.acento) }
+            }
+        }
+        for ((v, tipo) in iconos) {
+            val ci = c.icono(tipo)
+            v.circulo(ci.fondo)
+            v.imageTintList = ColorStateList.valueOf(ci.icono)
+        }
+        for ((b, mini) in barras) {
+            b.estilo(if (mini) r.barraMini else r.barra)
+            b.animada = a.ondaAnimada
+        }
+        for (t in relojes) t.estilo(r.tipoPrincipal, a.tamPrincipal - 1f, c.acento)
+    }
     /** Toque en (x, y) relativo a la forma. */
     open fun tocar(x: Float, y: Float) {}
     open fun mantener() {}

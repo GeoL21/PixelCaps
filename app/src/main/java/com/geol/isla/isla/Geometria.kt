@@ -17,13 +17,19 @@ class Geometria(
     val diametroCamara: Float,
     val anchoPantalla: Int,
     val densidad: Float,
+    /** Ajuste fino del usuario (dp) y escala de la píldora en reposo. */
+    desplazX: Float = 0f,
+    desplazY: Float = 0f,
+    escala: Float = 1f,
 ) {
     private fun dp(v: Float) = v * densidad
 
-    /** Píldora en reposo: rodea la cámara con un margen. */
-    val altoPildora = diametroCamara + dp(8f)
+    /** Centro horizontal de la isla (la cámara, más el ajuste fino). */
+    val centroX = camaraX + dp(desplazX)
+    /** Píldora en reposo: rodea la cámara con un margen (crece con la escala). */
+    val altoPildora = diametroCamara + dp(8f) * escala
     /** Borde superior fijo: la isla crece hacia abajo desde aquí. */
-    val arriba = camaraY - altoPildora * 0.5f
+    val arriba = camaraY - altoPildora * 0.5f + dp(desplazY)
     /** Radio máximo de las esquinas de las tarjetas. */
     val radioTarjeta = dp(36f)
     /** Margen extra de la ventana para que el rebote del resorte no se recorte. */
@@ -40,9 +46,9 @@ class Geometria(
     private val anchoTarjeta = anchoPantalla - dp(20f)
 
     val oculta = Forma(altoPildora, altoPildora)
-    val pildora = Forma(dp(196f), altoPildora)
+    val pildora = Forma(dp(196f) * escala, altoPildora)
     /** Píldora de llamada: cabe el botón de colgar. */
-    val pildoraAncha = Forma(dp(244f), altoPildora)
+    val pildoraAncha = Forma(dp(244f) * escala, altoPildora)
     val mensaje = Forma(anchoTarjeta, despejeCamara + dp(62f))
     val carga = Forma(anchoTarjeta, despejeCamara + dp(74f))
     val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(128f))
@@ -52,7 +58,7 @@ class Geometria(
     val altoMaximo = maxOf(tarjeta.alto, carga.alto, mensaje.alto)
 
     companion object {
-        fun medir(ctx: Context): Geometria {
+        fun medir(ctx: Context, a: com.geol.isla.config.Ajustes = com.geol.isla.config.Ajustes.POR_DEFECTO): Geometria {
             val wm = ctx.getSystemService(WindowManager::class.java)
             val metricas = wm.maximumWindowMetrics
             val ancho = metricas.bounds.width()
@@ -76,7 +82,7 @@ class Geometria(
                 }
                 Log.i("Isla", "Cámara: centro=($cx, $cy) diámetro=$diametro rect=$rect")
             }
-            return Geometria(cx, cy, diametro, ancho, densidad)
+            return Geometria(cx, cy, diametro, ancho, densidad, a.desplazX, a.desplazY, a.escalaReposo)
         }
     }
 }

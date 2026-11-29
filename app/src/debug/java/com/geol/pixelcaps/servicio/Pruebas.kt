@@ -47,6 +47,7 @@ object Pruebas {
                     }
                 }
                 if (i.getBooleanExtra("restaurar", false)) s.pruebaAjustes { Ajustes.POR_DEFECTO }
+                if (i.getBooleanExtra("info", false)) Log.i("PixelCaps", "Diagnóstico: ${s.diagnostico()}")
                 i.getStringExtra("estado")?.let { s.probar(it) }
             }
         }

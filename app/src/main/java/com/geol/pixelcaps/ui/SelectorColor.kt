@@ -54,7 +54,8 @@ import kotlin.math.sin
 fun SelectorColor(
     titulo: String,
     inicial: Int,
-    porDefecto: Int,
+    /** "Restaurar este color": vuelve a seguir la paleta (o a su valor por defecto). */
+    alRestaurar: () -> Unit,
     alCerrar: () -> Unit,
     alAceptar: (Int) -> Unit,
 ) {
@@ -75,7 +76,7 @@ fun SelectorColor(
 
     Dialog(onDismissRequest = alCerrar) {
         Column(
-            Modifier.clip(RoundedCornerShape(28.dp)).background(Color(0xFF121212))
+            Modifier.clip(RoundedCornerShape(28.dp)).background(LocalColores.current.tarjeta)
                 .verticalScroll(rememberScrollState()).padding(vertical = 18.dp),
         ) {
             Text(titulo, color = c.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))
@@ -148,7 +149,7 @@ fun SelectorColor(
                     Text("antes · ahora", color = c.texto2, fontSize = 11.sp)
                 }
             }
-            TextButton(onClick = { fijar(porDefecto) }, modifier = Modifier.padding(horizontal = 8.dp)) {
+            TextButton(onClick = { alRestaurar(); alCerrar() }, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text("Restaurar este color", color = c.acento, fontWeight = FontWeight.Bold)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {

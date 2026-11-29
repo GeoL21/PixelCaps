@@ -29,7 +29,10 @@ import androidx.core.app.NotificationManagerCompat
 import com.geol.pixelcaps.config.Ajustes
 import com.geol.pixelcaps.config.Colores
 import com.geol.pixelcaps.config.ColoresIcono
+import com.geol.pixelcaps.config.Clave
 import com.geol.pixelcaps.config.Fuente
+import com.geol.pixelcaps.config.ModoApp
+import com.geol.pixelcaps.config.OrigenColor
 import com.geol.pixelcaps.config.PaletaGuardada
 import com.geol.pixelcaps.config.Recursos
 import com.geol.pixelcaps.estado.TipoEstado
@@ -68,49 +71,83 @@ private fun detalleEstado(t: TipoEstado) = when (t) {
 
 // ---------------- 2. Colores ----------------
 
-private class EdicionColor(val titulo: String, val actual: Int, val porDefecto: Int, val aplicar: (Ajustes, Int) -> Ajustes)
+private class EdicionColor(
+    val titulo: String,
+    val actual: Int,
+    val fijar: (Ajustes, Int) -> Ajustes,
+    val restaurar: (Ajustes) -> Ajustes,
+)
 
 @Composable
 fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     val ctx = LocalContext.current
     val d = Colores()
-    val col = a.colores
+    // Lo que se ve de verdad en la isla: la paleta + lo fijado a mano.
+    val ef = Recursos.coloresIsla(ctx, a)
+    val m = a.personalizados
     var editando by remember { mutableStateOf<EdicionColor?>(null) }
     var guardando by remember { mutableStateOf(false) }
-    fun editar(t: String, actual: Int, pd: Int, f: (Colores, Int) -> Colores) {
-        editando = EdicionColor(t, actual, pd) { aj, v -> aj.copy(colores = f(aj.colores, v)) }
+
+    /** Un color que sigue la paleta salvo que el usuario lo fije; "Restaurar" lo devuelve a la paleta. */
+    fun dinamico(t: String, clave: String, actual: Int, f: (Colores, Int) -> Colores) {
+        editando = EdicionColor(t, actual,
+            fijar = { aj, v -> aj.copy(colores = f(aj.colores, v), personalizados = aj.personalizados + clave) },
+            restaurar = { aj -> aj.copy(personalizados = aj.personalizados - clave) })
+    }
+    /** Un color fijo (fondo y borde de la isla); "Restaurar" vuelve al valor por defecto. */
+    fun fijo(t: String, actual: Int, pd: Int, f: (Colores, Int) -> Colores) {
+        editando = EdicionColor(t, actual,
+            fijar = { aj, v -> aj.copy(colores = f(aj.colores, v)) },
+            restaurar = { aj -> aj.copy(colores = f(aj.colores, pd)) })
+    }
+    fun estado(clave: String) = if (clave in m) "Fijado a mano" else "Sigue la paleta"
+
+    Encabezado("Apariencia de la app")
+    Grupo {
+        Segmentado(listOf(ModoApp.CLARO to "Claro", ModoApp.OSCURO to "Oscuro", ModoApp.SISTEMA to "Sistema"), a.modoApp) { v ->
+            cambiar { it.copy(modoApp = v) }
+        }
     }
 
-    Encabezado("Isla")
+    Encabezado("Paleta de colores")
     Grupo {
-        FilaColor("Fondo de la isla", col.fondo) { editar("Fondo de la isla", col.fondo, d.fondo) { c, v -> c.copy(fondo = v) } }
-        FilaColor("Borde", col.borde) { editar("Borde", col.borde, d.borde) { c, v -> c.copy(borde = v) } }
-        Deslizador("Grosor del borde", col.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) "Sin borde" else String.format(ES, "%.1f px", it) }) { v ->
+        Segmentado(listOf(OrigenColor.FONDO to "Fondo de pantalla", OrigenColor.FAVORITO to "Color favorito"), a.origenColor) { v ->
+            cambiar { it.copy(origenColor = v) }
+        }
+        if (a.origenColor == OrigenColor.FAVORITO) {
+            FilaColor("Mi color favorito", a.colorFavorito) {
+                editando = EdicionColor("Color favorito", a.colorFavorito,
+                    fijar = { aj, v -> aj.copy(colorFavorito = v) },
+                    restaurar = { aj -> aj.copy(colorFavorito = Ajustes.POR_DEFECTO.colorFavorito) })
+            }
+        }
+        Text(
+            if (a.origenColor == OrigenColor.FONDO) "La app y la isla toman los colores de tu fondo de pantalla (Material You) y cambian con él."
+            else "La app y la isla generan todos sus colores a partir de tu color favorito.",
+            color = LocalColores.current.texto2, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+        )
+    }
+
+    Encabezado("Isla (siempre AMOLED)")
+    Grupo {
+        Fila("Fondo de la isla", "#%08X".format(a.colores.fondo), { fijo("Fondo de la isla", a.colores.fondo, d.fondo) { c, v -> c.copy(fondo = v) } }, derecha = { Muestra(a.colores.fondo) })
+        Fila("Borde", "#%08X".format(a.colores.borde), { fijo("Borde", a.colores.borde, d.borde) { c, v -> c.copy(borde = v) } }, derecha = { Muestra(a.colores.borde) })
+        Deslizador("Grosor del borde", a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) "Sin borde" else String.format(ES, "%.1f px", it) }) { v ->
             cambiar { it.copy(colores = it.colores.copy(grosorBorde = v)) }
         }
     }
 
-    Encabezado("Letras")
-    val (t1, t2) = Recursos.coloresDelFondo(ctx)
+    Encabezado("Letras, acento y barras")
     Grupo {
-        Fila("Texto principal", if (a.textoDelFondo) "Del fondo de pantalla" else "Mi color", derecha = { Muestra(if (a.textoDelFondo) t1 else col.texto) })
-        Segmentado(listOf(true to "Fondo de pantalla", false to "Mi color"), a.textoDelFondo) { v -> cambiar { it.copy(textoDelFondo = v) } }
-        if (!a.textoDelFondo) FilaColor("Elegir color", col.texto) { editar("Texto principal", col.texto, d.texto) { c, v -> c.copy(texto = v) } }
-        Fila("Texto secundario", if (a.texto2DelFondo) "Del fondo de pantalla" else "Mi color", derecha = { Muestra(if (a.texto2DelFondo) t2 else col.texto2) })
-        Segmentado(listOf(true to "Fondo de pantalla", false to "Mi color"), a.texto2DelFondo) { v -> cambiar { it.copy(texto2DelFondo = v) } }
-        if (!a.texto2DelFondo) FilaColor("Elegir color", col.texto2) { editar("Texto secundario", col.texto2, d.texto2) { c, v -> c.copy(texto2 = v) } }
-    }
-
-    Encabezado("Acento y barras")
-    Grupo {
-        FilaColor("Acento (íconos y parte activa)", col.acento) { editar("Acento", col.acento, d.acento) { c, v -> c.copy(acento = v) } }
-        FilaColor("Pista inactiva", col.pista) { editar("Pista inactiva", col.pista, d.pista) { c, v -> c.copy(pista = v) } }
+        Fila("Texto principal", estado(Clave.TEXTO), { dinamico("Texto principal", Clave.TEXTO, ef.texto) { c, v -> c.copy(texto = v) } }, derecha = { Muestra(ef.texto) })
+        Fila("Texto secundario", estado(Clave.TEXTO2), { dinamico("Texto secundario", Clave.TEXTO2, ef.texto2) { c, v -> c.copy(texto2 = v) } }, derecha = { Muestra(ef.texto2) })
+        Fila("Acento (íconos y parte activa)", estado(Clave.ACENTO), { dinamico("Acento", Clave.ACENTO, ef.acento) { c, v -> c.copy(acento = v) } }, derecha = { Muestra(ef.acento) })
+        Fila("Pista inactiva", estado(Clave.PISTA), { dinamico("Pista inactiva", Clave.PISTA, ef.pista) { c, v -> c.copy(pista = v) } }, derecha = { Muestra(ef.pista) })
     }
 
     Encabezado("Íconos de cada estado")
     for (t in TipoEstado.entries) {
-        val ci = col.icono(t)
-        val pd = Colores.ICONOS_POR_DEFECTO.getValue(t)
+        val ci = ef.icono(t)
         fun conIcono(c: Colores, nuevo: ColoresIcono) = c.copy(iconos = c.iconos + (t to nuevo))
         Grupo {
             Fila(t.nombre)
@@ -120,8 +157,12 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
                 }
             }
             if (!ci.marca) {
-                FilaColor("Fondo del ícono", ci.fondo) { editar("Fondo del ícono · ${t.nombre}", ci.fondo, pd.fondo) { c, v -> conIcono(c, c.icono(t).copy(fondo = v)) } }
-                FilaColor("Color del ícono", ci.icono) { editar("Ícono · ${t.nombre}", ci.icono, pd.icono) { c, v -> conIcono(c, c.icono(t).copy(icono = v)) } }
+                Fila("Fondo del ícono", estado(Clave.iconoFondo(t)), {
+                    dinamico("Fondo del ícono · ${t.nombre}", Clave.iconoFondo(t), ci.fondo) { c, v -> conIcono(c, c.icono(t).copy(fondo = v)) }
+                }, derecha = { Muestra(ci.fondo) })
+                Fila("Color del ícono", estado(Clave.iconoColor(t)), {
+                    dinamico("Ícono · ${t.nombre}", Clave.iconoColor(t), ci.icono) { c, v -> conIcono(c, c.icono(t).copy(icono = v)) }
+                }, derecha = { Muestra(ci.icono) })
             }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
@@ -137,9 +178,14 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
 
     Encabezado("Paletas")
     Grupo {
-        FilaNavegar("PixelUI AMOLED", "La de por defecto") { cambiar { it.copy(colores = Colores()) } }
+        FilaNavegar("Material You", "Todo sigue al fondo de pantalla (por defecto)") {
+            cambiar { it.copy(origenColor = OrigenColor.FONDO, personalizados = emptySet(), colores = it.colores.copy(iconos = Colores.ICONOS_POR_DEFECTO)) }
+        }
+        FilaNavegar("PixelUI AMOLED", "Rosa suave y vino, fijos") {
+            cambiar { it.copy(colores = Colores(), personalizados = Clave.TODAS) }
+        }
         for (p in a.paletas) {
-            Fila(p.nombre, "Tocar para usar", alPulsar = { cambiar { it.copy(colores = p.colores) } }, derecha = {
+            Fila(p.nombre, "Tocar para usar", alPulsar = { cambiar { it.copy(colores = p.colores, personalizados = Clave.TODAS) } }, derecha = {
                 TextButton(onClick = { cambiar { aj -> aj.copy(paletas = aj.paletas - p) } }) { Text("Borrar", color = LocalColores.current.aviso) }
             })
         }
@@ -147,7 +193,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     }
 
     editando?.let { e ->
-        SelectorColor(e.titulo, e.actual, e.porDefecto, alCerrar = { editando = null }) { v -> cambiar { e.aplicar(it, v) } }
+        SelectorColor(e.titulo, e.actual, alRestaurar = { cambiar { e.restaurar(it) } }, alCerrar = { editando = null }) { v -> cambiar { e.fijar(it, v) } }
     }
     if (guardando) {
         var nombre by remember { mutableStateOf("") }
@@ -158,7 +204,8 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
             confirmButton = {
                 TextButton(onClick = {
                     val n = nombre.trim().ifEmpty { "Mi paleta" }
-                    cambiar { it.copy(paletas = it.paletas.filter { p -> p.nombre != n } + PaletaGuardada(n, it.colores)) }
+                    // Se guardan los colores que se ven ahora (paleta + lo fijado a mano).
+                    cambiar { it.copy(paletas = it.paletas.filter { p -> p.nombre != n } + PaletaGuardada(n, Recursos.coloresIsla(ctx, it))) }
                     guardando = false
                 }) { Text("Guardar") }
             },

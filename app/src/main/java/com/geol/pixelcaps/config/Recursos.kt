@@ -12,14 +12,12 @@ import java.io.File
  * cambio de configuración, nunca durante el dibujo ni una animación.
  */
 class Recursos(ctx: Context, val ajustes: Ajustes) {
-    /** Colores efectivos: los elegidos, con las letras del fondo de pantalla si así se pidió. */
-    val colores: Colores = ajustes.colores.let { c ->
-        val (t1, t2) = coloresDelFondo(ctx)
-        c.copy(
-            texto = if (ajustes.textoDelFondo) t1 else c.texto,
-            texto2 = if (ajustes.texto2DelFondo) t2 else c.texto2,
-        )
-    }
+    /**
+     * Colores efectivos de la isla: la paleta (fondo de pantalla o color favorito, en su versión
+     * oscura porque la isla es negra) y, encima, lo que el usuario fijó a mano.
+     */
+    val colores: Colores = coloresIsla(ctx, ajustes)
+
     val tipoPrincipal: Typeface = fuente(ctx, ajustes, ajustes.grosorPrincipal)
     val tipoSecundario: Typeface = fuente(ctx, ajustes, ajustes.grosorSecundario)
 
@@ -45,12 +43,43 @@ class Recursos(ctx: Context, val ajustes: Ajustes) {
     companion object {
         private val cache = HashMap<String, Typeface>()
 
-        /**
-         * Tonos claros de la paleta que Android saca del fondo de pantalla (Material You), para
-         * leerse bien sobre negro: principal casi blanco teñido, secundario un poco más tenue.
-         */
-        fun coloresDelFondo(ctx: Context): Pair<Int, Int> =
-            ctx.getColor(android.R.color.system_accent1_50) to ctx.getColor(android.R.color.system_accent2_200)
+        /** La paleta para la isla (sobre negro): tonos claros para letras y acento, oscuros para íconos. */
+        fun paletaIsla(ctx: Context, a: Ajustes): Colores {
+            val t = Tonos.de(ctx, a)
+            val base = Colores()
+            val acento = t.p(80)
+            return base.copy(
+                texto = t.n(95),
+                texto2 = t.s(80),
+                acento = acento,
+                pista = (acento and 0x00FFFFFF) or 0x52000000,
+                iconos = Colores.ICONOS_POR_DEFECTO.mapValues { (_, ci) -> ci.copy(fondo = t.p(25), icono = t.p(85)) },
+            )
+        }
+
+        /** Paleta + lo personalizado a mano (claves de [Clave]). Fondo y borde de la isla, siempre los elegidos. */
+        fun coloresIsla(ctx: Context, a: Ajustes): Colores {
+            val p = paletaIsla(ctx, a)
+            val c = a.colores
+            val m = a.personalizados
+            return c.copy(
+                texto = if (Clave.TEXTO in m) c.texto else p.texto,
+                texto2 = if (Clave.TEXTO2 in m) c.texto2 else p.texto2,
+                acento = if (Clave.ACENTO in m) c.acento else p.acento,
+                pista = if (Clave.PISTA in m) c.pista else p.pista,
+                iconos = com.geol.pixelcaps.estado.TipoEstado.entries.associateWith { tipo ->
+                    val ci = c.icono(tipo); val pi = p.icono(tipo)
+                    ColoresIcono(
+                        fondo = if (Clave.iconoFondo(tipo) in m) ci.fondo else pi.fondo,
+                        icono = if (Clave.iconoColor(tipo) in m) ci.icono else pi.icono,
+                        marca = ci.marca,
+                    )
+                },
+            )
+        }
+
+        /** Para detectar un cambio de fondo de pantalla: el acento de la paleta del sistema. */
+        fun huellaDelFondo(ctx: Context): Int = ctx.getColor(android.R.color.system_accent1_200) xor ctx.getColor(android.R.color.system_neutral1_50)
 
         /** Typeface para la fuente y el grosor pedidos (las variables usan el eje 'wght'). */
         fun fuente(ctx: Context, a: Ajustes, grosor: Int): Typeface {

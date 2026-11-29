@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -117,13 +116,7 @@ fun FilaNavegar(titulo: String, detalle: String? = null, alPulsar: () -> Unit) =
 fun FilaInterruptor(titulo: String, detalle: String? = null, valor: Boolean, alCambiar: (Boolean) -> Unit) {
     val c = LocalColores.current
     Fila(titulo, detalle, alPulsar = { alCambiar(!valor) }, derecha = {
-        Switch(
-            checked = valor, onCheckedChange = alCambiar,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = c.acentoFondo, checkedTrackColor = c.acento,
-                uncheckedThumbColor = c.texto2, uncheckedTrackColor = Color(0xFF1A1A1A), uncheckedBorderColor = c.linea,
-            ),
-        )
+        Switch(checked = valor, onCheckedChange = alCambiar)
     })
 }
 
@@ -132,7 +125,7 @@ fun Muestra(color: Int, tam: Int = 30) {
     Box(
         Modifier.size(tam.dp).clip(CircleShape)
             .background(Color(color))
-            .border(1.dp, Color(0x33FFFFFF), CircleShape),
+            .border(1.dp, LocalColores.current.linea, CircleShape),
     )
 }
 
@@ -150,11 +143,11 @@ fun <T> Segmentado(opciones: List<Pair<T, String>>, elegida: T, alCambiar: (T) -
             val si = valor == elegida
             Box(
                 Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp))
-                    .background(if (si) c.acento else Color(0xFF1A1A1A))
+                    .background(if (si) c.acento else c.tarjetaAlta)
                     .clickable { if (!si) { vista.tic(); alCambiar(valor) } },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(nombre, color = if (si) c.acentoFondo else c.texto, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(nombre, color = if (si) c.sobreAcento else c.texto, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
     }

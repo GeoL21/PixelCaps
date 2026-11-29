@@ -8,15 +8,18 @@ el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AM
 - **Ahorra batería**: todo por eventos; en reposo no dibuja nada y la pantalla puede bajar a 1 Hz.
   Se oculta con la pantalla apagada, en ahorro de batería, en juegos, en videos a pantalla completa y en horizontal.
 - **Privada**: **no tiene permiso de internet**. Nada de lo que ve sale de tu teléfono.
-- **Personalizable**: colores de cada parte, letras del color de tu fondo de pantalla (Material You),
-  fuente, tiempos, prioridad entre estados, posición y tamaño, con vista previa en vivo.
+- **Material You**: la app y la isla toman sus colores de tu fondo de pantalla y cambian con él
+  (o de tu color favorito, si lo eliges). La isla siempre es negra AMOLED.
+- **Modo claro y oscuro** para la app de configuración (claro por defecto).
+- **Personalizable**: cualquier color fijado a mano, fuente (Google Sans Flex incluida), tiempos,
+  prioridad entre estados, posición y tamaño, con vista previa en vivo.
 
 > PixelCaps es un proyecto independiente y **no está afiliado a Google**. "Pixel" y "Google Sans Flex"
 > son marcas de Google LLC.
 
 ## Instalar (desde el teléfono, sin PC)
 
-1. Descarga `PixelCaps-1.0.apk` de [Releases](https://github.com/GeoL21/PixelCaps/releases).
+1. Descarga la última `PixelCaps-X.Y.apk` de [Releases](https://github.com/GeoL21/PixelCaps/releases).
 2. Ábrela y permite **instalar apps desconocidas** para tu navegador o el gestor de archivos.
 3. Abre PixelCaps: el **asistente de bienvenida** te lleva a cada permiso con un toque.
 
@@ -29,7 +32,7 @@ el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AM
 2D:F7:21:13:12:C7:C1:89:0C:81:41:BE:E0:1F:BE:7C:8B:54:03:D9:EC:7F:B4:65:69:99:59:C2:82:46:60:9F
 ```
 
-`apksigner verify --print-certs PixelCaps-1.0.apk` debe mostrar esa huella.
+`apksigner verify --print-certs PixelCaps-X.Y.apk` debe mostrar esa huella.
 
 ## Permisos y para qué se usan
 

@@ -86,7 +86,7 @@ fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
         Button(
             onClick = alTerminar,
             modifier = Modifier.fillMaxWidth().height(56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = c.acento, contentColor = c.acentoFondo),
+            colors = ButtonDefaults.buttonColors(),
         ) { Text("Empezar", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
     } else {
         TextButton(onClick = alTerminar, modifier = Modifier.fillMaxWidth()) {
@@ -102,10 +102,10 @@ private fun Paso(numero: Int, hecho: Boolean, titulo: String, texto: String, bot
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(if (hecho) c.acento else c.acentoFondo),
+                    Modifier.size(34.dp).clip(CircleShape).background(if (hecho) c.acento else c.contenedor),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (hecho) "✓" else "$numero", color = if (hecho) c.acentoFondo else c.acento, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(if (hecho) "✓" else "$numero", color = if (hecho) c.sobreAcento else c.sobreContenedor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(titulo, color = c.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -119,7 +119,7 @@ private fun Paso(numero: Int, hecho: Boolean, titulo: String, texto: String, bot
                 Button(
                     onClick = alPulsar,
                     shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = c.acento, contentColor = c.acentoFondo),
+                    colors = ButtonDefaults.buttonColors(),
                 ) { Text(boton, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
             }
         }

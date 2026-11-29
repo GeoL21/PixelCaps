@@ -32,6 +32,9 @@ class Ahorro(
 
     val suspendida get() = motivos != 0
 
+    /** Para diagnóstico (versión de depuración). */
+    fun describir() = "motivos=[${nombres()}] barra=$barraVisible bloqueada=$bloqueada"
+
     private val receptor = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             when (i.action) {

@@ -1,46 +1,90 @@
 package com.geol.pixelcaps.ui
 
+import android.content.Context
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.geol.pixelcaps.config.Ajustes
+import com.geol.pixelcaps.config.OrigenColor
+import com.geol.pixelcaps.config.Tonos
 
-/** Colores de la app de configuración: PixelUI negro con el acento elegido. */
+/**
+ * Colores de la app de configuración, sacados del esquema Material 3 (fondo de pantalla o color
+ * favorito). Los componentes propios usan estos nombres.
+ */
 data class ColoresApp(
-    val fondo: Color = Color.Black,
-    val tarjeta: Color = Color(0xFF111111),
-    val linea: Color = Color(0xFF1F1F1F),
-    val texto: Color = Color.White,
-    val texto2: Color = Color(0xFFB3B3B3),
-    val acento: Color = Color(0xFFE8A0B4),
-    val acentoFondo: Color = Color(0xFF3A1622),
-    val pista: Color = Color(0x52E8A0B4),
-    val aviso: Color = Color(0xFFFFB4AB),
-)
+    val fondo: Color,
+    val tarjeta: Color,
+    val tarjetaAlta: Color,
+    val linea: Color,
+    val texto: Color,
+    val texto2: Color,
+    /** Color principal (botones, interruptores, parte activa) y el texto que va encima. */
+    val acento: Color,
+    val sobreAcento: Color,
+    /** Contenedor tonal (chips, números, filas activas) y su texto. */
+    val contenedor: Color,
+    val sobreContenedor: Color,
+    /** Pista inactiva de los deslizadores. */
+    val pista: Color,
+    val aviso: Color,
+) {
+    companion object {
+        fun de(e: ColorScheme) = ColoresApp(
+            fondo = e.surface,
+            tarjeta = e.surfaceContainer,
+            tarjetaAlta = e.surfaceContainerHighest,
+            linea = e.outlineVariant,
+            texto = e.onSurface,
+            texto2 = e.onSurfaceVariant,
+            acento = e.primary,
+            sobreAcento = e.onPrimary,
+            contenedor = e.secondaryContainer,
+            sobreContenedor = e.onSecondaryContainer,
+            pista = e.surfaceContainerHighest,
+            aviso = e.error,
+        )
+    }
+}
 
-val LocalColores = staticCompositionLocalOf { ColoresApp() }
+val LocalColores = staticCompositionLocalOf { ColoresApp.de(lightColorScheme()) }
+
+/** Esquema Material 3: del fondo de pantalla (Material You) o generado desde el color favorito. */
+fun esquema(ctx: Context, a: Ajustes, oscuro: Boolean): ColorScheme {
+    if (a.origenColor == OrigenColor.FONDO) {
+        return if (oscuro) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+    }
+    val t = Tonos.desdeColor(a.colorFavorito)
+    fun c(v: Int) = Color(v)
+    return if (oscuro) darkColorScheme(
+        primary = c(t.p(80)), onPrimary = c(t.p(20)), primaryContainer = c(t.p(30)), onPrimaryContainer = c(t.p(90)),
+        secondary = c(t.s(80)), onSecondary = c(t.s(20)), secondaryContainer = c(t.s(30)), onSecondaryContainer = c(t.s(90)),
+        background = c(t.n(6)), onBackground = c(t.n(90)), surface = c(t.n(6)), onSurface = c(t.n(90)),
+        surfaceVariant = c(t.s(30)), onSurfaceVariant = c(t.s(80)),
+        surfaceContainerLowest = c(t.n(4)), surfaceContainerLow = c(t.n(10)), surfaceContainer = c(t.n(12)),
+        surfaceContainerHigh = c(t.n(17)), surfaceContainerHighest = c(t.n(22)),
+        outline = c(t.s(60)), outlineVariant = c(t.s(30)),
+    ) else lightColorScheme(
+        primary = c(t.p(40)), onPrimary = c(t.p(100)), primaryContainer = c(t.p(90)), onPrimaryContainer = c(t.p(10)),
+        secondary = c(t.s(40)), onSecondary = c(t.s(100)), secondaryContainer = c(t.s(90)), onSecondaryContainer = c(t.s(10)),
+        background = c(t.n(98)), onBackground = c(t.n(10)), surface = c(t.n(98)), onSurface = c(t.n(10)),
+        surfaceVariant = c(t.s(90)), onSurfaceVariant = c(t.s(30)),
+        surfaceContainerLowest = c(t.n(100)), surfaceContainerLow = c(t.n(96)), surfaceContainer = c(t.n(94)),
+        surfaceContainerHigh = c(t.n(92)), surfaceContainerHighest = c(t.n(90)),
+        outline = c(t.s(50)), outlineVariant = c(t.s(80)),
+    )
+}
 
 @Composable
-fun TemaIsla(c: ColoresApp, contenido: @Composable () -> Unit) {
-    val esquema = darkColorScheme(
-        primary = c.acento,
-        onPrimary = c.acentoFondo,
-        primaryContainer = c.acentoFondo,
-        onPrimaryContainer = c.acento,
-        secondaryContainer = c.acentoFondo,
-        onSecondaryContainer = c.acento,
-        background = c.fondo,
-        surface = c.tarjeta,
-        surfaceContainer = c.tarjeta,
-        surfaceContainerHigh = Color(0xFF181818),
-        surfaceContainerHighest = Color(0xFF202020),
-        onSurface = c.texto,
-        onSurfaceVariant = c.texto2,
-        outline = c.linea,
-        outlineVariant = c.linea,
-    )
+fun TemaApp(esquema: ColorScheme, contenido: @Composable () -> Unit) {
     MaterialTheme(colorScheme = esquema) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalColores provides c, content = contenido)
+        CompositionLocalProvider(LocalColores provides ColoresApp.de(esquema), content = contenido)
     }
 }

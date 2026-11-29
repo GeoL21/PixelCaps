@@ -54,7 +54,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     private var musica: FuenteMusica? = null
     private var ahorro: Ahorro? = null
     private val alcance = MainScope()
-    private var ultimosDelFondo: Pair<Int, Int>? = null
+    private var ultimaHuella: Int? = null
 
     private val receptorCarga = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -67,7 +67,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        Log.i(TAG, "Servicio de accesibilidad conectado")
+        Log.i(TAG, "Servicio de accesibilidad conectado (${System.identityHashCode(this)})")
         // La configuración se lee una vez al arrancar y luego solo cuando cambia (Flow).
         alcance.launch {
             Almacen.flujo(this@ServicioAccesibilidad).collect { a ->
@@ -78,6 +78,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     private fun crear(a: Ajustes) {
+        ultimaHuella = Recursos.huellaDelFondo(this)
         Config.actual = a
         val v = VentanaIsla(this)
         v.agregar()
@@ -156,17 +157,22 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         super.onConfigurationChanged(nueva)
         // En horizontal la cámara queda a un costado: la isla se oculta.
         ahorro?.horizontal(nueva.orientation == Configuration.ORIENTATION_LANDSCAPE)
-        // Cambió el fondo de pantalla (el sistema avisa con un cambio de configuración): si las
-        // letras siguen al fondo y sus colores cambiaron, se vuelve a preparar todo una vez.
-        val delFondo = Recursos.coloresDelFondo(this)
-        if (delFondo != ultimosDelFondo) {
-            ultimosDelFondo = delFondo
-            val a = Config.actual
-            if (ventana != null && (a.textoDelFondo || a.texto2DelFondo)) aplicarAjustes(a)
+        // Cambió el fondo de pantalla (el sistema avisa con un cambio de configuración): la
+        // paleta Material You es otra, así que se prepara todo una vez con los colores nuevos.
+        val huella = Recursos.huellaDelFondo(this)
+        if (huella != ultimaHuella) {
+            ultimaHuella = huella
+            if (ventana != null) aplicarAjustes(Config.actual)
         }
     }
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        Log.i(TAG, "Servicio desvinculado (${System.identityHashCode(this)})")
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
+        Log.i(TAG, "Servicio destruido (${System.identityHashCode(this)})")
         runCatching { unregisterReceiver(receptorCarga) }
         ahorro?.detener()
         quitarPruebas?.invoke()
@@ -233,6 +239,9 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     private var quitarPruebas: (() -> Unit)? = null
 
     internal fun pruebaVelocidad(r: Resortes) { ventana?.vista?.resortes = r }
+
+    internal fun diagnostico(): String =
+        "servicio=${System.identityHashCode(this)} ventana=${ventana != null} vista=${ventana?.vista?.visibility} ${ahorro?.describir()}"
 
     internal fun pruebaAjustes(cambio: (Ajustes) -> Ajustes) {
         alcance.launch { Almacen.cambiar(this@ServicioAccesibilidad, cambio) }

@@ -54,7 +54,7 @@ fun VistaPrevia(ajustes: Ajustes) {
     var actividad by remember { mutableStateOf<Actividad?>(Ejemplos.musica()) }
     var anteriores by remember { mutableStateOf<Ajustes?>(null) }
 
-    Column(Modifier.fillMaxWidth().background(Color.Black)) {
+    Column(Modifier.fillMaxWidth().background(c.fondo)) {
         AndroidView(
             factory = { cx ->
                 val a = AnfitrionPrevia(cx, Geometria.medir(cx, ajustes))
@@ -104,10 +104,10 @@ fun VistaPrevia(ajustes: Ajustes) {
             )
             for ((nombre, crear) in opciones) {
                 Box(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(c.acentoFondo)
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(c.contenedor)
                         .clickable { actividad = crear() }.padding(horizontal = 14.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(nombre, color = c.acento, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                ) { Text(nombre, color = c.sobreContenedor, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
             }
         }
     }

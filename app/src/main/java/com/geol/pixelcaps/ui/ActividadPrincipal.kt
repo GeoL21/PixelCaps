@@ -4,7 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import com.geol.pixelcaps.config.ModoApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,19 +56,23 @@ class ActividadPrincipal : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Íconos claros en las barras del sistema: el fondo de la app siempre es negro.
-        enableEdgeToEdge(
-            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
         val flujo = Almacen.flujo(this)
         val cambiar: Cambiar = { f -> lifecycleScope.launch { Almacen.cambiar(this@ActividadPrincipal, f) } }
         setContent {
             val ajustes by flujo.collectAsState(initial = Config.actual)
-            val c = ajustes.colores
-            TemaIsla(ColoresApp(acento = Color(c.acento), acentoFondo = Color(c.icono(com.geol.pixelcaps.estado.TipoEstado.MUSICA).fondo), pista = Color(c.pista))) {
-                Raiz(ajustes, cambiar, revision)
+            val oscuro = when (ajustes.modoApp) {
+                ModoApp.CLARO -> false
+                ModoApp.OSCURO -> true
+                ModoApp.SISTEMA -> isSystemInDarkTheme()
             }
+            // Barras del sistema transparentes, con íconos que se leen en cada modo.
+            LaunchedEffect(oscuro) {
+                val t = android.graphics.Color.TRANSPARENT
+                val estilo = if (oscuro) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
+                enableEdgeToEdge(statusBarStyle = estilo, navigationBarStyle = estilo)
+            }
+            val esq = remember(ajustes.origenColor, ajustes.colorFavorito, oscuro, revision) { esquema(this, ajustes, oscuro) }
+            TemaApp(esq) { Raiz(ajustes, cambiar, revision) }
         }
     }
 
@@ -140,7 +148,11 @@ private fun Inicio(a: Ajustes, revision: Int, ir: (Seccion) -> Unit) {
     )
     Grupo {
         FilaNavegar("Estados", "${a.habilitados.size} activos") { ir(Seccion.ESTADOS) }
-        FilaNavegar("Colores", if (a.colores == com.geol.pixelcaps.config.Colores()) "PixelUI AMOLED" else "Personalizados") { ir(Seccion.COLORES) }
+        FilaNavegar("Colores", when {
+            a.personalizados.isNotEmpty() -> "Personalizados"
+            a.origenColor == com.geol.pixelcaps.config.OrigenColor.FAVORITO -> "Color favorito"
+            else -> "Fondo de pantalla"
+        } + " · " + a.modoApp.nombre) { ir(Seccion.COLORES) }
         FilaNavegar("Fuente", "${if (a.fuente == Fuente.PROPIA) "Importada" else a.fuente.nombre} · ${nombreGrosor(a.grosorPrincipal)}") { ir(Seccion.FUENTE) }
         FilaNavegar("Tiempos", "Mensajes ${segundos(a.telegramMs.toFloat())} · ${nombreVelocidad(a.velocidad)}") { ir(Seccion.TIEMPOS) }
         FilaNavegar("Prioridad", "${a.orden.first().nombre} primero") { ir(Seccion.PRIORIDAD) }

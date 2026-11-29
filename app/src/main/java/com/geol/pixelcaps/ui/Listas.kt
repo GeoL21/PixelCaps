@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,7 +75,7 @@ fun ListaPrioridad(orden: List<TipoEstado>, alCambiar: (List<TipoEstado>) -> Uni
                         }
                         .padding(vertical = 4.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(if (activo) c.acentoFondo else Color(0xFF161616))
+                        .background(if (activo) c.contenedor else c.tarjeta)
                         .pointerInput(t) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { arrastrado = t; desplaz = 0f; vista.tic() },
@@ -97,8 +96,8 @@ fun ListaPrioridad(orden: List<TipoEstado>, alCambiar: (List<TipoEstado>) -> Uni
                         .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(30.dp).clip(CircleShape).background(c.acentoFondo), contentAlignment = Alignment.Center) {
-                        Text("${i + 1}", color = c.acento, fontWeight = FontWeight.Bold)
+                    Box(Modifier.size(30.dp).clip(CircleShape).background(c.contenedor), contentAlignment = Alignment.Center) {
+                        Text("${i + 1}", color = c.sobreContenedor, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(14.dp))
                     Text(t.nombre, color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -147,11 +146,10 @@ fun ElegirApps(elegidas: Set<String>, alCambiar: (Set<String>) -> Unit) {
                 Fila(app.nombre, app.paquete, alPulsar = { alCambiar(if (si) elegidas - app.paquete else elegidas + app.paquete) },
                     izquierda = {
                         if (app.icono != null) Image(app.icono, null, Modifier.size(40.dp))
-                        else Box(Modifier.size(40.dp).clip(CircleShape).background(c.acentoFondo))
+                        else Box(Modifier.size(40.dp).clip(CircleShape).background(c.contenedor))
                     },
                     derecha = {
-                        Checkbox(si, { alCambiar(if (si) elegidas - app.paquete else elegidas + app.paquete) },
-                            colors = CheckboxDefaults.colors(checkedColor = c.acento, checkmarkColor = c.acentoFondo))
+                        Checkbox(si, { alCambiar(if (si) elegidas - app.paquete else elegidas + app.paquete) })
                     })
             }
         }

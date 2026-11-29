@@ -47,6 +47,25 @@ data class Colores(
 
 data class PaletaGuardada(val nombre: String, val colores: Colores)
 
+/** Apariencia de la app de configuración (la isla siempre es negra AMOLED). */
+enum class ModoApp(val nombre: String) { CLARO("Claro"), OSCURO("Oscuro"), SISTEMA("Según el sistema") }
+
+/** De dónde sale la paleta: del fondo de pantalla (Material You) o de un color favorito. */
+enum class OrigenColor { FONDO, FAVORITO }
+
+/** Claves de los colores que el usuario fijó a mano (el resto sigue a la paleta). */
+object Clave {
+    const val TEXTO = "texto"
+    const val TEXTO2 = "texto2"
+    const val ACENTO = "acento"
+    const val PISTA = "pista"
+    fun iconoFondo(t: TipoEstado) = "icono.${t.name}.fondo"
+    fun iconoColor(t: TipoEstado) = "icono.${t.name}.icono"
+    /** Todas las que sigue la paleta (fondo y borde de la isla son siempre fijos). */
+    val TODAS: Set<String> = setOf(TEXTO, TEXTO2, ACENTO, PISTA) +
+        TipoEstado.entries.flatMap { listOf(iconoFondo(it), iconoColor(it)) }
+}
+
 /**
  * Toda la configuración. Inmutable: cada cambio crea una copia nueva que se guarda completa
  * (un solo JSON en DataStore, el mismo formato del respaldo).
@@ -55,9 +74,11 @@ data class Ajustes(
     val habilitados: Set<TipoEstado> = TipoEstado.entries.toSet(),
     val orden: List<TipoEstado> = TipoEstado.ORDEN_POR_DEFECTO,
     val colores: Colores = Colores(),
-    /** Letras del color del fondo de pantalla (Material You). Apagado = el color elegido. */
-    val textoDelFondo: Boolean = true,
-    val texto2DelFondo: Boolean = true,
+    /** Colores fijados a mano (claves de [Clave]); los demás siguen a la paleta. */
+    val personalizados: Set<String> = emptySet(),
+    val origenColor: OrigenColor = OrigenColor.FONDO,
+    val colorFavorito: Int = 0xFF6750A4.toInt(),
+    val modoApp: ModoApp = ModoApp.CLARO,
     // Onda de las barras
     val ondaAltura: Float = 3f,
     val ondaLargo: Float = 34f,
@@ -104,7 +125,8 @@ data class Ajustes(
         put("habilitados", JSONArray(habilitados.map { it.name }))
         put("orden", JSONArray(orden.map { it.name }))
         put("colores", colores.aJson())
-        put("textoDelFondo", textoDelFondo); put("texto2DelFondo", texto2DelFondo)
+        put("personalizados", JSONArray(personalizados.toList()))
+        put("origenColor", origenColor.name); put("colorFavorito", colorAHex(colorFavorito)); put("modoApp", modoApp.name)
         put("ondaAltura", ondaAltura.toDouble()); put("ondaLargo", ondaLargo.toDouble())
         put("ondaVelocidad", ondaVelocidad.toDouble()); put("ondaAnimada", ondaAnimada)
         put("fuente", fuente.name); put("fuentePropia", fuentePropia ?: JSONObject.NULL)
@@ -129,8 +151,10 @@ data class Ajustes(
                 habilitados = j.optJSONArray("habilitados")?.let { a -> tipos(a).toSet() } ?: d.habilitados,
                 orden = j.optJSONArray("orden")?.let { a -> completarOrden(tipos(a)) } ?: d.orden,
                 colores = j.optJSONObject("colores")?.let { Colores.deJson(it) } ?: d.colores,
-                textoDelFondo = j.optBoolean("textoDelFondo", d.textoDelFondo),
-                texto2DelFondo = j.optBoolean("texto2DelFondo", d.texto2DelFondo),
+                personalizados = leerPersonalizados(j),
+                origenColor = enumDe(j.optString("origenColor"), d.origenColor),
+                colorFavorito = hexAColor(j.optString("colorFavorito"), d.colorFavorito),
+                modoApp = enumDe(j.optString("modoApp"), d.modoApp),
                 ondaAltura = j.optDouble("ondaAltura", d.ondaAltura.toDouble()).toFloat().coerceIn(0f, 8f),
                 ondaLargo = j.optDouble("ondaLargo", d.ondaLargo.toDouble()).toFloat().coerceIn(8f, 80f),
                 ondaVelocidad = j.optDouble("ondaVelocidad", d.ondaVelocidad.toDouble()).toFloat().coerceIn(0f, 80f),
@@ -162,6 +186,17 @@ data class Ajustes(
                     }
                 } ?: d.paletas,
             )
+        }
+
+        /** Versión 1.0 no tenía "personalizados": las letras con "Mi color" pasan a ser fijas. */
+        private fun leerPersonalizados(j: JSONObject): Set<String> {
+            j.optJSONArray("personalizados")?.let { a ->
+                return (0 until minOf(a.length(), 64)).map { a.optString(it) }.filter { it in Clave.TODAS }.toSet()
+            }
+            val r = HashSet<String>()
+            if (!j.optBoolean("textoDelFondo", true)) r += Clave.TEXTO
+            if (!j.optBoolean("texto2DelFondo", true)) r += Clave.TEXTO2
+            return r
         }
 
         private fun tipos(a: JSONArray) = (0 until a.length()).mapNotNull { i ->

@@ -34,7 +34,7 @@ class VentanaIsla(private val ctx: Context) {
     private val raiz = android.widget.FrameLayout(ctx).apply {
         addView(vista, android.widget.FrameLayout.LayoutParams(-1, -1))
     }
-    private val toque = VentanaToque(ctx, { vista.alTocar?.invoke() }, { vista.alMantener?.invoke() })
+    private val toque = VentanaToque(ctx, { x, y -> vista.alTocar?.invoke(x, y) }, { vista.alMantener?.invoke() })
 
     private val modo120: Int = buscarModo120()
     private var agregada = false

@@ -1,39 +1,54 @@
 package com.geol.isla.servicio
 
 import android.accessibilityservice.AccessibilityService
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
-import android.view.View
+import android.view.HapticFeedbackConstants
 import android.view.accessibility.AccessibilityEvent
 import com.geol.isla.BuildConfig
-import com.geol.isla.isla.Forma
+import com.geol.isla.config.AppsElegidas
+import com.geol.isla.config.Paleta
+import com.geol.isla.config.Tiempos
+import com.geol.isla.estado.Arbitro
+import com.geol.isla.estado.Carga
+import com.geol.isla.estado.Llamada
+import com.geol.isla.estado.Mensaje
+import com.geol.isla.estado.Musica
+import com.geol.isla.estado.Tiempo
+import com.geol.isla.estado.TipoEstado
+import com.geol.isla.isla.Presentador
 import com.geol.isla.isla.Resortes
 import com.geol.isla.isla.VentanaIsla
-import com.geol.isla.isla.contenido.ContenidoPrueba
+import com.geol.isla.isla.contenido.Acciones
 
 /**
- * Servicio de accesibilidad que aloja la ventana de la isla (TYPE_ACCESSIBILITY_OVERLAY).
- * Etapa 2: ventana, forma y resortes, con estados de prueba.
+ * Servicio de accesibilidad: aloja la isla (TYPE_ACCESSIBILITY_OVERLAY) y reúne las fuentes
+ * (notificaciones, música, carga). Todo por eventos.
  */
-class IslaAccesibilidad : AccessibilityService() {
+class IslaAccesibilidad : AccessibilityService(), Acciones {
 
+    private val manejador = Handler(Looper.getMainLooper())
     private var ventana: VentanaIsla? = null
-    private var pildora: View? = null
-    private var mensaje: View? = null
-    private var tarjeta: View? = null
-    private var formaActual: Forma? = null
+    private var presentador: Presentador? = null
+    private var arbitro: Arbitro? = null
+    private var musica: FuenteMusica? = null
 
-    private val receptorPrueba = object : BroadcastReceiver() {
+    private val receptorCarga = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            i.getStringExtra("velocidad")?.let { v ->
-                Resortes.entries.firstOrNull { it.name.equals(v, true) }?.let { ventana?.vista?.resortes = it }
-            }
-            if (i.hasExtra("pausa")) ContenidoPrueba.barra.activa = !i.getBooleanExtra("pausa", false)
-            if (i.hasExtra("progreso")) ContenidoPrueba.barra.progreso = i.getFloatExtra("progreso", 0f)
-            i.getStringExtra("estado")?.let { probar(it) }
+            if (i.action != Intent.ACTION_POWER_CONNECTED) return
+            val bm = getSystemService(BatteryManager::class.java)
+            val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            arbitro?.temporal(Carga(pct, cargando = true))
         }
     }
 
@@ -43,49 +58,131 @@ class IslaAccesibilidad : AccessibilityService() {
         val v = VentanaIsla(this)
         v.agregar()
         ventana = v
-        pildora = ContenidoPrueba.pildora(this)
-        mensaje = ContenidoPrueba.mensaje(this)
-        tarjeta = ContenidoPrueba.tarjeta(this)
-        v.vista.registrar(pildora!!, v.geo.pildora)
-        v.vista.registrar(mensaje!!, v.geo.mensaje)
-        v.vista.registrar(tarjeta!!, v.geo.tarjeta)
-        v.vista.alTocar = {
-            when (formaActual) {
-                v.geo.pildora -> probar("tarjeta")
-                null -> Unit
-                else -> probar("pildora")
+        val p = Presentador(this, v, this)
+        presentador = p
+        val a = Arbitro(manejador) { p.mostrar(it) }.apply {
+            duracion = {
+                when (it) {
+                    TipoEstado.CARGA -> Tiempos.cargaMs
+                    TipoEstado.OTRAS -> Tiempos.otrasMs
+                    else -> Tiempos.mensajeMs
+                }
             }
         }
-        v.vista.alMantener = { probar("nada") }
-        // La onda solo se anima con la tarjeta expandida y visible.
-        v.vista.alCambiarVisible = { vista, visible ->
-            if (vista === tarjeta) ContenidoPrueba.barra.enPantalla = visible
-        }
+        arbitro = a
+        val m = FuenteMusica(this, a, manejador)
+        musica = m
+        registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
+        Centro.conectarIsla(a, m)
         if (BuildConfig.DEBUG) {
             registerReceiver(receptorPrueba, IntentFilter(ACCION_PRUEBA), RECEIVER_EXPORTED)
         }
     }
 
-    private fun probar(estado: String) {
-        val v = ventana ?: return
-        val g = v.geo
-        when (estado) {
-            "pildora" -> { formaActual = g.pildora; v.vista.mostrar(g.pildora, pildora) }
-            "mensaje" -> { formaActual = g.mensaje; v.vista.mostrar(g.mensaje, mensaje) }
-            "tarjeta" -> { formaActual = g.tarjeta; v.vista.mostrar(g.tarjeta, tarjeta) }
-            else -> { formaActual = null; v.vista.ocultar() }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            event.packageName?.toString()?.let { if (it != packageName) Centro.paqueteFrente = it }
         }
     }
-
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(receptorCarga) }
         if (BuildConfig.DEBUG) runCatching { unregisterReceiver(receptorPrueba) }
+        Centro.desconectarIsla()
+        manejador.removeCallbacksAndMessages(null)
         ventana?.quitar()
         ventana = null
         super.onDestroy()
+    }
+
+    // ---- Acciones que piden los contenidos ----
+
+    override fun enviar(pi: PendingIntent?): Boolean {
+        pi ?: return false
+        val op = ActivityOptions.makeBasic()
+        if (Build.VERSION.SDK_INT >= 36) {
+            op.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS)
+        } else if (Build.VERSION.SDK_INT >= 34) {
+            @Suppress("DEPRECATION")
+            op.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+        }
+        return try {
+            pi.send(this, 0, null, null, null, null, op.toBundle())
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo abrir", e)
+            false
+        }
+    }
+
+    override fun abrirApp(paquete: String) {
+        val i = packageManager.getLaunchIntentForPackage(paquete) ?: return
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        runCatching { startActivity(i) }
+    }
+
+    override fun pausarOReanudar(m: Musica) {
+        val c = m.controlador
+        if (c == null) { musicaFalsa(!m.sonando); return }
+        if (m.sonando) c.transportControls.pause() else c.transportControls.play()
+    }
+
+    override fun siguiente(m: Musica) {
+        m.controlador?.transportControls?.skipToNext()
+    }
+
+    override fun abrirMusica(m: Musica) {
+        if (!enviar(m.controlador?.sessionActivity)) abrirApp(m.paquete)
+    }
+
+    override fun expandirMusica() { presentador?.expandirMusica() }
+
+    override fun cerrarTemporal() { arbitro?.cerrarTemporal() }
+
+    override fun vibrar(largo: Boolean) {
+        ventana?.vista?.performHapticFeedback(
+            if (largo) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CONTEXT_CLICK,
+        )
+    }
+
+    // ---- Pruebas (solo en depuración) ----
+
+    private val receptorPrueba = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            i.getStringExtra("velocidad")?.let { v ->
+                Resortes.entries.firstOrNull { it.name.equals(v, true) }?.let { ventana?.vista?.resortes = it }
+            }
+            i.getStringExtra("apps")?.let { AppsElegidas.paquetes = it.split(',').filter { s -> s.isNotBlank() }.toSet() }
+            i.getStringExtra("estado")?.let { probar(it) }
+        }
+    }
+
+    private fun musicaFalsa(sonando: Boolean) {
+        arbitro?.fijar(
+            Musica(
+                "com.geol.isla", "Canción de prueba con un título largo", "Artista de prueba", null,
+                sonando, 75_000L, 210_000L, 1f, SystemClock.elapsedRealtime(), null,
+            ),
+        )
+    }
+
+    private fun probar(estado: String) {
+        val a = arbitro ?: return
+        val ahora = System.currentTimeMillis()
+        when (estado) {
+            "musica" -> musicaFalsa(true)
+            "fin_musica" -> a.quitar(TipoEstado.MUSICA)
+            "telegram" -> a.temporal(Mensaje(TipoEstado.TELEGRAM, "p1", "Ana", "Hola, ¿cómo vas? Te escribo por lo de mañana", null, Paleta.telegram, "org.telegram.messenger", null))
+            "whatsapp" -> a.temporal(Mensaje(TipoEstado.WHATSAPP, "p2", "Familia · Mamá", "¿Vienes a comer el domingo?", null, Paleta.whatsapp, "com.whatsapp", null))
+            "carga" -> a.temporal(Carga(64, true))
+            "llamada" -> a.fijar(Llamada("p3", "Ana", ahora - 83_000L, false, null, null))
+            "fin_llamada" -> a.quitar(TipoEstado.LLAMADA)
+            "tiempo" -> a.fijar(Tiempo("p4", ahora + 5 * 60_000L, true, true, "", null))
+            "fin_tiempo" -> a.quitar(TipoEstado.TEMPORIZADOR)
+            "nada" -> a.quitarTodo()
+        }
     }
 
     companion object {

@@ -1,0 +1,84 @@
+package com.geol.isla.estado
+
+import android.app.PendingIntent
+import android.graphics.Bitmap
+import android.graphics.drawable.Icon
+import android.media.session.MediaController
+import android.os.SystemClock
+import com.geol.isla.isla.barras.ProveedorProgreso
+
+/** Lo que la isla puede mostrar. Objetos inmutables: se crean por evento, nunca por cuadro. */
+sealed interface Actividad {
+    val tipo: TipoEstado
+}
+
+class Musica(
+    val paquete: String,
+    val titulo: String,
+    val artista: String,
+    val arte: Bitmap?,
+    val sonando: Boolean,
+    private val posicionMs: Long,
+    val duracionMs: Long,
+    private val velocidad: Float,
+    /** elapsedRealtime de la última posición conocida (como PlaybackState). */
+    private val actualizadoEn: Long,
+    val controlador: MediaController?,
+) : Actividad, ProveedorProgreso {
+    override val tipo get() = TipoEstado.MUSICA
+
+    fun progreso(): Float = progreso(SystemClock.elapsedRealtime())
+
+    /** Identifica la canción para saber si cambió. */
+    val clave: String get() = "$paquete|$titulo|$artista"
+
+    /** Progreso 0..1 extrapolado a [ahora] (elapsedRealtime). Sin crear objetos. */
+    override fun progreso(ahora: Long): Float {
+        if (duracionMs <= 0L) return 0f
+        var pos = posicionMs
+        if (sonando) pos += ((ahora - actualizadoEn) * velocidad).toLong()
+        return (pos.toFloat() / duracionMs).coerceIn(0f, 1f)
+    }
+}
+
+class Mensaje(
+    override val tipo: TipoEstado,
+    val clave: String,
+    val nombre: String,
+    val texto: String,
+    /** Ícono pequeño de la notificación (se pinta en blanco sobre [color]). */
+    val icono: Icon?,
+    /** Color del círculo del ícono: el de marca, o el que trae la notificación (otras apps). */
+    val color: Int,
+    val paquete: String,
+    val abrir: PendingIntent?,
+) : Actividad
+
+class Llamada(
+    val clave: String,
+    val nombre: String,
+    /** Hora de reloj (ms) en que empezó; 0 si el tiempo no corre (por ejemplo, entrante). */
+    val inicio: Long,
+    val entrante: Boolean,
+    val colgar: PendingIntent?,
+    val abrir: PendingIntent?,
+) : Actividad {
+    override val tipo get() = TipoEstado.LLAMADA
+}
+
+class Tiempo(
+    val clave: String,
+    /** Hora de reloj (ms): fin del temporizador o inicio del cronómetro. */
+    val base: Long,
+    val regresiva: Boolean,
+    val corriendo: Boolean,
+    /** Texto a mostrar si el tiempo no corre (en pausa). */
+    val textoFijo: String,
+    val abrir: PendingIntent?,
+) : Actividad {
+    override val tipo get() = TipoEstado.TEMPORIZADOR
+}
+
+class Carga(val porcentaje: Int, val cargando: Boolean) : Actividad {
+    override val tipo get() = TipoEstado.CARGA
+}

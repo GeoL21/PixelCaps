@@ -1,20 +1,23 @@
 package com.geol.isla.servicio
 
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 import android.util.Log
 
 /**
  * Lector de notificaciones. Su componente también da permiso para
- * MediaSessionManager.getActiveSessions().
- * Etapa 1: solo confirma que el sistema lo conecta.
+ * MediaSessionManager.getActiveSessions(). Los eventos llegan al hilo principal.
  */
 class IslaNotificaciones : NotificationListenerService() {
 
     override fun onListenerConnected() {
-        Log.i(TAG, "Acceso a notificaciones conectado")
+        Log.i("Isla", "Acceso a notificaciones conectado")
+        Centro.conectarLector(this)
     }
 
-    private companion object {
-        const val TAG = "Isla"
-    }
+    override fun onListenerDisconnected() = Centro.desconectarLector()
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) = Centro.publicada(sbn)
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) = Centro.quitada(sbn)
 }

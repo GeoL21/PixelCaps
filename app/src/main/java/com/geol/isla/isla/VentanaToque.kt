@@ -22,7 +22,8 @@ import android.view.WindowManager.LayoutParams as LP
  */
 class VentanaToque(
     private val ctx: Context,
-    private val alTocar: Runnable,
+    /** Coordenadas relativas a la forma (la ventana de toque mide lo mismo que la isla). */
+    private val alTocar: (Float, Float) -> Unit,
     private val alMantener: Runnable,
 ) {
     private val wm = ctx.getSystemService(WindowManager::class.java)
@@ -50,7 +51,11 @@ class VentanaToque(
     fun agregar() = manejador.post {
         val gestos = GestureDetector(ctx, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
-            override fun onSingleTapUp(e: MotionEvent): Boolean { principal.post(alTocar); return true }
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                val x = e.x; val y = e.y
+                principal.post { alTocar(x, y) }
+                return true
+            }
             override fun onLongPress(e: MotionEvent) { principal.post(alMantener) }
         }, manejador)
         val v = View(ctx).apply { setOnTouchListener { _, e -> gestos.onTouchEvent(e) } }

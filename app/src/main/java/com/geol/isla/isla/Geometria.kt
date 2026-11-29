@@ -29,14 +29,27 @@ class Geometria(
     /** Margen extra de la ventana para que el rebote del resorte no se recorte. */
     val margen = dp(16f)
 
+    /**
+     * En las tarjetas el contenido empieza debajo de la cámara (si no, el texto queda tapado
+     * por el agujero). Distancia desde el borde superior de la isla.
+     */
+    val despejeCamara = (camaraY + diametroCamara / 2f) - arriba + dp(8f)
+    /** Espacio libre a cada lado de la cámara en las píldoras. */
+    val huecoCamara = diametroCamara + dp(10f)
+
+    private val anchoTarjeta = anchoPantalla - dp(20f)
+
     val oculta = Forma(altoPildora, altoPildora)
     val pildora = Forma(dp(196f), altoPildora)
-    val mensaje = Forma(anchoPantalla - dp(20f), dp(84f))
-    val tarjeta = Forma(anchoPantalla - dp(20f), dp(168f))
+    /** Píldora de llamada: cabe el botón de colgar. */
+    val pildoraAncha = Forma(dp(244f), altoPildora)
+    val mensaje = Forma(anchoTarjeta, despejeCamara + dp(62f))
+    val carga = Forma(anchoTarjeta, despejeCamara + dp(74f))
+    val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(128f))
 
     /** La ventana de dibujo tiene siempre este tamaño (la forma más grande posible). */
-    val anchoMaximo = tarjeta.ancho
-    val altoMaximo = tarjeta.alto
+    val anchoMaximo = anchoTarjeta
+    val altoMaximo = maxOf(tarjeta.alto, carga.alto, mensaje.alto)
 
     companion object {
         fun medir(ctx: Context): Geometria {

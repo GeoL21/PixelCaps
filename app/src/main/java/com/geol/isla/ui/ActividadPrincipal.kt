@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.geol.isla.servicio.IslaAccesibilidad
 
-/** App de configuración. Etapa 2: botones para probar la isla. */
+/** App de configuración. Por ahora: botones para probar la isla (la configuración llega en la etapa 7). */
 class ActividadPrincipal : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,7 +34,10 @@ class ActividadPrincipal : ComponentActivity() {
             ) {
                 Text("Isla", color = Color(0xFFE8A0B4), fontSize = 32.sp, fontWeight = FontWeight.Bold)
                 Text("Prueba de animaciones", color = Color(0xFFB8B8B8), fontSize = 16.sp)
-                listOf("pildora" to "Píldora", "mensaje" to "Mensaje", "tarjeta" to "Tarjeta", "nada" to "Ocultar")
+                listOf(
+                    "musica" to "Música", "telegram" to "Telegram", "whatsapp" to "WhatsApp",
+                    "llamada" to "Llamada", "tiempo" to "Temporizador", "carga" to "Carga", "nada" to "Quitar todo",
+                )
                     .forEach { (estado, nombre) -> Boton(nombre) { probar(estado) } }
             }
         }

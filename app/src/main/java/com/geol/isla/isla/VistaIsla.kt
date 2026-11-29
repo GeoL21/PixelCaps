@@ -45,7 +45,7 @@ class VistaIsla(ctx: Context, private val ventana: VentanaIsla) : FrameLayout(ct
     var resortes = Resortes.NORMAL
 
     /** Los toques llegan desde [VentanaToque], ya en el hilo principal. */
-    var alTocar: (() -> Unit)? = null
+    var alTocar: ((Float, Float) -> Unit)? = null
     var alMantener: (() -> Unit)? = null
 
     /** Avisa cuando un contenido empieza a verse (true) o deja de verse (false). */

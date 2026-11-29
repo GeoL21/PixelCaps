@@ -3,11 +3,17 @@ package com.geol.isla.isla.barras
 import android.content.Context
 import android.graphics.Canvas
 import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
+
+/** Da el progreso actual (0..1) para [ahora] = elapsedRealtime. No debe crear objetos. */
+fun interface ProveedorProgreso {
+    fun progreso(ahora: Long): Float
+}
 
 /**
  * Barra de progreso ondulada.
@@ -20,8 +26,14 @@ class BarraOndulada(ctx: Context, estilo: EstiloBarra = EstiloBarra.NORMAL) : Vi
 
     val pintor = PintorBarra(ctx.resources.displayMetrics.density).apply { aplicar(estilo) }
 
-    var progreso = 0f
-        set(v) { if (v != field) { field = v; invalidate() } }
+    private var prog = 0f
+    var progreso: Float
+        get() = prog
+        set(v) { if (v != prog) { prog = v; invalidate() } }
+
+    /** Si existe, el progreso se calcula al dibujar (música): sin eventos por segundo. */
+    var proveedor: ProveedorProgreso? = null
+        set(v) { field = v; reanudar() }
 
     /** Suena la música / está cargando. */
     var activa = false
@@ -74,7 +86,7 @@ class BarraOndulada(ctx: Context, estilo: EstiloBarra = EstiloBarra.NORMAL) : Vi
 
     private fun reanudar() {
         ultimoMs = 0L
-        if (moviendose()) postInvalidateOnAnimation()
+        if (moviendose()) postInvalidateOnAnimation() else invalidate()
     }
 
     override fun onMeasure(wSpec: Int, hSpec: Int) {
@@ -96,8 +108,13 @@ class BarraOndulada(ctx: Context, estilo: EstiloBarra = EstiloBarra.NORMAL) : Vi
             }
             ultimoMs = ahora
         }
-        pintor.dibujar(canvas, progreso, fase, factor)
+        val p = proveedor
+        // Se escribe el campo directo: invalidar dentro de onDraw pediría otro cuadro.
+        if (p != null) prog = p.progreso(SystemClock.elapsedRealtime())
+        pintor.dibujar(canvas, prog, fase, factor)
         if (mover) postInvalidateOnAnimation()
+        // Onda animada apagada pero con música sonando y a la vista: el progreso avanza 2 veces/s.
+        else if (p != null && activa && enPantalla) postInvalidateDelayed(500)
     }
 
     private companion object {

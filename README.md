@@ -1,81 +1,88 @@
-# Isla
+# PixelCaps
 
-Isla dinámica personal para el Pixel 9 Pro XL (Android 17). Vistas nativas, animaciones con
-resortes a 120 Hz, fondo negro AMOLED y todo configurable. Solo para uso propio: se instala con adb.
+Una **isla dinámica** para Android, hecha a medida para el Pixel 9 Pro XL (funciona desde Android 13).
+Sobre la cámara frontal muestra la música, tus mensajes de Telegram y WhatsApp, las llamadas,
+el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AMOLED.
 
-## Compilar (Linux)
+- **Fluida**: animaciones a 120 Hz sin cuadros saltados (medido en un Pixel 9 Pro XL).
+- **Ahorra batería**: todo por eventos; en reposo no dibuja nada y la pantalla puede bajar a 1 Hz.
+  Se oculta con la pantalla apagada, en ahorro de batería, en juegos, en videos a pantalla completa y en horizontal.
+- **Privada**: **no tiene permiso de internet**. Nada de lo que ve sale de tu teléfono.
+- **Personalizable**: colores de cada parte, letras del color de tu fondo de pantalla (Material You),
+  fuente, tiempos, prioridad entre estados, posición y tamaño, con vista previa en vivo.
 
-```sh
-source herramientas/env.sh          # JDK 17, SDK y caché de Gradle en /mnt/datos
-./gradlew assembleRelease           # versión optimizada y firmada (~5,4 MB)
-./gradlew assembleDebug             # versión de depuración (misma firma)
+> PixelCaps es un proyecto independiente y **no está afiliado a Google**. "Pixel" y "Google Sans Flex"
+> son marcas de Google LLC.
+
+## Instalar (desde el teléfono, sin PC)
+
+1. Descarga `PixelCaps-1.0.apk` de [Releases](https://github.com/GeoL21/PixelCaps/releases).
+2. Ábrela y permite **instalar apps desconocidas** para tu navegador o el gestor de archivos.
+3. Abre PixelCaps: el **asistente de bienvenida** te lleva a cada permiso con un toque.
+
+**Actualizaciones automáticas**: instala [Obtainium](https://github.com/ImranR98/Obtainium), toca
+*Agregar app* y pega `https://github.com/GeoL21/PixelCaps`. Te avisará de cada versión nueva.
+
+**Comprobar que la APK es la original** (opcional): la huella SHA-256 del certificado de firma es
+
+```
+2D:F7:21:13:12:C7:C1:89:0C:81:41:BE:E0:1F:BE:7C:8B:54:03:D9:EC:7F:B4:65:69:99:59:C2:82:46:60:9F
 ```
 
-La clave de firma vive **fuera del repositorio**: `~/.local/share/isla/` (`isla.p12`,
-`clave.txt`, `firma.properties`). Sin ella, la versión optimizada sale sin firmar.
-Haz una copia de seguridad de esa carpeta: sin la clave no se puede actualizar Isla sin desinstalarla.
+`apksigner verify --print-certs PixelCaps-1.0.apk` debe mostrar esa huella.
 
-## Instalar
+## Permisos y para qué se usan
+
+| Permiso | Para qué | Qué NO hace |
+|---|---|---|
+| Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos) y si la barra de estado está visible (pantalla completa). | No lee el contenido de las pantallas: solo el tipo y la posición de las ventanas. |
+| Acceso a notificaciones | Leer la música (MediaSession), los mensajes de Telegram/WhatsApp y de las apps que elijas, las llamadas y el temporizador del Reloj. | No guarda el texto de los mensajes (solo una huella para no repetir avisos) y no los envía a ningún lado. |
+
+**"Ajuste restringido"**: Android bloquea estos dos permisos en apps instaladas fuera de una tienda.
+Si el interruptor sale en gris: tócalo una vez, ve a *Ajustes → Apps → PixelCaps → ⋮ →
+Permitir ajustes restringidos* y vuelve a intentarlo. Si no aparece el ⋮, desde una PC:
+`adb shell appops set com.geol.pixelcaps ACCESS_RESTRICTED_SETTINGS allow`.
+
+## Privacidad
+
+- Sin permiso de internet: es técnicamente imposible que PixelCaps envíe datos.
+- La configuración se guarda solo en tu teléfono y **no** se incluye en la copia de seguridad de
+  Google ni en la transferencia a otro teléfono. Para llevarla a otro lado: *Respaldo → Exportar*.
+- No hay anuncios, estadísticas ni rastreadores. Ver [AUDITORIA.md](AUDITORIA.md).
+
+## Compilar
+
+Linux, JDK 17 y el SDK de Android (plataforma 37.2):
 
 ```sh
-adb install -r app/build/outputs/apk/release/app-release.apk
-# Aplicar el perfil de arranque ya (si no, Android lo hace solo en segundo plano):
-adb shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE com.geol.isla/androidx.profileinstaller.ProfileInstallReceiver
-adb shell cmd package compile -m speed-profile -f com.geol.isla
+source herramientas/env.sh   # ajusta las rutas a tu equipo
+./gradlew assembleRelease    # firma con ~/.local/share/pixelcaps/firma.properties si existe
+./gradlew assembleDebug      # incluye un receptor de pruebas por adb (solo depuración)
 ```
 
-## Permisos (una sola vez)
-
-1. **Ajustes restringidos** (por instalar con adb): intenta activar el servicio de
-   accesibilidad (paso 2); cuando salga el aviso de "Ajuste restringido", ve a
-   Ajustes → Apps → Isla → **⋮** → **Permitir ajustes restringidos**.
-   Si el ⋮ no aparece, desde la PC:
-   `adb shell appops set com.geol.isla ACCESS_RESTRICTED_SETTINGS allow`
-2. **Accesibilidad**: Ajustes → Accesibilidad → Apps descargadas → Isla → activar.
-3. **Acceso a notificaciones**: Ajustes → Notificaciones → Lectura, respuesta y control
-   de notificaciones → Isla → activar.
-
-La app Isla → **Permisos** tiene botones directos a cada pantalla y marca ✓ lo que ya está activo.
+Para firmar con tu propia clave crea `~/.local/share/pixelcaps/firma.properties` con
+`archivo=`, `alias=` y `clave=`. Sin él, la versión optimizada sale sin firmar.
 
 ## Verificar la fluidez
 
-- **En el teléfono**: Opciones de desarrollador → **Mostrar frecuencia de actualización**.
-  Debe marcar 120 mientras la isla se mueve y bajar (1–10 Hz) cuando está quieta.
-- **Cuadros saltados** (meta: 0 en las transiciones):
-  ```sh
-  adb shell dumpsys gfxinfo com.geol.isla reset
-  # … usar la isla (tocar la píldora, pausar, cambiar de canción) …
-  adb shell dumpsys gfxinfo com.geol.isla framestats
-  ```
-  Mira la sección `Window: Isla`: `Janky frames` debe ser 0. Mide con el teléfono
-  **desbloqueado** (la pantalla de bloqueo agrega saltos que no son de la isla).
+- Opciones de desarrollador → **Mostrar frecuencia de actualización**: 120 al moverse, 1–10 Hz quieta.
+- `adb shell dumpsys gfxinfo com.geol.pixelcaps reset`, usa la isla, y luego
+  `adb shell dumpsys gfxinfo com.geol.pixelcaps framestats`: en `Window: PixelCaps`,
+  `Janky frames` debe ser 0. Mide con el teléfono desbloqueado.
 
-## Pruebas (solo versión de depuración)
+## Cómo está hecha
 
-```sh
-adb shell am broadcast -a com.geol.isla.PRUEBA --es estado musica|telegram|whatsapp|otras|carga|llamada|tiempo|fin_llamada|fin_tiempo|fin_musica|nada
-adb shell am broadcast -a com.geol.isla.PRUEBA --es velocidad suave|normal|rapido
-adb shell "am broadcast -a com.geol.isla.PRUEBA --es ajustes '{\"colores\":{\"acento\":\"#FF8AB4F8\"}}'"
-adb shell am broadcast -a com.geol.isla.PRUEBA --ez restaurar true
-```
+- **Ventanas**: dos `TYPE_ACCESSIBILITY_OVERLAY`. La de dibujo tiene tamaño fijo y nunca cambia
+  (cambiar el tamaño de una ventana tarda ~14 ms); la de toque, invisible, vive en otro hilo.
+- **Animación**: `SpringAnimation` sobre una píldora dibujada a mano y su contorno, sin
+  `requestLayout` por cuadro; los contenidos se colocan una vez y solo cambian su alfa.
+- **120 Hz sin gastar batería**: `setRequestedFrameRate(120f)` solo mientras se redibuja, y un
+  "precalentamiento" de ~2 cuadros para que la pantalla LTPO suba a 120 Hz antes de moverse.
+- **Barras**: onda Material 3 Expressive con el Path precalculado (`PintorBarra`); la misma clase
+  dibuja los deslizadores de la configuración.
+- **Ajustes**: un JSON en DataStore (el mismo formato del respaldo); el servicio lo relee solo al
+  cambiar y prepara fuentes, estilos y colores una vez.
 
-## Cómo está hecha (resumen)
+## Licencia
 
-- **Ventanas**: dos `TYPE_ACCESSIBILITY_OVERLAY` (sin permiso de superposición): la de dibujo
-  tiene tamaño fijo y nunca cambia (cambiar el tamaño de una ventana tarda ~14 ms); la de
-  toque, invisible y del tamaño de la isla, vive en otro hilo.
-- **Animación**: la forma se anima con `SpringAnimation` dibujando una píldora propia y su
-  contorno; sin `requestLayout` por cuadro. Los contenidos se colocan una vez y solo cambian
-  su alfa (capa por hardware solo durante el fundido).
-- **120 Hz sin gastar batería**: `setRequestedFrameRate(120f)` solo mientras se redibuja; en
-  reposo no hay voto y la pantalla LTPO baja sola. Antes de mover nada se espera a que la
-  pantalla suba a 120 Hz (tarda ~2 cuadros).
-- **Batería**: todo por eventos; se suspende con la pantalla apagada, en ahorro de batería,
-  en juegos, en pantalla completa y en horizontal.
-- **Barras**: onda Material 3 Expressive dibujada a mano (`PintorBarra`), con el Path
-  precalculado; la misma clase dibuja los deslizadores de la configuración.
-- **Ajustes**: un JSON en DataStore (el mismo formato del respaldo); el servicio lo relee solo
-  al cambiar y prepara fuentes, estilos y colores una vez.
-
-Fuentes incluidas (licencia SIL OFL, ver `app/src/main/assets/fuentes/licencias/`):
-Roboto Flex, Inter, Manrope y Outfit.
+[GPL-3.0](LICENSE). Componentes de terceros y sus licencias: [AVISOS.md](AVISOS.md).

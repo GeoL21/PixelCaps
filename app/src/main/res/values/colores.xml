@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="negro">#FF000000</color>
-    <color name="icono_fondo">#FFF6C9D6</color>
-    <color name="icono_vino">#FF6B2238</color>
+    <!-- Ícono: fondo blanco como las apps de Google del Pixel; la isla en negro AMOLED. -->
+    <color name="icono_fondo">#FFFFFFFF</color>
+    <color name="icono_isla">#FF121212</color>
 </resources>

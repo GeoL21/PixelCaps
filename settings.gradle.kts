@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Isla"
+rootProject.name = "PixelCaps"
 include(":app")

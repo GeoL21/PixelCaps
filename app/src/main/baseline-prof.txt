@@ -1,6 +1,6 @@
 # Perfil de arranque: todo el código de la isla y de la configuración se compila por adelantado
 # al instalar (sin esto, los primeros usos corren interpretados y pueden saltar cuadros).
-HSPLcom/geol/isla/**->**(**)**
-Lcom/geol/isla/**;
+HSPLcom/geol/pixelcaps/**->**(**)**
+Lcom/geol/pixelcaps/**;
 HSPLandroidx/dynamicanimation/**->**(**)**
 Landroidx/dynamicanimation/**;

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_nombre">Isla</string>
-    <string name="servicio_accesibilidad">Isla</string>
-    <string name="servicio_notificaciones">Isla</string>
+    <string name="app_nombre">PixelCaps</string>
+    <string name="servicio_accesibilidad">PixelCaps</string>
+    <string name="servicio_notificaciones">PixelCaps</string>
     <string name="accesibilidad_resumen">Muestra la isla dinámica sobre la cámara.</string>
-    <string name="accesibilidad_descripcion">Isla usa este servicio solo para dibujar la isla sobre la cámara frontal y para saber cuándo hay un juego o un video a pantalla completa, y así ocultarse. No lee ni guarda lo que aparece en la pantalla.</string>
+    <string name="accesibilidad_descripcion">PixelCaps usa este servicio solo para dibujar la isla sobre la cámara frontal y para saber cuándo hay un juego o un video a pantalla completa, y así ocultarse. No lee ni guarda lo que aparece en la pantalla.</string>
 </resources>

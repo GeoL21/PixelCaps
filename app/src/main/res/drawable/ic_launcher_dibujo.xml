@@ -1,16 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Zona segura del ícono adaptable: círculo de 66 dp centrado en 108 dp. -->
+<!-- Zona segura del ícono adaptable: círculo de 66 dp centrado en 108 dp.
+     La isla (píldora negra) con la onda en degradado rosa → lila y el punto de la cámara. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Píldora -->
-    <path android:fillColor="@color/icono_vino"
+    <!-- Isla -->
+    <path android:fillColor="@color/icono_isla"
         android:pathData="M38,40 L70,40 A14,14 0 0 1 70,68 L38,68 A14,14 0 0 1 38,40 Z" />
-    <!-- Punto de cámara -->
-    <path android:fillColor="@color/icono_fondo"
-        android:pathData="M64,54 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
     <!-- Onda -->
-    <path android:strokeColor="@color/icono_fondo" android:strokeWidth="3"
-        android:strokeLineCap="round" android:fillColor="#00000000"
-        android:pathData="M33,54 Q36.5,49 40,54 T47,54 T54,54" />
+    <path android:strokeWidth="3.6" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M32,54 Q35.5,48.5 39,54 T46,54 T53,54">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="32" android:startY="54" android:endX="53" android:endY="54">
+                <item android:offset="0" android:color="#FFF2A7C3" />
+                <item android:offset="1" android:color="#FFB79CFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Cámara -->
+    <path android:fillColor="#FF2A2A2A"
+        android:pathData="M66,54 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
+    <path android:fillColor="#FF0A0A0A"
+        android:pathData="M66,54 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
 </vector>

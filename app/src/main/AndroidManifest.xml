@@ -10,13 +10,14 @@
     </queries>
 
     <application
-        android:name=".IslaApp"
+        android:name=".PixelCapsApp"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/reglas_respaldo"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_nombre"
         android:supportsRtl="true"
-        android:theme="@style/Tema.Isla">
+        android:theme="@style/Tema.PixelCaps">
 
         <activity
             android:name=".ui.ActividadPrincipal"
@@ -29,7 +30,7 @@
 
         <!-- Dibuja la isla con TYPE_ACCESSIBILITY_OVERLAY (sin permiso de superposición). -->
         <service
-            android:name=".servicio.IslaAccesibilidad"
+            android:name=".servicio.ServicioAccesibilidad"
             android:exported="false"
             android:label="@string/servicio_accesibilidad"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
@@ -43,7 +44,7 @@
 
         <!-- Lee notificaciones y da acceso a las sesiones de música. -->
         <service
-            android:name=".servicio.IslaNotificaciones"
+            android:name=".servicio.ServicioNotificaciones"
             android:exported="false"
             android:label="@string/servicio_notificaciones"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

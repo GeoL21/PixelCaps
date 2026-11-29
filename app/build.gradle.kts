@@ -5,20 +5,20 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Firma propia: la clave vive fuera del repositorio (~/.local/share/isla/firma.properties).
+// Firma propia: la clave vive fuera del repositorio (~/.local/share/pixelcaps/firma.properties).
 val firma = Properties().also { p ->
-    val f = file("${System.getProperty("user.home")}/.local/share/isla/firma.properties")
+    val f = file("${System.getProperty("user.home")}/.local/share/pixelcaps/firma.properties")
     if (f.exists()) f.inputStream().use { p.load(it) }
 }
 
 android {
-    namespace = "com.geol.isla"
+    namespace = "com.geol.pixelcaps"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "com.geol.isla"
+        applicationId = "com.geol.pixelcaps"
         minSdk = 33
         targetSdk = 37
         versionCode = 2

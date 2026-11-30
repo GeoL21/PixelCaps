@@ -31,7 +31,7 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
         geo = nueva
         medidasFijas()
         if (agregada) wm.updateViewLayout(raiz, params)
-        vista.reiniciarEnCamara()
+        vista.ponerEnReposo()
     }
     override val vista = VistaIsla(ctx, this)
 
@@ -43,7 +43,9 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
     private val raiz = android.widget.FrameLayout(ctx).apply {
         addView(vista, android.widget.FrameLayout.LayoutParams(-1, -1))
     }
-    private val toque = VentanaToque(ctx, { x, y -> vista.alTocar?.invoke(x, y) }, { vista.alMantener?.invoke() })
+    private val toque = VentanaToque(
+        ctx, { x, y -> vista.alTocar?.invoke(x, y) }, { vista.alMantener?.invoke() }, { vista.alDeslizarArriba?.invoke() },
+    )
 
     private val modo120: Int = buscarModo120()
     private var agregada = false
@@ -80,26 +82,24 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
         agregada = false
     }
 
+    /** Todo el ancho de la pantalla desde arriba: las coordenadas de la isla son las de la pantalla. */
     private fun medidasFijas() {
         val g = geo
-        val w = ceil(g.anchoMaximo + 2 * g.margen).toInt()
-        val h = ceil(g.arriba + g.altoMaximo + g.margen).toInt()
-        params.width = w; params.height = h
-        params.x = (g.centroX - w / 2f).roundToInt(); params.y = 0
-        vista.centroX = g.centroX - params.x
+        params.width = g.anchoPantalla
+        params.height = ceil(g.arriba + g.altoMaximo + g.margen).toInt()
+        params.x = 0; params.y = 0
     }
 
     /** Al empezar una transición. Solo en Android 13–14 hace falta tocar la ventana (frecuencia). */
-    override fun crecer(anchoForma: Float, altoForma: Float) {
+    override fun crecer() {
         if (frecuencia(true) && agregada) wm.updateViewLayout(raiz, params)
     }
 
-    /** Al terminar: la zona de toque toma el tamaño de la forma final. */
-    override fun ajustar(anchoForma: Float, altoForma: Float) {
-        val g = geo
+    /** Al terminar: la zona de toque toma el rectángulo de la forma final. */
+    override fun ajustar(zona: android.graphics.RectF) {
         toque.colocar(
-            (g.centroX - anchoForma / 2f).roundToInt(), g.arriba.roundToInt(),
-            ceil(anchoForma).toInt(), ceil(altoForma).toInt(),
+            zona.left.roundToInt(), zona.top.roundToInt(),
+            ceil(zona.width()).toInt(), ceil(zona.height()).toInt(),
         )
         if (frecuencia(false) && agregada) wm.updateViewLayout(raiz, params)
     }

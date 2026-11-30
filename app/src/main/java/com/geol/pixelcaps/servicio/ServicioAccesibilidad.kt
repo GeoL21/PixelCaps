@@ -90,6 +90,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         }
         arbitro = arb
         aplicarAjustes(a, primera = true)
+        p.mostrar(null) // forma A: la pastilla en reposo sobre la cámara
         val m = FuenteMusica(this, arb, manejador)
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
@@ -285,6 +286,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     internal fun probar(estado: String) {
         val a = arbitro ?: return
+        if (presentador?.probarForma(estado) == true) return
         when (estado) {
             "musica" -> musicaFalsa(true)
             "fin_musica" -> a.quitar(TipoEstado.MUSICA)

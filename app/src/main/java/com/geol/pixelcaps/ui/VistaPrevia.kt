@@ -105,8 +105,8 @@ fun VistaPreviaCompacta(ajustes: Ajustes, estado: EstadoPrevia) {
                 a.vista.setOnTouchListener { v, e ->
                     if (e.action == MotionEvent.ACTION_UP) {
                         v.performClick()
-                        val izq = a.vista.centroX - a.vista.ancho / 2f
-                        a.vista.alTocar?.invoke(e.x - izq, e.y - a.geo.arriba)
+                        val z = a.vista.zonaDeToque()
+                        a.vista.alTocar?.invoke(e.x - z.left, e.y - z.top)
                     }
                     true
                 }

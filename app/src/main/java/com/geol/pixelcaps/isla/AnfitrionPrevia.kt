@@ -28,8 +28,9 @@ class AnfitrionPrevia(ctx: Context, geoInicial: Geometria) : FrameLayout(ctx), A
         super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
     }
 
+    /** La isla usa coordenadas de pantalla: se corre para quedar centrada en la vista previa. */
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        vista.centroX = w / 2f
+        vista.translationX = w / 2f - geo.centroX
     }
 
     override fun onDraw(c: Canvas) {
@@ -37,15 +38,15 @@ class AnfitrionPrevia(ctx: Context, geoInicial: Geometria) : FrameLayout(ctx), A
         c.drawCircle(width / 2f + (geo.camaraX - geo.centroX), geo.camaraY, geo.diametroCamara / 2f, camara)
     }
 
-    override fun crecer(anchoForma: Float, altoForma: Float) = Unit
-    override fun ajustar(anchoForma: Float, altoForma: Float) = Unit
+    override fun crecer() = Unit
+    override fun ajustar(zona: android.graphics.RectF) = Unit
     override fun reposo() = Unit
 
     override fun reconfigurar(nueva: Geometria) {
         geo = nueva
         requestLayout()
-        vista.centroX = width / 2f
-        vista.reiniciarEnCamara()
+        vista.translationX = width / 2f - geo.centroX
+        vista.ponerEnReposo()
         invalidate()
     }
 }

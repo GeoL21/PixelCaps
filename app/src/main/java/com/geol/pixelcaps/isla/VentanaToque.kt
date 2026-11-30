@@ -25,6 +25,8 @@ class VentanaToque(
     /** Coordenadas relativas a la forma (la ventana de toque mide lo mismo que la isla). */
     private val alTocar: (Float, Float) -> Unit,
     private val alMantener: Runnable,
+    /** Deslizar hacia arriba (compactar la tarjeta). */
+    private val alDeslizarArriba: Runnable,
 ) {
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private val hilo = HandlerThread("IslaToque").apply { start() }
@@ -59,6 +61,10 @@ class VentanaToque(
                 return true
             }
             override fun onLongPress(e: MotionEvent) { principal.post(alMantener) }
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (vy < -600f && kotlin.math.abs(vy) > kotlin.math.abs(vx)) { principal.post(alDeslizarArriba); return true }
+                return false
+            }
         }, manejador)
         val v = View(ctx).apply { setOnTouchListener { _, e -> gestos.onTouchEvent(e) } }
         wm.addView(v, params)

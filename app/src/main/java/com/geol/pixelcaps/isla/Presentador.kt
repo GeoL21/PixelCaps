@@ -52,8 +52,24 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     init {
         construir()
         vista.alCambiarVisible = { v, si -> todos.firstOrNull { it.vista === v }?.visible(si) }
-        vista.alTocar = { x, y -> actual?.tocar(x, y) }
+        vista.alTocar = { x, y ->
+            val c = actual
+            if (c != null) c.tocar(x, y) else { vista.rebote(); acc.vibrar(false) }
+        }
         vista.alMantener = { actual?.mantener() }
+        vista.alDeslizarArriba = { if (prueba) { prueba = false; mostrar(ultima, forzar = true) } }
+    }
+
+    private var pruebas: PruebaFormas? = null
+    private var prueba = false
+
+    /** Fase 1: estados falsos para ver el motor de formas (solo desde el receptor de pruebas). */
+    fun probarForma(cual: String): Boolean {
+        val p = pruebas ?: PruebaFormas(ctx, vista, ventana.geo).also { pruebas = it }
+        if (!p.mostrar(cual)) return false
+        prueba = true
+        actual = null
+        return true
     }
 
     /** Crea los contenidos con la geometría actual y los coloca (una vez) en la isla. */
@@ -83,6 +99,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             if (geometria != null) {
                 vista.quitarContenidos()
                 actual = null
+                pruebas = null
+                iniciada = false
                 ventana.reconfigurar(geometria)
                 construir()
                 if (!suspendida) mostrar(ultima)
@@ -108,6 +126,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     }
 
     private var suspendida = false
+    /** La primera vez se muestra la forma A (reposo) aunque no haya nada. */
+    private var iniciada = false
 
     /** Suspendida: no se dibuja nada; se guarda lo último para mostrarlo al volver. */
     fun suspender(si: Boolean) {
@@ -116,13 +136,15 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (si) {
             vista.ocultarYa()
             actual = null
+            iniciada = false
         } else {
             mostrar(ultima)
         }
     }
 
-    fun mostrar(a: Actividad?) {
+    fun mostrar(a: Actividad?, forzar: Boolean = false) {
         ultima = a
+        prueba = false
         // Lo abierto vale solo para ese mensaje: con cualquier otra cosa vuelve a compacto.
         if (a !is Mensaje || a.clave != claveAbierto) claveAbierto = null
         if (suspendida) return
@@ -152,7 +174,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             manejador.removeCallbacks(colapsarMusica)
             musicaExpandida = false
         }
-        if (c === actual) return
+        if (c === actual && !forzar && iniciada) return
+        iniciada = true
         // Por si aún no le tocó en la cola de "hilo libre": se pone al día antes de mostrarse.
         val r = recursos
         if (c != null && r != null && c.recursos !== r) { porAplicar.remove(c); c.aplicar(r) }

@@ -30,8 +30,8 @@ class Geometria(
     val altoPildora = diametroCamara + dp(8f) * escala
     /** Borde superior fijo: la isla crece hacia abajo desde aquí. */
     val arriba = camaraY - altoPildora * 0.5f + dp(desplazY)
-    /** Radio máximo de las esquinas de las tarjetas. */
-    val radioTarjeta = dp(28f)
+    /** Radio máximo de las esquinas de las tarjetas (forma D), muy redondeadas como en iOS. */
+    val radioTarjeta = dp(40f)
     /** Margen extra de la ventana para que el rebote del resorte no se recorte. */
     val margen = dp(16f)
 
@@ -61,8 +61,34 @@ class Geometria(
     val carga = Forma(anchoTarjeta, despejeCamara + dp(74f))
     val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(104f))
 
-    /** La ventana de dibujo tiene siempre este tamaño (la forma más grande posible). */
-    val anchoMaximo = anchoTarjeta
+    // ---- Formas de la isla (catálogo): A reposo, B alargada, C dividida, D tarjeta ----
+
+    /** A. Reposo: pastilla negra que cubre la cámara, sin contenido. */
+    val anchoReposo = altoPildora * 2.4f
+    val reposo = Disposicion(centroX - anchoReposo / 2f, centroX + anchoReposo / 2f, altoPildora)
+
+    /** B. Alargada a lo ancho, mismo alto: [factor] veces el ancho en reposo (2,5–3,5 en iOS). */
+    fun larga(factor: Float, elastico: Boolean = false): Disposicion {
+        val w = minOf(anchoReposo * factor, anchoPantalla - dp(24f))
+        return Disposicion(centroX - w / 2f, centroX + w / 2f, altoPildora, elastico = elastico)
+    }
+
+    /** Una forma centrada de un tamaño dado (para los contenidos que ya tienen su medida). */
+    fun centrada(f: Forma) = Disposicion(centroX - f.ancho / 2f, centroX + f.ancho / 2f, f.alto)
+
+    /** C. Dividida: la pastilla cubre la cámara y se alarga a la izquierda; la burbuja va a la derecha. */
+    val diametroBurbuja = altoPildora
+    val separacionBurbuja = dp(7f)
+    fun dividida(): Disposicion {
+        val der = centroX + anchoReposo * 0.5f
+        return Disposicion(der - anchoReposo * 1.9f, der, altoPildora, burbuja = true, elastico = true)
+    }
+
+    /** D. Tarjeta: crece hacia abajo hasta una tarjeta casi del ancho de la pantalla. */
+    fun tarjetaDe(alto: Float) = Disposicion(dp(10f), anchoPantalla - dp(10f), alto)
+
+    /** La ventana de dibujo ocupa todo el ancho de la pantalla (las formas C y D no van centradas). */
+    val anchoMaximo = anchoPantalla.toFloat()
     val altoMaximo = maxOf(tarjeta.alto, carga.alto, mensajeAbierto.alto)
 
     companion object {

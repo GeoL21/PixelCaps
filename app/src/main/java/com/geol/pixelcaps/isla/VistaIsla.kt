@@ -226,7 +226,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         resorteIzq.animateToFinalPosition(d.izq)
         resorteDer.animateToFinalPosition(d.der)
         resorteAlto.animateToFinalPosition(d.alto)
-        resorteBurbuja.animateToFinalPosition(if (d.burbuja) 1f else 0f)
+        resorteBurbuja.animateToFinalPosition(if (d.burbuja) 100f else 0f)
     }
 
     private var pendientesDeEntrar: List<View> = emptyList()

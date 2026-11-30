@@ -44,9 +44,9 @@ class PruebaFormas(private val ctx: Context, private val vista: VistaIsla, priva
         if (b != null) return
         val verde = 0xFF34C759.toInt(); val rojo = 0xFFFF453A.toInt(); val blanco = 0xFFFFFFFF.toInt()
 
-        val dB = geo.larga(3.0f)
+        val dB = geo.larga(2.4f)
         b = lados(R.drawable.tb_bolt, verde, "80 %", verde).also { vista.registrar(it, geo.rect(dB)) }
-        val dS = geo.larga(3.5f, elastico = true)
+        val dS = geo.larga(2.8f, elastico = true)
         silencio = lados(R.drawable.tb_bell, rojo, "Silencio", rojo).also { vista.registrar(it, geo.rect(dS)) }
 
         val dC = geo.dividida()
@@ -80,8 +80,8 @@ class PruebaFormas(private val ctx: Context, private val vista: VistaIsla, priva
         when (cual) {
             "forma_a" -> vista.ocultar()
             "rebote" -> { vista.ocultar(); vista.postDelayed({ vista.rebote() }, 400) }
-            "forma_b" -> vista.mostrar(geo.larga(3.0f), b)
-            "silencio" -> vista.mostrar(geo.larga(3.5f, elastico = true), silencio)
+            "forma_b" -> vista.mostrar(geo.larga(2.4f), b)
+            "silencio" -> vista.mostrar(geo.larga(2.8f, elastico = true), silencio)
             "forma_c" -> vista.mostrar(geo.dividida(), listOfNotNull(cPastilla, cBurbuja))
             "forma_d" -> vista.mostrar(tarjeta(), d)
             else -> return false

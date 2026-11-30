@@ -8,3 +8,4 @@ herramientas/*.zip
 *.apk
 !fuentes/**
 .idea/
+salidas/

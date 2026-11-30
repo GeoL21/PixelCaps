@@ -6,6 +6,11 @@ import android.os.Looper
 import com.geol.pixelcaps.config.Config
 import com.geol.pixelcaps.config.Recursos
 import com.geol.pixelcaps.estado.Actividad
+import com.geol.pixelcaps.estado.Aviso
+import com.geol.pixelcaps.estado.Avisos
+import com.geol.pixelcaps.estado.TipoEstado
+import com.geol.pixelcaps.isla.contenido.ContenidoAviso
+import com.geol.pixelcaps.isla.contenido.ContenidoDesbloqueo
 import com.geol.pixelcaps.estado.Carga
 import com.geol.pixelcaps.estado.Llamada
 import com.geol.pixelcaps.estado.Mensaje
@@ -13,7 +18,6 @@ import com.geol.pixelcaps.estado.Musica
 import com.geol.pixelcaps.estado.Tiempo
 import com.geol.pixelcaps.isla.contenido.Acciones
 import com.geol.pixelcaps.isla.contenido.Contenido
-import com.geol.pixelcaps.isla.contenido.ContenidoCarga
 import com.geol.pixelcaps.isla.contenido.ContenidoMensaje
 import com.geol.pixelcaps.isla.contenido.PildoraLlamada
 import com.geol.pixelcaps.isla.contenido.PildoraMusica
@@ -37,7 +41,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private var claveAbierto: String? = null
     private lateinit var llamada: PildoraLlamada
     private lateinit var tiempo: PildoraTiempo
-    private lateinit var carga: ContenidoCarga
+    private lateinit var aviso: ContenidoAviso
+    private lateinit var avisoAncho: ContenidoAviso
+    private lateinit var desbloqueo: ContenidoDesbloqueo
     private var todos: List<Contenido> = emptyList()
 
     private var actual: Contenido? = null
@@ -81,9 +87,11 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         mensajeAbierto = ContenidoMensaje(ctx, geo, acc, abierto = true)
         llamada = PildoraLlamada(ctx, geo, acc)
         tiempo = PildoraTiempo(ctx, geo, acc)
-        carga = ContenidoCarga(ctx, geo, acc)
-        todos = listOf(tarjeta, pildoraMusica, mensaje, mensajeAbierto, llamada, tiempo, carga)
-        for (c in todos) vista.registrar(c.vista, c.forma)
+        aviso = ContenidoAviso(ctx, geo, 2.4f, elastico = false)
+        avisoAncho = ContenidoAviso(ctx, geo, 2.6f, elastico = true)
+        desbloqueo = ContenidoDesbloqueo(ctx, geo)
+        todos = listOf(tarjeta, pildoraMusica, mensaje, mensajeAbierto, llamada, tiempo, aviso, avisoAncho, desbloqueo)
+        for (c in todos) vista.registrar(c.vista, geo.rect(c.disposicion(geo)))
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
     }
 
@@ -163,19 +171,28 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             is Mensaje -> (if (a.clave == claveAbierto) mensajeAbierto else mensaje).also { it.mostrar(a) }
             is Llamada -> llamada.also { it.mostrar(a) }
             is Tiempo -> tiempo.also { it.mostrar(a) }
-            is Carga -> carga.also { it.mostrar(a) }
+            is Carga -> aviso.also { it.mostrar(Avisos.carga(ctx, a.porcentaje)) }
+            is Aviso -> when {
+                a.tipo == TipoEstado.DESBLOQUEO -> desbloqueo
+                a.elastico -> avisoAncho.also { it.mostrar(a) }
+                else -> aviso.also { it.mostrar(a) }
+            }
         }
         if (a !is Musica && musicaExpandida) {
             // Otro estado tapó la tarjeta: al volver, la música vuelve como píldora.
             manejador.removeCallbacks(colapsarMusica)
             musicaExpandida = false
         }
-        if (c === actual && !forzar) return
+        if (c === actual && !forzar) {
+            // Otro aviso del mismo tipo (por ejemplo, de silencio a vibración): un rebote.
+            if (a is Aviso || a is Carga) vista.rebote()
+            return
+        }
         // Por si aún no le tocó en la cola de "hilo libre": se pone al día antes de mostrarse.
         val r = recursos
         if (c != null && r != null && c.recursos !== r) { porAplicar.remove(c); c.aplicar(r) }
         actual = c
-        if (c == null) vista.ocultar() else vista.mostrar(c.forma, c.vista)
+        if (c == null) vista.ocultar() else vista.mostrar(c.disposicion(ventana.geo), c.vista)
     }
 
     /** Tarjeta de música expandida durante [com.geol.pixelcaps.config.Ajustes.musicaTarjetaMs]; tocarla reinicia el tiempo. */

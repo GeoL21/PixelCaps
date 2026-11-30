@@ -34,6 +34,8 @@ interface Acciones {
 abstract class Contenido {
     abstract val vista: View
     abstract val forma: Forma
+    /** Destino de la isla para este contenido (por defecto, centrado sobre la cámara). */
+    open fun disposicion(g: com.geol.pixelcaps.isla.Geometria): com.geol.pixelcaps.isla.Disposicion = g.centrada(forma)
 
     /** Papel de un texto: decide su fuente, tamaño y color según la configuración. */
     enum class Rol { PRINCIPAL, SECUNDARIO, ACENTO }

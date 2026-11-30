@@ -29,6 +29,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import com.geol.pixelcaps.estado.Arbitro
+import com.geol.pixelcaps.estado.Avisos
 import com.geol.pixelcaps.estado.Carga
 import com.geol.pixelcaps.estado.Ejemplos
 import com.geol.pixelcaps.estado.Llamada
@@ -52,6 +53,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     private var presentador: Presentador? = null
     private var arbitro: Arbitro? = null
     private var musica: FuenteMusica? = null
+    private var avisos: FuenteAvisos? = null
     private var ahorro: Ahorro? = null
     private val alcance = MainScope()
     private var ultimaHuella: Int? = null
@@ -93,6 +95,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         val m = FuenteMusica(this, arb, manejador)
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
+        avisos = FuenteAvisos(this, arb, manejador).also { it.iniciar() }
         val ah = Ahorro(this, manejador) { p.suspender(it) }
         ahorro = ah
         ah.horizontal(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
@@ -176,6 +179,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     override fun onDestroy() {
         Log.i(TAG, "Servicio destruido (${System.identityHashCode(this)})")
         runCatching { unregisterReceiver(receptorCarga) }
+        avisos?.detener()
         ahorro?.detener()
         quitarPruebas?.invoke()
         Centro.desconectarIsla()
@@ -298,6 +302,15 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             "tiempo" -> a.fijar(Ejemplos.tiempo())
             "fin_tiempo" -> a.quitar(TipoEstado.TEMPORIZADOR)
             "nada" -> a.quitarTodo()
+            "aviso_silencio" -> a.temporal(Avisos.sonido(this, 0))
+            "aviso_vibracion" -> a.temporal(Avisos.sonido(this, 1))
+            "aviso_timbre" -> a.temporal(Avisos.sonido(this, 2))
+            "aviso_dnd" -> a.temporal(Avisos.noMolestar(this, true))
+            "aviso_dnd_off" -> a.temporal(Avisos.noMolestar(this, false))
+            "aviso_auriculares" -> a.temporal(Avisos.auriculares(this, 85))
+            "aviso_auriculares_sin" -> a.temporal(Avisos.auriculares(this, -1))
+            "aviso_desbloqueo" -> a.temporal(Avisos.desbloqueo())
+            "aviso_archivo" -> a.temporal(Avisos.archivo("Foto.jpg"))
         }
     }
 

@@ -18,6 +18,8 @@ import com.geol.pixelcaps.estado.TipoEstado
 object LectorNotificaciones {
 
     private const val RELOJ = "com.google.android.deskclock"
+    private const val GMS = "com.google.android.gms"
+    private const val CANAL_QUICK_SHARE = "nearby_sharing_file"
     private val TELEGRAM = setOf("org.telegram.messenger", "org.telegram.messenger.web")
     private val WHATSAPP = setOf("com.whatsapp", "com.whatsapp.w4b")
 
@@ -44,6 +46,10 @@ object LectorNotificaciones {
                 n.channelId?.contains("stopwatch", true) == true)
         ) {
             tiempo(sbn, a); return
+        }
+
+        if (pkg == GMS && n.channelId == CANAL_QUICK_SHARE) {
+            archivo(sbn, a, inicial); return
         }
 
         val tipo = when (pkg) {
@@ -75,6 +81,19 @@ object LectorNotificaciones {
                 responder = accionResponder(n), leido = accionLeido(n),
             ),
         )
+    }
+
+    /** Quick Share: avisa cuando termina de recibir (notificación sin progreso ni "en curso"). */
+    private fun archivo(sbn: StatusBarNotification, a: Arbitro, inicial: Boolean) {
+        val n = sbn.notification
+        val x = n.extras
+        if (inicial || (n.flags and Notification.FLAG_ONGOING_EVENT) != 0) return
+        if (x.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || x.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return
+        val titulo = x.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        val firma = "qs|$titulo".hashCode()
+        if (vistos[sbn.key] == firma) return
+        vistos[sbn.key] = firma
+        a.temporal(com.geol.pixelcaps.estado.Avisos.archivo(titulo))
     }
 
     fun quitar(sbn: StatusBarNotification, a: Arbitro) {

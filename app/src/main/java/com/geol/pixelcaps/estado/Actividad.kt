@@ -93,3 +93,22 @@ class Tiempo(
 class Carga(val porcentaje: Int, val cargando: Boolean) : Actividad {
     override val tipo get() = TipoEstado.CARGA
 }
+
+/**
+ * Aviso breve del sistema (forma alargada): ícono y texto a la izquierda, texto e ícono o
+ * anillo de batería a la derecha. Los colores son semánticos (verde, rojo, morado…).
+ */
+class Aviso(
+    override val tipo: TipoEstado,
+    @param:androidx.annotation.DrawableRes val icono: Int,
+    val colorIcono: Int,
+    val textoIzq: String?,
+    val textoDer: String?,
+    val colorTexto: Int,
+    @param:androidx.annotation.DrawableRes val iconoDer: Int = 0,
+    val colorIconoDer: Int = 0,
+    /** Batería 0..100 para el anillo; -1 = sin anillo. */
+    val nivel: Int = -1,
+    /** Rebote más elástico y forma más ancha (interruptor de sonido). */
+    val elastico: Boolean = false,
+) : Actividad

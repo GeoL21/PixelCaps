@@ -87,6 +87,11 @@ private fun detalleEstado(t: TipoEstado): Int = when (t) {
     TipoEstado.WHATSAPP -> R.string.det_whatsapp
     TipoEstado.OTRAS -> R.string.det_otras
     TipoEstado.CARGA -> R.string.det_carga
+    TipoEstado.SONIDO -> R.string.det_sonido
+    TipoEstado.NO_MOLESTAR -> R.string.det_no_molestar
+    TipoEstado.AURICULARES -> R.string.det_auriculares
+    TipoEstado.DESBLOQUEO -> R.string.det_desbloqueo
+    TipoEstado.ARCHIVOS -> R.string.det_archivos
 }
 
 // ---------------- 2. Colores ----------------
@@ -312,6 +317,7 @@ fun PantallaTiempos(a: Ajustes, cambiar: Cambiar) {
         Deslizador(res.getString(R.string.estado_whatsapp), a.whatsappMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(whatsappMs = v.toLong()) } }
         Deslizador(res.getString(R.string.estado_otras), a.otrasMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(otrasMs = v.toLong()) } }
         Deslizador(res.getString(R.string.estado_carga), a.cargaMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(cargaMs = v.toLong()) } }
+        Deslizador(res.getString(R.string.tiempo_avisos), a.avisosMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(avisosMs = v.toLong()) } }
     }
     Encabezado(res.getString(R.string.enc_musica))
     Grupo {
@@ -473,6 +479,20 @@ fun PantallaPermisos(revision: Int) {
             if (noti) res.getString(R.string.perm_noti_ok) else res.getString(R.string.perm_noti_no),
             alPulsar = { abrirNotificaciones(ctx) },
             derecha = { Text(if (noti) "✓" else "!", color = if (noti) c.acento else c.aviso, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+        )
+        // Opcional: sin este permiso los auriculares igual se avisan, solo que sin batería.
+        var cercanos by remember(revision) {
+            mutableStateOf(ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        }
+        val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { si ->
+            cercanos = si
+            if (!si) abrirInfoApp(ctx) // si Android ya no muestra el diálogo, se activa desde Info de la app
+        }
+        Fila(
+            res.getString(R.string.perm_cercanos),
+            res.getString(if (cercanos) R.string.perm_cercanos_ok else R.string.perm_cercanos_no),
+            alPulsar = { if (!cercanos) pedir.launch(android.Manifest.permission.BLUETOOTH_CONNECT) else abrirInfoApp(ctx) },
+            derecha = { Text(if (cercanos) "✓" else "+", color = c.acento, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
         )
     }
     Encabezado(stringResource(R.string.dobles_titulo))

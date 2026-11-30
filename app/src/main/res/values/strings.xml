@@ -217,4 +217,25 @@
         <item quantity="one">%d permission missing</item>
         <item quantity="other">%d permissions missing</item>
     </plurals>
+    <string name="estado_sonido">Sound mode</string>
+    <string name="det_sonido">Silent, vibrate or ring</string>
+    <string name="estado_no_molestar">Do Not Disturb</string>
+    <string name="det_no_molestar">When you turn it on or off</string>
+    <string name="estado_auriculares">Headphones</string>
+    <string name="det_auriculares">When they connect, with battery if they report it</string>
+    <string name="estado_desbloqueo">Unlock</string>
+    <string name="det_desbloqueo">The lock opens when you unlock</string>
+    <string name="estado_archivos">Quick Share</string>
+    <string name="det_archivos">When you receive files</string>
+    <string name="aviso_silencio">Silent</string>
+    <string name="aviso_vibracion">Vibrate</string>
+    <string name="aviso_timbre">Ring</string>
+    <string name="aviso_activado">On</string>
+    <string name="aviso_desactivado">Off</string>
+    <string name="aviso_conectados">Connected</string>
+    <string name="aviso_cargando">Charging</string>
+    <string name="tiempo_avisos">System alerts</string>
+    <string name="perm_cercanos">Nearby devices</string>
+    <string name="perm_cercanos_ok">Headphone battery is shown</string>
+    <string name="perm_cercanos_no">Optional: to show your headphone battery</string>
 </resources>

@@ -101,7 +101,9 @@ data class Ajustes(
     val telegramMs: Long = 4000,
     val whatsappMs: Long = 4000,
     val otrasMs: Long = 4000,
-    val cargaMs: Long = 3000,
+    val cargaMs: Long = 2000,
+    /** Avisos breves del sistema (sonido, No molestar, auriculares, Quick Share). */
+    val avisosMs: Long = 2000,
     val musicaTarjetaMs: Long = 5000,
     val velocidad: Resortes = Resortes.NORMAL,
     // Posición (dp) y tamaño en reposo (escala de la píldora)
@@ -117,6 +119,8 @@ data class Ajustes(
         TipoEstado.WHATSAPP -> whatsappMs
         TipoEstado.OTRAS -> otrasMs
         TipoEstado.CARGA -> cargaMs
+        TipoEstado.DESBLOQUEO -> 1300L
+        in TipoEstado.AVISOS -> avisosMs
         else -> 4000
     }
 
@@ -140,7 +144,9 @@ data class Ajustes(
         put("grosorPrincipal", grosorPrincipal); put("tamPrincipal", tamPrincipal.toDouble())
         put("grosorSecundario", grosorSecundario); put("tamSecundario", tamSecundario.toDouble())
         put("telegramMs", telegramMs); put("whatsappMs", whatsappMs); put("otrasMs", otrasMs)
-        put("cargaMs", cargaMs); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
+        put("cargaMs", cargaMs); put("avisosMs", avisosMs)
+        // Estados que existían al guardar: los que se agreguen después entran encendidos.
+        put("conocidos", JSONArray(TipoEstado.entries.map { it.name })); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
         put("desplazX", desplazX.toDouble()); put("desplazY", desplazY.toDouble())
         put("escalaReposo", escalaReposo.toDouble())
         put("apps", JSONArray(apps.toList()))
@@ -156,7 +162,7 @@ data class Ajustes(
             val d = POR_DEFECTO
             return Ajustes(
                 activa = j.optBoolean("activa", true),
-                habilitados = j.optJSONArray("habilitados")?.let { a -> tipos(a).toSet() } ?: d.habilitados,
+                habilitados = j.optJSONArray("habilitados")?.let { a -> tipos(a).toSet() + nuevos(j) } ?: d.habilitados,
                 orden = j.optJSONArray("orden")?.let { a -> completarOrden(tipos(a)) } ?: d.orden,
                 colores = j.optJSONObject("colores")?.let { Colores.deJson(it) } ?: d.colores,
                 personalizados = leerPersonalizados(j),
@@ -178,6 +184,7 @@ data class Ajustes(
                 whatsappMs = j.optLong("whatsappMs", d.whatsappMs).coerceIn(1000, 10000),
                 otrasMs = j.optLong("otrasMs", d.otrasMs).coerceIn(1000, 10000),
                 cargaMs = j.optLong("cargaMs", d.cargaMs).coerceIn(1000, 10000),
+                avisosMs = j.optLong("avisosMs", d.avisosMs).coerceIn(1000, 10000),
                 musicaTarjetaMs = j.optLong("musicaTarjetaMs", d.musicaTarjetaMs).coerceIn(1000, 10000),
                 velocidad = enumDe(j.optString("velocidad"), d.velocidad),
                 desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-40f, 40f),
@@ -205,6 +212,13 @@ data class Ajustes(
             if (!j.optBoolean("textoDelFondo", true)) r += Clave.TEXTO
             if (!j.optBoolean("texto2DelFondo", true)) r += Clave.TEXTO2
             return r
+        }
+
+        /** Estados que no existían cuando se guardó el JSON: entran encendidos. */
+        private val ANTIGUOS = listOf("LLAMADA", "TEMPORIZADOR", "MUSICA", "TELEGRAM", "WHATSAPP", "OTRAS", "CARGA")
+        private fun nuevos(j: JSONObject): Set<TipoEstado> {
+            val conocidos = j.optJSONArray("conocidos")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: ANTIGUOS
+            return TipoEstado.entries.filter { it.name !in conocidos }.toSet()
         }
 
         private fun tipos(a: JSONArray) = (0 until a.length()).mapNotNull { i ->

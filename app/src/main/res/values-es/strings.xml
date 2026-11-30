@@ -216,4 +216,25 @@
         <item quantity="many">Faltan %d permisos</item>
         <item quantity="other">Faltan %d permisos</item>
     </plurals>
+    <string name="estado_sonido">Modo de sonido</string>
+    <string name="det_sonido">Silencio, vibración o timbre</string>
+    <string name="estado_no_molestar">No molestar</string>
+    <string name="det_no_molestar">Al activarlo o desactivarlo</string>
+    <string name="estado_auriculares">Auriculares</string>
+    <string name="det_auriculares">Al conectarlos, con su batería si la informan</string>
+    <string name="estado_desbloqueo">Desbloqueo</string>
+    <string name="det_desbloqueo">El candado se abre al desbloquear</string>
+    <string name="estado_archivos">Quick Share</string>
+    <string name="det_archivos">Al recibir archivos</string>
+    <string name="aviso_silencio">Silencio</string>
+    <string name="aviso_vibracion">Vibración</string>
+    <string name="aviso_timbre">Timbre</string>
+    <string name="aviso_activado">Activado</string>
+    <string name="aviso_desactivado">Desactivado</string>
+    <string name="aviso_conectados">Conectados</string>
+    <string name="aviso_cargando">Cargando</string>
+    <string name="tiempo_avisos">Avisos del sistema</string>
+    <string name="perm_cercanos">Dispositivos cercanos</string>
+    <string name="perm_cercanos_ok">Se muestra la batería de los auriculares</string>
+    <string name="perm_cercanos_no">Opcional: para mostrar la batería de los auriculares</string>
 </resources>

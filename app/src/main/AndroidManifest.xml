@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Opcional: batería de los auriculares Bluetooth en el aviso de conexión. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
     <!-- Para abrir la app de música cuando la sesión no trae su propia actividad. -->
     <queries>
         <intent>

@@ -90,7 +90,6 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         }
         arbitro = arb
         aplicarAjustes(a, primera = true)
-        p.mostrar(null) // forma A: la pastilla en reposo sobre la cámara
         val m = FuenteMusica(this, arb, manejador)
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))

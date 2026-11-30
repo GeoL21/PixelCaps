@@ -54,7 +54,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         vista.alCambiarVisible = { v, si -> todos.firstOrNull { it.vista === v }?.visible(si) }
         vista.alTocar = { x, y ->
             val c = actual
-            if (c != null) c.tocar(x, y) else { vista.rebote(); acc.vibrar(false) }
+            actual?.tocar(x, y)
         }
         vista.alMantener = { actual?.mantener() }
         vista.alDeslizarArriba = { if (prueba) { prueba = false; mostrar(ultima, forzar = true) } }
@@ -100,7 +100,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 vista.quitarContenidos()
                 actual = null
                 pruebas = null
-                iniciada = false
                 ventana.reconfigurar(geometria)
                 construir()
                 if (!suspendida) mostrar(ultima)
@@ -126,8 +125,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     }
 
     private var suspendida = false
-    /** La primera vez se muestra la forma A (reposo) aunque no haya nada. */
-    private var iniciada = false
 
     /** Suspendida: no se dibuja nada; se guarda lo último para mostrarlo al volver. */
     fun suspender(si: Boolean) {
@@ -136,7 +133,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (si) {
             vista.ocultarYa()
             actual = null
-            iniciada = false
         } else {
             mostrar(ultima)
         }
@@ -174,8 +170,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             manejador.removeCallbacks(colapsarMusica)
             musicaExpandida = false
         }
-        if (c === actual && !forzar && iniciada) return
-        iniciada = true
+        if (c === actual && !forzar) return
         // Por si aún no le tocó en la cola de "hilo libre": se pone al día antes de mostrarse.
         val r = recursos
         if (c != null && r != null && c.recursos !== r) { porAplicar.remove(c); c.aplicar(r) }

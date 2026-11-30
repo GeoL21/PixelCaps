@@ -79,7 +79,7 @@ class PruebaFormas(private val ctx: Context, private val vista: VistaIsla, priva
         preparar()
         when (cual) {
             "forma_a" -> vista.ocultar()
-            "rebote" -> { vista.ocultar(); vista.postDelayed({ vista.rebote() }, 400) }
+            "rebote" -> vista.rebote()
             "forma_b" -> vista.mostrar(geo.larga(2.4f), b)
             "silencio" -> vista.mostrar(geo.larga(2.8f, elastico = true), silencio)
             "forma_c" -> vista.mostrar(geo.dividida(), listOfNotNull(cPastilla, cBurbuja))

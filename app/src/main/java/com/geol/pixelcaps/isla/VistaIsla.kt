@@ -135,23 +135,28 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     /** Compatibilidad: una forma centrada con un contenido (null = reposo). */
     fun mostrar(f: Forma, contenido: View?) = if (contenido == null) ocultar() else mostrar(geo.centrada(f), contenido)
 
-    /** Vuelve a la forma A (reposo): pastilla negra sobre la cámara, sin contenido. */
-    fun ocultar() = mostrar(geo.reposo, emptyList())
-
-    /** Toque en reposo: la pastilla crece ~1,2× y vuelve, con resorte. */
-    fun rebote() {
-        if (actuales.isNotEmpty() || animando()) return
-        val r = geo.reposo
-        val extra = r.ancho * 0.1f
-        mostrar(Disposicion(r.izq - extra, r.der + extra, r.alto * 1.08f, elastico = true), emptyList())
-        postDelayed(volverDeRebote, 110)
+    /**
+     * Sin actividad la isla no se ve: se encoge hasta la cámara y desaparece (la cámara queda
+     * como siempre). Si ya está oculta, no hace nada.
+     */
+    fun ocultar() {
+        if (visibility != VISIBLE && !calentando) return
+        mostrar(geo.enCamara, emptyList())
     }
 
-    private val volverDeRebote = Runnable { if (actuales.isEmpty()) ocultar() }
+    /** Rebote de "recibir" (por ejemplo, cuando una app con actividad pasa a segundo plano). */
+    fun rebote() {
+        if (actuales.isEmpty() || animando()) return
+        val d = destino ?: return
+        val extra = d.ancho * 0.05f
+        val vuelta = d
+        mostrar(Disposicion(d.izq - extra, d.der + extra, d.alto * 1.06f, d.burbuja, elastico = true), actuales)
+        postDelayed({ if (destino !== vuelta) mostrar(vuelta, actuales) }, 120)
+    }
 
-    /** Coloca la forma en reposo sin animar (al aparecer o reconstruir). */
+    /** Coloca la forma en la cámara sin animar (al aparecer o reconstruir). */
     fun ponerEnReposo() {
-        val r = geo.reposo
+        val r = geo.enCamara
         izq = r.izq; der = r.der; alto = r.alto; burbuja = 0f
         actualizarForma()
     }
@@ -261,6 +266,13 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     private fun alTerminar() {
         if (fundidoPendiente) fundirEntrada()
+        if (actuales.isEmpty()) {
+            // Llegó a la cámara sin contenido: desaparece y deja pasar todos los toques.
+            visibility = INVISIBLE
+            ventana.reposo()
+            correrPendiente()
+            return
+        }
         ventana.ajustar(zonaDeToque())
         if (!fundidoPendiente) correrPendiente()
     }
@@ -302,7 +314,6 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     /** Oculta al instante, sin animación (pantalla apagada, juego, pantalla completa…). */
     fun ocultarYa() {
         coreografo.removeFrameCallback(esperarFrecuencia)
-        removeCallbacks(volverDeRebote)
         calentando = false
         resorteIzq.cancel(); resorteDer.cancel(); resorteAlto.cancel(); resorteBurbuja.cancel()
         for (v in actuales) {

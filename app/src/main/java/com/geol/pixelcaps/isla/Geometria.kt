@@ -66,6 +66,8 @@ class Geometria(
     /** A. Reposo: pastilla negra que cubre la cámara, sin contenido. */
     val anchoReposo = altoPildora * 2.4f
     val reposo = Disposicion(centroX - anchoReposo / 2f, centroX + anchoReposo / 2f, altoPildora)
+    /** Sin nada que mostrar: la isla se encoge al tamaño de la cámara y desaparece. */
+    val enCamara = Disposicion(centroX - altoPildora / 2f, centroX + altoPildora / 2f, altoPildora)
 
     /** B. Alargada a lo ancho, mismo alto: [factor] veces el ancho en reposo (2,5–3,5 en iOS). */
     fun larga(factor: Float, elastico: Boolean = false): Disposicion {

@@ -58,6 +58,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     private var ahorro: Ahorro? = null
     private val alcance = MainScope()
     private var ultimaHuella: Int? = null
+    private var ultimaHorizontal = false
 
     private val receptorCarga = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -88,7 +89,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         ventana = v
         val p = Presentador(this, v, this)
         presentador = p
-        val arb = Arbitro(manejador) { p.mostrar(it) }.apply {
+        val arb = Arbitro(manejador) { a, b -> p.mostrar(a, b) }.apply {
             duracion = { Config.actual.duracion(it) }
         }
         arbitro = arb
@@ -102,8 +103,10 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             p.suspender(s)
             if (!s) avisos?.islaActiva()
         }
+        ah.alCambiarLlamadas = { p.soloLlamadas = it }
         ahorro = ah
-        ah.horizontal(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        ultimaHorizontal = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        ah.horizontal(ultimaHorizontal)
         ah.apagadaPorUsuario(!a.activa)
         ah.iniciar()
         Centro.conectarIsla(arb, m)
@@ -183,7 +186,13 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     override fun onConfigurationChanged(nueva: Configuration) {
         super.onConfigurationChanged(nueva)
         // En horizontal la cámara queda a un costado: la isla se oculta.
-        ahorro?.horizontal(nueva.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        val horizontal = nueva.orientation == Configuration.ORIENTATION_LANDSCAPE
+        ahorro?.horizontal(horizontal)
+        // Al girar se mide de nuevo la isla (en horizontal flota arriba al centro, solo para llamadas).
+        if (horizontal != ultimaHorizontal) {
+            ultimaHorizontal = horizontal
+            if (ventana != null) presentador?.aplicar(Recursos(this, Config.actual), Geometria.medir(this, Config.actual))
+        }
         // Cambió el fondo de pantalla (el sistema avisa con un cambio de configuración): la
         // paleta Material You es otra, así que se prepara todo una vez con los colores nuevos.
         val huella = Recursos.huellaDelFondo(this)

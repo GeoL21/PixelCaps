@@ -21,6 +21,8 @@ class Geometria(
     desplazX: Float = 0f,
     desplazY: Float = 0f,
     escala: Float = 1f,
+    /** Pantalla girada: no hay cámara en medio de la isla. */
+    val horizontal: Boolean = false,
 ) {
     private fun dp(v: Float) = v * densidad
 
@@ -41,7 +43,7 @@ class Geometria(
      */
     val despejeCamara = (camaraY + diametroCamara / 2f) - arriba + dp(8f)
     /** Espacio libre a cada lado de la cámara en las píldoras. */
-    val huecoCamara = diametroCamara + dp(10f)
+    val huecoCamara = if (horizontal) dp(10f) else diametroCamara + dp(10f)
 
     private val anchoTarjeta = anchoPantalla - dp(20f)
 
@@ -105,6 +107,15 @@ class Geometria(
             var cy = 24f * densidad
             var diametro = 30f * densidad
 
+            val horizontal = metricas.bounds.width() > metricas.bounds.height()
+            if (horizontal) {
+                // En horizontal la cámara queda a un costado: la isla (solo llamadas entrantes)
+                // flota arriba al centro.
+                val b = RectF()
+                cutout?.cutoutPath?.takeIf { !it.isEmpty }?.computeBounds(b, true)
+                if (!b.isEmpty) diametro = minOf(b.width(), b.height())
+                return Geometria(ancho / 2f, 14f * densidad + diametro / 2f, diametro, ancho, densidad, 0f, 0f, a.escalaReposo, horizontal = true)
+            }
             if (cutout != null) {
                 val ruta = cutout.cutoutPath
                 val rect = cutout.boundingRectTop

@@ -107,14 +107,25 @@ class Ahorro(
     private fun tecladoActual(): String? =
         Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
 
+    /**
+     * Suspendida solo por estar viendo algo (pantalla completa, horizontal, juego): las llamadas
+     * entrantes igual se muestran, como tarjeta flotante.
+     */
+    val soloLlamadas get() = motivos != 0 && motivos and (PANTALLA_APAGADA or USUARIO) == 0
+
+    /** Avisa cuando cambia [soloLlamadas]. */
+    var alCambiarLlamadas: ((Boolean) -> Unit)? = null
+
     private fun poner(motivo: Int, si: Boolean) {
         val antes = motivos
+        val antesLlamadas = soloLlamadas
         motivos = if (si) motivos or motivo else motivos and motivo.inv()
         if (com.geol.pixelcaps.BuildConfig.DEBUG && antes != motivos) Log.d("PixelCaps", "Motivos de suspensión: [${nombres()}]")
         if ((antes != 0) != (motivos != 0)) {
             Log.i("PixelCaps", if (motivos != 0) "Isla suspendida (${nombres()})" else "Isla activa")
             alCambiar(motivos != 0)
         }
+        if (antesLlamadas != soloLlamadas) alCambiarLlamadas?.invoke(soloLlamadas)
     }
 
     private fun nombres() = buildList {

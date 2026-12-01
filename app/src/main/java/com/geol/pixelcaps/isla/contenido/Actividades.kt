@@ -157,7 +157,7 @@ class PildoraMusica(ctx: Context, geo: Geometria, private val acc: Acciones) : P
  *  - En curso: teléfono y cronómetro verdes a la izquierda; ondas verdes a la derecha.
  */
 class PildoraLlamada(ctx: Context, geo: Geometria, private val acc: Acciones, private val entrante: Boolean) :
-    PildoraB(ctx, geo, if (entrante) 2.6f else 2.4f) {
+    PildoraB(ctx, geo, if (entrante && geo.horizontal) 4.2f else if (entrante) 2.6f else 2.4f) {
 
     private val foto = imagenRedondeada(ctx, lado, lado / 2f)
     private val telefono = icono(R.drawable.tb_phone, Avisos.VERDE)
@@ -167,10 +167,13 @@ class PildoraLlamada(ctx: Context, geo: Geometria, private val acc: Acciones, pr
     private val colgar = iconoCirculo(ctx, R.drawable.tb_phone_off, botonLado, Avisos.ROJO, Avisos.BLANCO, 0.24f)
     private val contestar = iconoCirculo(ctx, R.drawable.tb_phone, botonLado, Avisos.VERDE, Avisos.BLANCO, 0.24f)
     private var llamada: Llamada? = null
+    /** En horizontal no hay cámara en medio: cabe el nombre al lado de la foto. */
+    private val nombre = texto(ctx, 15f, Avisos.BLANCO, grueso = true)
 
     init {
         if (entrante) {
             izquierda.addView(foto)
+            if (geo.horizontal) izquierda.addView(nombre, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ctx.dp(10f) })
             derecha.addView(colgar)
             derecha.addView(contestar, LinearLayout.LayoutParams(botonLado, botonLado).apply { marginStart = ctx.dp(8f) })
         } else {
@@ -183,6 +186,7 @@ class PildoraLlamada(ctx: Context, geo: Geometria, private val acc: Acciones, pr
     fun mostrar(l: Llamada) {
         llamada = l
         if (entrante) {
+            nombre.text = l.nombre
             val d = l.foto?.let { runCatching { it.loadDrawable(ctx) }.getOrNull() }
             if (d != null) { foto.setImageDrawable(d); foto.imageTintList = null; foto.setPadding(0, 0, 0, 0) }
             else {
@@ -201,6 +205,7 @@ class PildoraLlamada(ctx: Context, geo: Geometria, private val acc: Acciones, pr
     override fun aplicar(r: Recursos) {
         super.aplicar(r)
         tiempo.estilo(r.tipoPrincipal, r.ajustes.tamPrincipal - 1f, Avisos.VERDE)
+        nombre.typeface = r.tipoPrincipal
         (foto.background as? GradientDrawable)?.setColor(r.tonal)
     }
 

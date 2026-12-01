@@ -57,6 +57,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private lateinit var tarjetaGrabacion: TarjetaControl
     private lateinit var microfono: PildoraMicrofono
     private lateinit var camara: PildoraCamara
+    private lateinit var dividida: com.geol.pixelcaps.isla.contenido.IslaDividida
     /** Actividad en curso que el usuario expandió a tarjeta (llamada, grabación); null = compacta. */
     private var expandida: TipoEstado? = null
     private lateinit var aviso: ContenidoAviso
@@ -78,9 +79,20 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         vista.alCambiarVisible = { v, si -> todos.firstOrNull { it.vista === v }?.visible(si) }
         vista.alTocar = { x, y ->
             val c = actual
-            actual?.tocar(x, y)
+            if (c === dividida) enfocar(if (vista.enBurbuja(x)) dividida.segunda?.tipo else dividida.principal?.tipo)
+            else c?.tocar(x, y)
         }
-        vista.alMantener = { actual?.mantener() }
+        vista.alMantener = {
+            val c = actual
+            if (c === dividida) {
+                // Mantener en la isla dividida: la principal abre su tarjeta.
+                when (val a = dividida.principal) {
+                    is Musica -> { acc.vibrar(true); expandirMusica() }
+                    is Llamada, is Grabacion -> { acc.vibrar(true); expandirActividad(a.tipo) }
+                    else -> enfocar(a?.tipo)
+                }
+            } else c?.mantener()
+        }
         vista.alDeslizarArriba = { if (prueba) { prueba = false; mostrar(ultima, forzar = true) } else compactar() }
         vista.alArrastrar = { x, y, fin -> actual?.arrastrar(x, y, fin) }
     }
@@ -113,14 +125,16 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         tarjetaGrabacion = TarjetaControl(ctx, geo, acc, com.geol.pixelcaps.R.drawable.tb_player_stop, Avisos.ROJO, com.geol.pixelcaps.R.drawable.tb_player_stop)
         microfono = PildoraMicrofono(ctx, geo, acc)
         camara = PildoraCamara(ctx, geo)
+        dividida = com.geol.pixelcaps.isla.contenido.IslaDividida(ctx, geo)
         aviso = ContenidoAviso(ctx, geo, 2.4f, elastico = false)
         avisoAncho = ContenidoAviso(ctx, geo, 2.6f, elastico = true)
         desbloqueo = ContenidoDesbloqueo(ctx, geo)
         todos = listOf(
             tarjeta, pildoraMusica, mensaje, mensajeAbierto, llamada, llamadaEntrante, tarjetaLlamada, tiempo,
-            navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, desbloqueo,
+            navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, desbloqueo, dividida,
         )
         for (c in todos) vista.registrar(c.vista, geo.rect(c.disposicion(geo)))
+        vista.registrar(dividida.burbuja, dividida.rectBurbuja)
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
     }
 
@@ -139,7 +153,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 pruebas = null
                 ventana.reconfigurar(geometria)
                 construir()
-                if (!suspendida) mostrar(ultima)
+                mostrar(ultima)
             } else {
                 // Ahora solo el que se ve; el resto, de a uno cuando el hilo esté libre entre
                 // cuadros (así un cambio de ajustes no recarga un solo cuadro con todo).
@@ -170,68 +184,121 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (si) {
             vista.ocultarYa()
             actual = null
-        } else {
-            mostrar(ultima)
         }
+        mostrar(ultima)
     }
 
-    fun mostrar(a: Actividad?, forzar: Boolean = false) {
+    /** Suspendida solo por pantalla completa u horizontal: las llamadas entrantes igual se ven. */
+    var soloLlamadas = false
+        set(v) { if (field != v) { field = v; mostrar(ultima) } }
+
+    /** Segunda actividad fija (para la isla dividida). */
+    private var segunda: Actividad? = null
+    /** Parte de la isla dividida que el usuario tocó: se ve sola (alargada) un momento. */
+    private var enfocada: TipoEstado? = null
+    private val desenfocar = Runnable { enfocada = null; refrescar() }
+
+    fun mostrar(a: Actividad?, b: Actividad? = segunda, forzar: Boolean = false) {
         ultima = a
+        segunda = b
         prueba = false
         // Lo abierto vale solo para ese mensaje: con cualquier otra cosa vuelve a compacto.
         if (a !is Mensaje || a.clave != claveAbierto) claveAbierto = null
-        if (suspendida) return
-        val c: Contenido? = when (a) {
-            // Isla vacía. Se recuerda la última canción: si vuelve la misma (por ejemplo, al salir
-            // de su app), vuelve compacta; la tarjeta sale con una canción nueva o al reanudar.
-            null -> null
-            is Musica -> {
-                // Canción nueva o vuelve a sonar: tarjeta grande un momento.
-                if (a.clave != claveMusica || (a.sonando && !sonabaMusica)) expandir()
-                claveMusica = a.clave
-                sonabaMusica = a.sonando
-                tarjeta.mostrar(a)
-                pildoraMusica.mostrar(a)
-                if (musicaExpandida) tarjeta else pildoraMusica
+        if (suspendida) {
+            // Viendo un video o en horizontal: solo una llamada entrante, como tarjeta flotante.
+            val llamadaEntrante = (a as? Llamada)?.takeIf { it.entrante && soloLlamadas }
+            val c = llamadaEntrante?.let { contenidoDe(it) }
+            if (c === actual) return
+            actual = c
+            if (c == null) vista.ocultarYa() else {
+                recursos?.let { r -> if (c.recursos !== r) c.aplicar(r) }
+                vista.mostrar(c.disposicion(ventana.geo), c.vista)
             }
-            is Mensaje -> (if (a.clave == claveAbierto) mensajeAbierto else mensaje).also { it.mostrar(a) }
-            is Llamada -> when {
-                a.entrante -> llamadaEntrante.also { it.mostrar(a) }
-                expandida == TipoEstado.LLAMADA -> tarjetaLlamada.also {
-                    it.mostrar(a.nombre.ifEmpty { ctx.getString(com.geol.pixelcaps.R.string.llamada_en_curso) }, a.inicio, a.colgar, a.abrir)
-                }
-                else -> llamada.also { it.mostrar(a) }
-            }
-            is Navegacion -> navegacion.also { it.mostrar(a) }
-            is Grabacion -> if (expandida == TipoEstado.GRABACION) {
-                tarjetaGrabacion.also { it.mostrar(ctx.getString(com.geol.pixelcaps.R.string.grabando), a.inicio, a.detener, a.abrir) }
-            } else grabacion.also { it.mostrar(a) }
-            is Microfono -> microfono
-            Camara -> camara
-            is Tiempo -> tiempo.also { it.mostrar(a) }
-            is Carga -> aviso.also { it.mostrar(Avisos.carga(ctx, a.porcentaje)) }
-            is Aviso -> when {
-                a.tipo == TipoEstado.DESBLOQUEO -> desbloqueo
-                a.elastico -> avisoAncho.also { it.mostrar(a) }
-                else -> aviso.also { it.mostrar(a) }
-            }
+            return
         }
-        if (expandida != null && a?.tipo != expandida) expandida = null
-        if (a !is Musica && musicaExpandida) {
-            // Otro estado tapó la tarjeta: al volver, la música vuelve como píldora.
+
+        // Música (vaya en la pastilla o en la burbuja): canción nueva o vuelve a sonar → tarjeta un momento.
+        val m = (a as? Musica) ?: (b as? Musica)
+        if (m != null) {
+            if (m.clave != claveMusica || (m.sonando && !sonabaMusica)) expandir()
+            claveMusica = m.clave
+            sonabaMusica = m.sonando
+            tarjeta.mostrar(m)
+            pildoraMusica.mostrar(m)
+        }
+        if (enfocada != null && a?.tipo != enfocada && b?.tipo != enfocada) enfocada = null
+        if (expandida != null && a?.tipo != expandida && b?.tipo != expandida) expandida = null
+        if (m == null && musicaExpandida) {
+            // Otro estado tapó la tarjeta: al volver, la música vuelve compacta.
             manejador.removeCallbacks(colapsarMusica)
             musicaExpandida = false
         }
+
+        // ¿Qué actividad se ve sola? La principal, salvo que el usuario haya elegido la segunda.
+        val vis = when {
+            b == null -> a
+            enfocada == b.tipo -> b
+            musicaExpandida && b is Musica -> b
+            expandida != null && expandida == b.tipo -> b
+            else -> a
+        }
+        // Dos actividades fijas y ninguna expandida o elegida: isla dividida (forma C).
+        val dividir = a != null && b != null && !a.tipo.temporal && enfocada == null && expandida == null &&
+            !musicaExpandida && !(a is Llamada && a.entrante)
+
+        val c: Contenido? = if (dividir) dividida.also { it.mostrar(a!!, b!!) } else contenidoDe(vis)
+
         if (c === actual && !forzar) {
             // Otro aviso del mismo tipo (por ejemplo, de silencio a vibración): un rebote.
-            if (a is Aviso || a is Carga) vista.rebote()
+            if (vis is Aviso || vis is Carga) vista.rebote()
             return
         }
         // Por si aún no le tocó en la cola de "hilo libre": se pone al día antes de mostrarse.
         val r = recursos
         if (c != null && r != null && c.recursos !== r) { porAplicar.remove(c); c.aplicar(r) }
         actual = c
-        if (c == null) vista.ocultar() else vista.mostrar(c.disposicion(ventana.geo), c.vista)
+        when {
+            c == null -> vista.ocultar()
+            c === dividida -> vista.mostrar(c.disposicion(ventana.geo), listOf(dividida.vista, dividida.burbuja))
+            else -> vista.mostrar(c.disposicion(ventana.geo), c.vista)
+        }
+    }
+
+    /** Contenido (y forma) para una actividad sola. */
+    private fun contenidoDe(a: Actividad?): Contenido? = when (a) {
+        null -> null
+        is Musica -> if (musicaExpandida) tarjeta else pildoraMusica
+        is Mensaje -> (if (a.clave == claveAbierto) mensajeAbierto else mensaje).also { it.mostrar(a) }
+        is Llamada -> when {
+            a.entrante -> llamadaEntrante.also { it.mostrar(a) }
+            expandida == TipoEstado.LLAMADA -> tarjetaLlamada.also {
+                it.mostrar(a.nombre.ifEmpty { ctx.getString(com.geol.pixelcaps.R.string.llamada_en_curso) }, a.inicio, a.colgar, a.abrir)
+            }
+            else -> llamada.also { it.mostrar(a) }
+        }
+        is Navegacion -> navegacion.also { it.mostrar(a) }
+        is Grabacion -> if (expandida == TipoEstado.GRABACION) {
+            tarjetaGrabacion.also { it.mostrar(ctx.getString(com.geol.pixelcaps.R.string.grabando), a.inicio, a.detener, a.abrir) }
+        } else grabacion.also { it.mostrar(a) }
+        is Microfono -> microfono
+        Camara -> camara
+        is Tiempo -> tiempo.also { it.mostrar(a) }
+        is Carga -> aviso.also { it.mostrar(Avisos.carga(ctx, a.porcentaje)) }
+        is Aviso -> when {
+            a.tipo == TipoEstado.DESBLOQUEO -> desbloqueo
+            a.elastico -> avisoAncho.also { it.mostrar(a) }
+            else -> aviso.also { it.mostrar(a) }
+        }
+    }
+
+    /** Toque en una parte de la isla dividida: esa actividad se ve sola y alargada unos segundos. */
+    private fun enfocar(t: TipoEstado?) {
+        t ?: return
+        acc.vibrar(false)
+        enfocada = t
+        manejador.removeCallbacks(desenfocar)
+        manejador.postDelayed(desenfocar, ENFOQUE_MS)
+        refrescar()
     }
 
     /** Tarjeta de música expandida durante [com.geol.pixelcaps.config.Ajustes.musicaTarjetaMs]; tocarla reinicia el tiempo. */
@@ -249,7 +316,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
 
     /** Llamada o grabación en curso: tarjeta grande con sus controles (deslizar hacia arriba la compacta). */
     fun expandirActividad(t: TipoEstado) {
-        if (ultima?.tipo != t) return
+        if (ultima?.tipo != t && segunda?.tipo != t) return
+        manejador.removeCallbacks(desenfocar)
         expandida = t
         refrescar()
     }
@@ -260,13 +328,20 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (expandida != null) { expandida = null; cambio = true }
         if (musicaExpandida) { manejador.removeCallbacks(colapsarMusica); musicaExpandida = false; cambio = true }
         if (claveAbierto != null) { claveAbierto = null; cambio = true }
+        if (enfocada != null) { manejador.removeCallbacks(desenfocar); enfocada = null; cambio = true }
         if (cambio) { acc.vibrar(false); refrescar() }
     }
 
     fun expandirMusica() {
+        manejador.removeCallbacks(desenfocar)
         expandir()
         refrescar()
     }
 
-    private fun refrescar() = mostrar(ultima)
+    private fun refrescar() = mostrar(ultima, segunda)
+
+    private companion object {
+        /** Cuánto se ve sola la parte tocada de la isla dividida antes de volver a dividirse. */
+        const val ENFOQUE_MS = 5000L
+    }
 }

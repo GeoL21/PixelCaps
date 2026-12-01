@@ -11,7 +11,11 @@ import java.util.EnumMap
  *    cola ordenados por prioridad.
  * Todo por eventos: el único temporizador es el fin del temporal actual (un postDelayed).
  */
-class Arbitro(private val manejador: Handler, private val salida: (Actividad?) -> Unit) {
+class Arbitro(
+    private val manejador: Handler,
+    /** (principal, segunda): la segunda es la siguiente actividad fija, para la isla dividida. */
+    private val salida: (Actividad?, Actividad?) -> Unit,
+) {
 
     var orden: List<TipoEstado> = TipoEstado.ORDEN_POR_DEFECTO
         set(v) { field = v; decidir() }
@@ -85,15 +89,19 @@ class Arbitro(private val manejador: Handler, private val salida: (Actividad?) -
 
     fun decidir() {
         val t = temporal
-        val elegido: Actividad? = if (t != null && !llamadaActiva()) t else {
-            var mejor: Actividad? = null
-            for ((tipo, a) in fijos) {
-                if (tipo !in habilitados) continue
-                if (mejor == null || indice(tipo) < indice(mejor.tipo)) mejor = a
+        // Las fijas ordenadas por la prioridad del usuario: la primera va en la pastilla y la
+        // segunda en la burbuja. Un temporal (aviso, mensaje) se muestra solo, encima de todo.
+        var mejor: Actividad? = null
+        var segunda: Actividad? = null
+        for ((tipo, a) in fijos) {
+            if (tipo !in habilitados) continue
+            when {
+                mejor == null || indice(tipo) < indice(mejor.tipo) -> { segunda = mejor; mejor = a }
+                segunda == null || indice(tipo) < indice(segunda.tipo) -> segunda = a
             }
-            mejor
         }
-        ultimo = elegido
-        salida(elegido)
+        if (t != null && !llamadaActiva()) { mejor = t; segunda = null }
+        ultimo = mejor
+        salida(mejor, segunda)
     }
 }

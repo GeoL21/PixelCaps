@@ -419,8 +419,24 @@ fun abrirNotificaciones(ctx: Context) = abrir(
     Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
 )
 
-/** Un clic: los ajustes de notificaciones de otra app (para quitar su ventana emergente). */
-fun abrirNotificacionesDe(ctx: Context, paquete: String) = abrir(
+/**
+ * Un clic: los ajustes de notificaciones de otra app (para quitar su ventana emergente).
+ * Si la app tiene su propia pantalla de notificaciones (WhatsApp: "Notificaciones en alta
+ * prioridad"), se abre esa; si no, la de Android para esa app.
+ */
+fun abrirNotificacionesDe(ctx: Context, paquete: String) {
+    // La pantalla se anuncia sin la categoría DEFAULT (es para el sistema): se busca su nombre
+    // exacto y se abre directo.
+    val busca = Intent(Intent.ACTION_MAIN).addCategory(android.app.Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES).setPackage(paquete)
+    val act = ctx.packageManager.queryIntentActivities(busca, 0).firstOrNull()?.activityInfo
+    if (act != null && act.exported) {
+        val propia = Intent(busca).setClassName(act.packageName, act.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { ctx.startActivity(propia) }.isSuccess) return
+    }
+    abrirNotificacionesAndroid(ctx, paquete)
+}
+
+private fun abrirNotificacionesAndroid(ctx: Context, paquete: String) = abrir(
     ctx,
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, paquete)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -444,14 +460,15 @@ fun GrupoNotificacionesDobles(conTexto: Boolean = true) {
             stringResource(R.string.dobles_texto), color = LocalColores.current.texto2, fontSize = 15.sp,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
         )
-        for ((paquete, titulo, icono) in listOf(
-            Triple("com.whatsapp", R.string.dobles_whatsapp, R.drawable.tb_brand_whatsapp),
-            Triple("org.telegram.messenger", R.string.dobles_telegram, R.drawable.tb_brand_telegram),
+        for ((paquete, titulo, icono, pista) in listOf(
+            listOf("com.whatsapp", R.string.dobles_whatsapp, R.drawable.tb_brand_whatsapp, R.string.dobles_whatsapp_pista),
+            listOf("org.telegram.messenger", R.string.dobles_telegram, R.drawable.tb_brand_telegram, R.string.dobles_telegram_pista),
         )) {
+            paquete as String; titulo as Int; icono as Int; pista as Int
             val hay = instalada(ctx, paquete)
             Fila(
                 stringResource(titulo),
-                if (hay) null else stringResource(R.string.dobles_no_instalada),
+                stringResource(if (hay) pista else R.string.dobles_no_instalada),
                 alPulsar = if (hay) ({ abrirNotificacionesDe(ctx, paquete) }) else null,
                 icono = icono,
             )

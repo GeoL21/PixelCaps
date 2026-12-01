@@ -79,7 +79,10 @@ fun PantallaEstados(a: Ajustes, cambiar: Cambiar, alElegirApps: () -> Unit) {
         )
     }
     // En la isla: atajos para quitar la ventana emergente de Android y no ver el mensaje dos veces.
-    if (a.mensajesEnIsla) GrupoNotificacionesDobles(conTexto = false)
+    if (a.mensajesEnIsla) {
+        GrupoNotificacionesDobles(conTexto = false)
+        ChatsConVentana()
+    }
     Encabezado(res.getString(R.string.estados_encabezado))
     Grupo {
         for (t in TipoEstado.entries) {
@@ -472,6 +475,46 @@ fun GrupoNotificacionesDobles(conTexto: Boolean = true) {
                 alPulsar = if (hay) ({ abrirNotificacionesDe(ctx, paquete) }) else null,
                 icono = icono,
             )
+        }
+    }
+}
+
+/**
+ * Chats que todavía sacan la ventana emergente de Android (los de notificación personalizada
+ * no cambian con el ajuste general). Cada fila abre directo el ajuste de ese chat.
+ */
+@Composable
+fun ChatsConVentana() {
+    val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
+    var chats by remember { mutableStateOf(com.geol.pixelcaps.servicio.Ventanas.leer(ctx)) }
+    androidx.compose.runtime.DisposableEffect(ctx) {
+        val p = com.geol.pixelcaps.servicio.Ventanas.prefs(ctx)
+        val oyente = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            chats = com.geol.pixelcaps.servicio.Ventanas.leer(ctx)
+        }
+        p.registerOnSharedPreferenceChangeListener(oyente)
+        onDispose { p.unregisterOnSharedPreferenceChangeListener(oyente) }
+    }
+    if (chats.isEmpty()) return
+    Encabezado(res.getString(R.string.ventanas_titulo))
+    Grupo {
+        Text(
+            res.getString(R.string.ventanas_texto), color = LocalColores.current.texto2, fontSize = 15.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        )
+        for (c in chats) {
+            val icono = if (c.paquete.startsWith("org.telegram")) R.drawable.tb_brand_telegram else R.drawable.tb_brand_whatsapp
+            Fila(c.nombre, res.getString(R.string.ventanas_fila), alPulsar = {
+                com.geol.pixelcaps.servicio.Ventanas.quitar(ctx, c)
+                abrir(
+                    ctx,
+                    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, c.paquete)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, c.canal),
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.paquete),
+                )
+            }, icono = icono)
         }
     }
 }

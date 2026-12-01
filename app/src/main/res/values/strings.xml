@@ -258,4 +258,7 @@
     <string name="mensajes_stock_det">Messages only show as a normal Android notification. The island stays for music, calls, timers and system alerts.</string>
     <string name="dobles_whatsapp_pista">Turn off \"High priority notifications\" in Messages and in Groups</string>
     <string name="dobles_telegram_pista">Turn off \"Pop on screen\" in Private chats and Groups</string>
+    <string name="ventanas_titulo">Chats that still pop up</string>
+    <string name="ventanas_texto">These chats have their own notification settings, so they still show the Android pop-up. Tap each one and turn off \"Pop on screen\".</string>
+    <string name="ventanas_fila">Open this chat\'s notification settings</string>
 </resources>

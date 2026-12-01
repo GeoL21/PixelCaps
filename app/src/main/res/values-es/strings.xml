@@ -257,4 +257,7 @@
     <string name="mensajes_stock_det">Los mensajes salen solo como notificación normal de Android. La isla queda para música, llamadas, temporizador y avisos del sistema.</string>
     <string name="dobles_whatsapp_pista">Desactiva «Notificaciones en alta prioridad» en Mensajes y en Grupos</string>
     <string name="dobles_telegram_pista">Desactiva «Mostrar en la pantalla» en Chats privados y en Grupos</string>
+    <string name="ventanas_titulo">Chats que todavía muestran ventana</string>
+    <string name="ventanas_texto">Estos chats tienen notificación personalizada y siguen mostrando la ventana de Android. Toca cada uno y desactiva «Mostrar en la pantalla».</string>
+    <string name="ventanas_fila">Abrir el ajuste de notificaciones de este chat</string>
 </resources>

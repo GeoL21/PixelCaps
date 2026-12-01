@@ -60,7 +60,7 @@ class Recursos(ctx: Context, val ajustes: Ajustes) {
             val acento = t.p(80)
             return base.copy(
                 texto = t.n(95),
-                texto2 = t.s(80),
+                texto2 = t.s(85),
                 acento = acento,
                 pista = (acento and 0x00FFFFFF) or 0x52000000,
                 iconos = Colores.ICONOS_POR_DEFECTO.mapValues { (_, ci) -> ci.copy(fondo = t.p(25), icono = t.p(85)) },

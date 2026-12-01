@@ -49,7 +49,8 @@ data class ColoresApp(
             tarjetaAlta = e.surfaceContainerHighest,
             linea = e.outlineVariant,
             texto = e.onSurface,
-            texto2 = e.onSurfaceVariant,
+            // Un poco más cerca del texto principal que el gris de Material: se lee mejor (claro y oscuro).
+            texto2 = androidx.compose.ui.graphics.lerp(e.onSurfaceVariant, e.onSurface, 0.25f),
             acento = e.primary,
             sobreAcento = e.onPrimary,
             contenedor = e.secondaryContainer,

@@ -112,7 +112,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         tiempo = PildoraTiempo(ctx, geo, acc)
         navegacion = PildoraNavegacion(ctx, geo, acc)
         grabacion = PildoraGrabacion(ctx, geo, acc)
-        tarjetaGrabacion = TarjetaControl(ctx, geo, acc, com.geol.pixelcaps.R.drawable.tb_player_record, Avisos.ROJO, com.geol.pixelcaps.R.drawable.tb_player_stop)
+        tarjetaGrabacion = TarjetaControl(ctx, geo, acc, com.geol.pixelcaps.R.drawable.tb_player_record, Avisos.ROJO, com.geol.pixelcaps.R.drawable.tb_player_stop) {
+            ((ultima as? Grabacion) ?: (segunda as? Grabacion))?.let { acc.grabacionDetenida(it.inicio) }
+        }
         microfono = PildoraMicrofono(ctx, geo, acc)
         camara = PildoraCamara(ctx, geo)
         dividida = com.geol.pixelcaps.isla.contenido.IslaDividida(ctx, geo)

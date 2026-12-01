@@ -30,6 +30,8 @@ interface Acciones {
     fun buscar(m: Musica, ms: Long) {}
     /** Vibración muy suave de recorrido (como los tics de un control deslizante). */
     fun tic() {}
+    /** Se pulsó detener en la grabación que empezó en [inicio]: se quita ya y no vuelve. */
+    fun grabacionDetenida(inicio: Long) {}
     /** Mantiene abierta la tarjeta de música sin redibujarla (mientras se arrastra la barra). */
     fun mantenerMusica() {}
 }

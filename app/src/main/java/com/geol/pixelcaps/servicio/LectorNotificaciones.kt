@@ -26,6 +26,17 @@ object LectorNotificaciones {
     private var claveTiempo: String? = null
     private var claveNavegacion: String? = null
     private var claveGrabacion: String? = null
+    /** Inicio de la grabación que el usuario detuvo desde la isla (para ignorar sus últimas actualizaciones). */
+    private var grabacionDetenida = 0L
+
+    private var grabacionActual: Long? = null
+
+    fun olvidarGrabacion(inicio: Long, a: Arbitro) {
+        grabacionDetenida = inicio
+        grabacionActual = null
+        claveGrabacion = null
+        a.quitar(TipoEstado.GRABACION)
+    }
 
     /** @param inicial true al reconstruir el estado al conectar: no se muestran mensajes viejos. */
     fun procesar(sbn: StatusBarNotification, a: Arbitro, inicial: Boolean, paqueteFrente: String?) {
@@ -49,8 +60,11 @@ object LectorNotificaciones {
         ) {
             navegacion(sbn, a); return
         }
-        if (pkg == SYSTEMUI && n.channelId?.contains("screen_record", true) == true && (n.flags and Notification.FLAG_ONGOING_EVENT) != 0) {
-            grabacion(sbn, a); return
+        if (pkg == SYSTEMUI && n.channelId?.contains("screen_record", true) == true) {
+            if ((n.flags and Notification.FLAG_ONGOING_EVENT) != 0) grabacion(sbn, a)
+            // "Se guardó la grabación": terminó (aunque se haya detenido fuera de la isla).
+            else if (!inicial) grabacionActual?.let { olvidarGrabacion(it, a) }
+            return
         }
         if (pkg == GMS && n.channelId == CANAL_QUICK_SHARE) {
             archivo(sbn, a, inicial); return
@@ -78,6 +92,9 @@ object LectorNotificaciones {
         val n = sbn.notification
         // Antes de empezar, SystemUI muestra una cuenta atrás sin "when" útil: se espera a grabar.
         if (n.`when` <= 0L) return
+        // Al detener, SystemUI actualiza una vez más la notificación (con el mismo inicio) antes de
+        // guardar: no es una grabación nueva.
+        if (n.`when` == grabacionDetenida) return
         if (com.geol.pixelcaps.BuildConfig.DEBUG) android.util.Log.d(
             "PixelCaps",
             "Grabación: when=${n.`when`} acciones=${n.actions?.joinToString { "${it.title}" }} contenido=${n.contentIntent} " +
@@ -85,6 +102,7 @@ object LectorNotificaciones {
         )
         val detener = n.actions?.firstOrNull()?.actionIntent ?: n.contentIntent
         claveGrabacion = sbn.key
+        grabacionActual = n.`when`
         a.fijar(com.geol.pixelcaps.estado.Grabacion(sbn.key, n.`when`, detener, n.contentIntent))
     }
 

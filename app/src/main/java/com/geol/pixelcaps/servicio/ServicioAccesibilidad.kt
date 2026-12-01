@@ -285,6 +285,8 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun mantenerMusica() { presentador?.mantenerMusica() }
 
+    override fun grabacionDetenida(inicio: Long) { arbitro?.let { LectorNotificaciones.olvidarGrabacion(inicio, it) } }
+
     override fun vibrar(largo: Boolean) {
         ventana?.vista?.performHapticFeedback(
             if (largo) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CONTEXT_CLICK,

@@ -238,6 +238,8 @@ class TarjetaControl(
     iconoRes: Int,
     private val color: Int,
     botonRes: Int,
+    /** Después de pulsar el botón (por ejemplo, olvidar la grabación detenida). */
+    private val despues: (() -> Unit)? = null,
 ) : Contenido() {
     private val disp = geo.tarjetaDe(geo.despejeCamara + ctx.dp(84f))
     override val forma = Forma(disp.ancho, disp.alto)
@@ -280,7 +282,7 @@ class TarjetaControl(
             "PixelCaps", "Tarjeta: toque ($x, $y) botón=${boton.left},${boton.top} ${boton.width}x${boton.height} en=${dentro(boton, vista, x, y, ctx.dp(8f))} acción=${accion != null}",
         )
         val a = accion
-        if (a != null && dentro(boton, vista, x, y, ctx.dp(8f))) acc.enviar(a) else acc.enviar(abrir)
+        if (a != null && dentro(boton, vista, x, y, ctx.dp(8f))) { if (acc.enviar(a)) despues?.invoke() } else acc.enviar(abrir)
     }
 
     override fun visible(si: Boolean) { tiempo.activo = si }

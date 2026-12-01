@@ -45,6 +45,7 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
     }
     private val toque = VentanaToque(
         ctx, { x, y -> vista.alTocar?.invoke(x, y) }, { vista.alMantener?.invoke() }, { vista.alDeslizarArriba?.invoke() },
+        { x, y, fin -> vista.alArrastrar?.invoke(x, y, fin) },
     )
 
     private val modo120: Int = buscarModo120()

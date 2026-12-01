@@ -50,6 +50,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     var alMantener: (() -> Unit)? = null
     /** Deslizar hacia arriba sobre la isla (compactar). */
     var alDeslizarArriba: (() -> Unit)? = null
+    var alArrastrar: ((Float, Float, Boolean) -> Unit)? = null
 
     /** Avisa cuando un contenido empieza a verse (true) o deja de verse (false). */
     var alCambiarVisible: ((View, Boolean) -> Unit)? = null

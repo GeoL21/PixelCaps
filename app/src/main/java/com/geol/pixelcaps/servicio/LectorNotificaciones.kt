@@ -19,6 +19,8 @@ object LectorNotificaciones {
 
     private const val RELOJ = "com.google.android.deskclock"
     private const val GMS = "com.google.android.gms"
+    private const val MAPS = "com.google.android.apps.maps"
+    private const val SYSTEMUI = "com.android.systemui"
     private const val CANAL_QUICK_SHARE = "nearby_sharing_file"
     private val TELEGRAM = setOf("org.telegram.messenger", "org.telegram.messenger.web")
     private val WHATSAPP = setOf("com.whatsapp", "com.whatsapp.w4b")
@@ -30,6 +32,8 @@ object LectorNotificaciones {
     private val vistos = HashMap<String, Int>()
     private var claveLlamada: String? = null
     private var claveTiempo: String? = null
+    private var claveNavegacion: String? = null
+    private var claveGrabacion: String? = null
 
     /** @param inicial true al reconstruir el estado al conectar: no se muestran mensajes viejos. */
     fun procesar(sbn: StatusBarNotification, a: Arbitro, inicial: Boolean, paqueteFrente: String?) {
@@ -48,6 +52,14 @@ object LectorNotificaciones {
             tiempo(sbn, a); return
         }
 
+        if (pkg == MAPS && (n.flags and Notification.FLAG_ONGOING_EVENT) != 0 &&
+            (n.category == Notification.CATEGORY_NAVIGATION || n.channelId?.contains("navigation", true) == true)
+        ) {
+            navegacion(sbn, a); return
+        }
+        if (pkg == SYSTEMUI && n.channelId?.contains("screen_record", true) == true && (n.flags and Notification.FLAG_ONGOING_EVENT) != 0) {
+            grabacion(sbn, a); return
+        }
         if (pkg == GMS && n.channelId == CANAL_QUICK_SHARE) {
             archivo(sbn, a, inicial); return
         }
@@ -83,6 +95,31 @@ object LectorNotificaciones {
         )
     }
 
+    /** Google Maps navegando: la flecha del giro viene como ícono grande; la distancia, como título. */
+    private fun navegacion(sbn: StatusBarNotification, a: Arbitro) {
+        val n = sbn.notification
+        val x = n.extras
+        claveNavegacion = sbn.key
+        a.fijar(
+            com.geol.pixelcaps.estado.Navegacion(
+                sbn.key, n.getLargeIcon(),
+                x.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "",
+                x.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: "",
+                n.contentIntent,
+            ),
+        )
+    }
+
+    /** Grabación de pantalla del sistema: el tiempo corre desde "when"; la acción es "Detener". */
+    private fun grabacion(sbn: StatusBarNotification, a: Arbitro) {
+        val n = sbn.notification
+        // Antes de empezar, SystemUI muestra una cuenta atrás sin "when" útil: se espera a grabar.
+        if (n.`when` <= 0L) return
+        val detener = n.actions?.firstOrNull()?.actionIntent ?: n.contentIntent
+        claveGrabacion = sbn.key
+        a.fijar(com.geol.pixelcaps.estado.Grabacion(sbn.key, n.`when`, detener, n.contentIntent))
+    }
+
     /** Quick Share: avisa cuando termina de recibir (notificación sin progreso ni "en curso"). */
     private fun archivo(sbn: StatusBarNotification, a: Arbitro, inicial: Boolean) {
         val n = sbn.notification
@@ -100,6 +137,8 @@ object LectorNotificaciones {
         when (sbn.key) {
             claveLlamada -> { claveLlamada = null; a.quitar(TipoEstado.LLAMADA) }
             claveTiempo -> { claveTiempo = null; a.quitar(TipoEstado.TEMPORIZADOR) }
+            claveNavegacion -> { claveNavegacion = null; a.quitar(TipoEstado.NAVEGACION) }
+            claveGrabacion -> { claveGrabacion = null; a.quitar(TipoEstado.GRABACION) }
             else -> vistos.remove(sbn.key)
         }
     }
@@ -166,8 +205,19 @@ object LectorNotificaciones {
                 val t = ac.title?.toString()?.lowercase() ?: ""
                 listOf("colgar", "finalizar", "rechazar", "hang up", "end", "decline").any { it in t }
             }?.actionIntent
+        val persona = x.getParcelable("android.callPerson", Person::class.java)
+        val aceptar = x.getParcelable("android.answerIntent", PendingIntent::class.java)
+            ?: n.actions?.firstOrNull { ac ->
+                val t = ac.title?.toString()?.lowercase() ?: ""
+                listOf("contestar", "responder", "aceptar", "answer", "accept").any { it in t }
+            }?.actionIntent
         claveLlamada = sbn.key
-        a.fijar(Llamada(sbn.key, nombre, if (corre) n.`when` else 0L, entrante, colgar, n.contentIntent))
+        a.fijar(
+            Llamada(
+                sbn.key, nombre, if (corre) n.`when` else 0L, entrante, colgar, n.contentIntent,
+                aceptar = if (entrante) aceptar else null, foto = persona?.icon ?: n.getLargeIcon(), paquete = sbn.packageName,
+            ),
+        )
     }
 
     /**

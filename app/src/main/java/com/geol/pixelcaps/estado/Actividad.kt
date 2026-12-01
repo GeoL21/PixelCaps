@@ -25,6 +25,8 @@ class Musica(
     /** elapsedRealtime de la última posición conocida (como PlaybackState). */
     private val actualizadoEn: Long,
     val controlador: MediaController?,
+    /** Color dominante de la carátula (para el ecualizador); 0 = usar el acento. */
+    val colorArte: Int = 0,
 ) : Actividad, ProveedorProgreso {
     override val tipo get() = TipoEstado.MUSICA
 
@@ -73,8 +75,45 @@ class Llamada(
     val entrante: Boolean,
     val colgar: PendingIntent?,
     val abrir: PendingIntent?,
+    /** Contestar (solo entrante, si la notificación lo trae). */
+    val aceptar: PendingIntent? = null,
+    val foto: android.graphics.drawable.Icon? = null,
+    /** App de la llamada (teléfono, WhatsApp, Telegram…). */
+    val paquete: String = "",
 ) : Actividad {
     override val tipo get() = TipoEstado.LLAMADA
+}
+
+/** Navegación de Google Maps: flecha del giro, distancia y calle. */
+class Navegacion(
+    val clave: String,
+    val flecha: android.graphics.drawable.Icon?,
+    val distancia: String,
+    val calle: String,
+    val abrir: PendingIntent?,
+) : Actividad {
+    override val tipo get() = TipoEstado.NAVEGACION
+}
+
+/** Grabación de pantalla del sistema: punto rojo y tiempo. */
+class Grabacion(
+    val clave: String,
+    /** Hora de reloj (ms) en que empezó. */
+    val inicio: Long,
+    val detener: PendingIntent?,
+    val abrir: PendingIntent?,
+) : Actividad {
+    override val tipo get() = TipoEstado.GRABACION
+}
+
+/** Alguna app está grabando audio con el micrófono (fuera de una llamada). */
+class Microfono(val desde: Long) : Actividad {
+    override val tipo get() = TipoEstado.MICROFONO
+}
+
+/** Alguna app está usando una cámara. */
+object Camara : Actividad {
+    override val tipo get() = TipoEstado.CAMARA
 }
 
 class Tiempo(

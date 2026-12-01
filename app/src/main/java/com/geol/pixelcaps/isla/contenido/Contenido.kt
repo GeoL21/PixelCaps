@@ -28,6 +28,10 @@ interface Acciones {
     /** Cierra ya el mensaje o la carga que se está viendo. */
     fun cerrarTemporal()
     fun vibrar(largo: Boolean)
+    /** Muestra la tarjeta grande de una actividad en curso (llamada, grabación). */
+    fun expandir(t: TipoEstado) {}
+    /** Salta a [ms] dentro de la canción. */
+    fun buscar(m: Musica, ms: Long) {}
 }
 
 /** Un contenido de la isla: su vista (colocada una vez), su forma y cómo responde a toques. */
@@ -82,6 +86,8 @@ abstract class Contenido {
     /** Toque en (x, y) relativo a la forma. */
     open fun tocar(x: Float, y: Float) {}
     open fun mantener() {}
+    /** Arrastre con el dedo (x, y relativos a la forma). Devuelve true si lo usó. */
+    open fun arrastrar(x: Float, y: Float, fin: Boolean): Boolean = false
     /** Empieza (true) o deja (false) de verse: aquí se encienden y apagan los relojes y la onda. */
     open fun visible(si: Boolean) {}
 }

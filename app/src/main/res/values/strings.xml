@@ -238,4 +238,17 @@
     <string name="perm_cercanos">Nearby devices</string>
     <string name="perm_cercanos_ok">Headphone battery is shown</string>
     <string name="perm_cercanos_no">Optional: to show your headphone battery</string>
+    <string name="estado_navegacion">Navigation</string>
+    <string name="det_navegacion">Next turn from Google Maps</string>
+    <string name="estado_grabacion">Screen recording</string>
+    <string name="det_grabacion">Red dot and recording time</string>
+    <string name="estado_microfono">Microphone</string>
+    <string name="det_microfono">When an app records audio</string>
+    <string name="estado_camara">Camera</string>
+    <string name="det_camara">Green dot while an app uses the camera</string>
+    <string name="llamada_contestar">Answer</string>
+    <string name="llamada_colgar">Hang up</string>
+    <string name="grabacion_detener">Stop</string>
+    <string name="llamada_en_curso">Call in progress</string>
+    <string name="grabando">Recording</string>
 </resources>

@@ -32,6 +32,25 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
 
     private var arteClave: String? = null
     private var arte: Bitmap? = null
+    private var colorArte = 0
+
+    /** Color más vivo de la carátula (una vez por canción, sobre una copia de 12×12). */
+    private fun colorDominante(b: Bitmap): Int {
+        val m = runCatching { Bitmap.createScaledBitmap(b, 12, 12, true) }.getOrNull() ?: return 0
+        val hsv = FloatArray(3)
+        var mejor = 0; var puntos = 0f
+        for (y in 0 until 12) for (x in 0 until 12) {
+            val c = m.getPixel(x, y)
+            android.graphics.Color.colorToHSV(c, hsv)
+            if (hsv[2] < 0.35f) continue
+            val p = hsv[1] * hsv[2]
+            if (p > puntos) { puntos = p; mejor = c }
+        }
+        if (puntos < 0.12f) return 0 // carátula gris: se usa el acento
+        android.graphics.Color.colorToHSV(mejor, hsv)
+        hsv[2] = maxOf(hsv[2], 0.85f) // que se vea sobre el negro
+        return android.graphics.Color.HSVToColor(hsv)
+    }
 
     private val quitarPausada = Runnable { arbitro.quitar(TipoEstado.MUSICA) }
 
@@ -90,13 +109,16 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
             s == PlaybackState.STATE_SKIPPING_TO_PREVIOUS || s == PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM
     }
 
-    private fun reevaluar() {
+    fun reevaluar() {
         val controladores = escuchados.values.map { it.first }
         // La que suena gana; si ninguna suena, se mantiene la última (en pausa).
         val elegido = controladores.firstOrNull { sonando(it) }
             ?: actual?.takeIf { a -> controladores.any { it.sessionToken == a.sessionToken } }
         actual = elegido
-        if (elegido == null || elegido.metadata == null) {
+        // Como en iOS: si la app que reproduce está abierta al frente (YouTube, Facebook, la
+        // propia app de música), ya la estás viendo; la isla aparece al salir de ella.
+        val alFrente = elegido != null && elegido.packageName == Centro.paqueteFrente
+        if (elegido == null || elegido.metadata == null || alFrente) {
             manejador.removeCallbacks(quitarPausada)
             arbitro.quitar(TipoEstado.MUSICA)
             return
@@ -132,6 +154,7 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
             // Copia pequeña una vez por canción: la isla nunca escala imágenes grandes al dibujar.
             val lado = (56 * ctx.resources.displayMetrics.density).toInt()
             arte = b?.let { if (it.width > lado * 2) Bitmap.createScaledBitmap(it, lado, lado * it.height / it.width, true) else it }
+            colorArte = arte?.let { colorDominante(it) } ?: 0
         }
         return Musica(
             paquete = c.packageName,
@@ -144,6 +167,7 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
             velocidad = ps?.playbackSpeed ?: 1f,
             actualizadoEn = ps?.lastPositionUpdateTime?.takeIf { it > 0 } ?: SystemClock.elapsedRealtime(),
             controlador = c,
+            colorArte = colorArte,
         )
     }
 

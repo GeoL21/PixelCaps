@@ -54,6 +54,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     private var arbitro: Arbitro? = null
     private var musica: FuenteMusica? = null
     private var avisos: FuenteAvisos? = null
+    private var sensores: FuenteSensores? = null
     private var ahorro: Ahorro? = null
     private val alcance = MainScope()
     private var ultimaHuella: Int? = null
@@ -96,6 +97,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
         avisos = FuenteAvisos(this, arb, manejador) { ahorro?.suspendida == true }.also { it.iniciar() }
+        sensores = FuenteSensores(this, arb, manejador).also { it.iniciar() }
         val ah = Ahorro(this, manejador) { s ->
             p.suspender(s)
             if (!s) avisos?.islaActiva()
@@ -122,7 +124,10 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { revisarBarra(); avisos?.revisarBloqueo() }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let {
-                if (it != packageName) Centro.paqueteFrente = it
+                if (it != packageName && it != Centro.paqueteFrente) {
+                    Centro.paqueteFrente = it
+                    musica?.reevaluar() // la música de la app que está al frente no se muestra
+                }
                 ahorro?.appAlFrente(it)
             }
         }
@@ -183,6 +188,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         Log.i(TAG, "Servicio destruido (${System.identityHashCode(this)})")
         runCatching { unregisterReceiver(receptorCarga) }
         avisos?.detener()
+        sensores?.detener()
         ahorro?.detener()
         quitarPruebas?.invoke()
         Centro.desconectarIsla()
@@ -244,6 +250,10 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     override fun expandirMusica() { presentador?.expandirMusica() }
+
+    override fun expandir(t: TipoEstado) { presentador?.expandirActividad(t) }
+
+    override fun buscar(m: Musica, ms: Long) { m.controlador?.transportControls?.seekTo(ms) }
 
     override fun abrirMensaje() {
         presentador?.abrirMensaje()
@@ -314,6 +324,17 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             "aviso_auriculares_sin" -> a.temporal(Avisos.auriculares(this, -1))
             "aviso_desbloqueo" -> a.temporal(Avisos.desbloqueo())
             "aviso_archivo" -> a.temporal(Avisos.archivo("Foto.jpg"))
+            "entrante" -> a.fijar(com.geol.pixelcaps.estado.Llamada("e3", "Ana", 0L, true, null, null))
+            "navegacion" -> a.fijar(com.geol.pixelcaps.estado.Navegacion("e6", null, "250 m", "Calle 10", null))
+            "fin_navegacion" -> a.quitar(TipoEstado.NAVEGACION)
+            "grabacion" -> a.fijar(com.geol.pixelcaps.estado.Grabacion("e7", System.currentTimeMillis() - 12_000L, null, null))
+            "fin_grabacion" -> a.quitar(TipoEstado.GRABACION)
+            "microfono" -> a.fijar(com.geol.pixelcaps.estado.Microfono(0L))
+            "fin_microfono" -> a.quitar(TipoEstado.MICROFONO)
+            "camara" -> a.fijar(com.geol.pixelcaps.estado.Camara)
+            "fin_camara" -> a.quitar(TipoEstado.CAMARA)
+            "expandir_llamada" -> presentador?.expandirActividad(TipoEstado.LLAMADA)
+            "compactar" -> presentador?.compactar()
         }
     }
 

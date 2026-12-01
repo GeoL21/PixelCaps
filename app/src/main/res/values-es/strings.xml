@@ -237,4 +237,17 @@
     <string name="perm_cercanos">Dispositivos cercanos</string>
     <string name="perm_cercanos_ok">Se muestra la batería de los auriculares</string>
     <string name="perm_cercanos_no">Opcional: para mostrar la batería de los auriculares</string>
+    <string name="estado_navegacion">Navegación</string>
+    <string name="det_navegacion">Próximo giro de Google Maps</string>
+    <string name="estado_grabacion">Grabación de pantalla</string>
+    <string name="det_grabacion">Punto rojo y tiempo de grabación</string>
+    <string name="estado_microfono">Micrófono</string>
+    <string name="det_microfono">Cuando una app graba audio</string>
+    <string name="estado_camara">Cámara</string>
+    <string name="det_camara">Punto verde mientras una app usa la cámara</string>
+    <string name="llamada_contestar">Contestar</string>
+    <string name="llamada_colgar">Colgar</string>
+    <string name="grabacion_detener">Detener</string>
+    <string name="llamada_en_curso">Llamada en curso</string>
+    <string name="grabando">Grabando</string>
 </resources>

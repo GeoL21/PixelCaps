@@ -92,6 +92,10 @@ private fun detalleEstado(t: TipoEstado): Int = when (t) {
     TipoEstado.AURICULARES -> R.string.det_auriculares
     TipoEstado.DESBLOQUEO -> R.string.det_desbloqueo
     TipoEstado.ARCHIVOS -> R.string.det_archivos
+    TipoEstado.NAVEGACION -> R.string.det_navegacion
+    TipoEstado.GRABACION -> R.string.det_grabacion
+    TipoEstado.MICROFONO -> R.string.det_microfono
+    TipoEstado.CAMARA -> R.string.det_camara
 }
 
 // ---------------- 2. Colores ----------------

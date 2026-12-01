@@ -27,7 +27,10 @@ class VentanaToque(
     private val alMantener: Runnable,
     /** Deslizar hacia arriba (compactar la tarjeta). */
     private val alDeslizarArriba: Runnable,
+    /** Arrastre (x, y, terminó): por ejemplo, la barra de la música. */
+    private val alArrastrar: (Float, Float, Boolean) -> Unit = { _, _, _ -> },
 ) {
+    private var arrastrando = false
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private val hilo = HandlerThread("IslaToque").apply { start() }
     private val manejador = Handler(hilo.looper)
@@ -61,12 +64,32 @@ class VentanaToque(
                 return true
             }
             override fun onLongPress(e: MotionEvent) { principal.post(alMantener) }
+            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+                // Solo arrastres más horizontales que verticales (los verticales son "compactar").
+                if (!arrastrando && kotlin.math.abs(e2.x - (e1?.x ?: e2.x)) < kotlin.math.abs(e2.y - (e1?.y ?: e2.y))) return false
+                arrastrando = true
+                val x = e2.x; val y = e2.y
+                principal.post { alArrastrar(x, y, false) }
+                return true
+            }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (arrastrando) return false
                 if (vy < -600f && kotlin.math.abs(vy) > kotlin.math.abs(vx)) { principal.post(alDeslizarArriba); return true }
                 return false
             }
         }, manejador)
-        val v = View(ctx).apply { setOnTouchListener { _, e -> gestos.onTouchEvent(e) } }
+        val v = View(ctx).apply {
+            setOnTouchListener { _, e ->
+                val r = gestos.onTouchEvent(e)
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) arrastrando = false
+                if (arrastrando && (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL)) {
+                    arrastrando = false
+                    val x = e.x; val y = e.y
+                    principal.post { alArrastrar(x, y, true) }
+                }
+                r
+            }
+        }
         wm.addView(v, params)
         vista = v
     }

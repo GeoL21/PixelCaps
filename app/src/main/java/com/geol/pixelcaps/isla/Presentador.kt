@@ -19,9 +19,18 @@ import com.geol.pixelcaps.estado.Tiempo
 import com.geol.pixelcaps.isla.contenido.Acciones
 import com.geol.pixelcaps.isla.contenido.Contenido
 import com.geol.pixelcaps.isla.contenido.ContenidoMensaje
+import com.geol.pixelcaps.estado.Camara
+import com.geol.pixelcaps.estado.Grabacion
+import com.geol.pixelcaps.estado.Microfono
+import com.geol.pixelcaps.estado.Navegacion
+import com.geol.pixelcaps.isla.contenido.PildoraCamara
+import com.geol.pixelcaps.isla.contenido.PildoraGrabacion
 import com.geol.pixelcaps.isla.contenido.PildoraLlamada
+import com.geol.pixelcaps.isla.contenido.PildoraMicrofono
 import com.geol.pixelcaps.isla.contenido.PildoraMusica
+import com.geol.pixelcaps.isla.contenido.PildoraNavegacion
 import com.geol.pixelcaps.isla.contenido.PildoraTiempo
+import com.geol.pixelcaps.isla.contenido.TarjetaControl
 import com.geol.pixelcaps.isla.contenido.TarjetaMusica
 
 /**
@@ -40,7 +49,16 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     /** Clave del mensaje que el usuario abrió (para mostrar sus acciones). */
     private var claveAbierto: String? = null
     private lateinit var llamada: PildoraLlamada
+    private lateinit var llamadaEntrante: PildoraLlamada
+    private lateinit var tarjetaLlamada: TarjetaControl
     private lateinit var tiempo: PildoraTiempo
+    private lateinit var navegacion: PildoraNavegacion
+    private lateinit var grabacion: PildoraGrabacion
+    private lateinit var tarjetaGrabacion: TarjetaControl
+    private lateinit var microfono: PildoraMicrofono
+    private lateinit var camara: PildoraCamara
+    /** Actividad en curso que el usuario expandió a tarjeta (llamada, grabación); null = compacta. */
+    private var expandida: TipoEstado? = null
     private lateinit var aviso: ContenidoAviso
     private lateinit var avisoAncho: ContenidoAviso
     private lateinit var desbloqueo: ContenidoDesbloqueo
@@ -63,7 +81,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             actual?.tocar(x, y)
         }
         vista.alMantener = { actual?.mantener() }
-        vista.alDeslizarArriba = { if (prueba) { prueba = false; mostrar(ultima, forzar = true) } }
+        vista.alDeslizarArriba = { if (prueba) { prueba = false; mostrar(ultima, forzar = true) } else compactar() }
+        vista.alArrastrar = { x, y, fin -> actual?.arrastrar(x, y, fin) }
     }
 
     private var pruebas: PruebaFormas? = null
@@ -85,12 +104,22 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         pildoraMusica = PildoraMusica(ctx, geo, acc)
         mensaje = ContenidoMensaje(ctx, geo, acc, abierto = false)
         mensajeAbierto = ContenidoMensaje(ctx, geo, acc, abierto = true)
-        llamada = PildoraLlamada(ctx, geo, acc)
+        llamada = PildoraLlamada(ctx, geo, acc, entrante = false)
+        llamadaEntrante = PildoraLlamada(ctx, geo, acc, entrante = true)
+        tarjetaLlamada = TarjetaControl(ctx, geo, acc, com.geol.pixelcaps.R.drawable.tb_phone, Avisos.VERDE, com.geol.pixelcaps.R.drawable.tb_phone_off)
         tiempo = PildoraTiempo(ctx, geo, acc)
+        navegacion = PildoraNavegacion(ctx, geo, acc)
+        grabacion = PildoraGrabacion(ctx, geo, acc)
+        tarjetaGrabacion = TarjetaControl(ctx, geo, acc, com.geol.pixelcaps.R.drawable.tb_player_stop, Avisos.ROJO, com.geol.pixelcaps.R.drawable.tb_player_stop)
+        microfono = PildoraMicrofono(ctx, geo, acc)
+        camara = PildoraCamara(ctx, geo)
         aviso = ContenidoAviso(ctx, geo, 2.4f, elastico = false)
         avisoAncho = ContenidoAviso(ctx, geo, 2.6f, elastico = true)
         desbloqueo = ContenidoDesbloqueo(ctx, geo)
-        todos = listOf(tarjeta, pildoraMusica, mensaje, mensajeAbierto, llamada, tiempo, aviso, avisoAncho, desbloqueo)
+        todos = listOf(
+            tarjeta, pildoraMusica, mensaje, mensajeAbierto, llamada, llamadaEntrante, tarjetaLlamada, tiempo,
+            navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, desbloqueo,
+        )
         for (c in todos) vista.registrar(c.vista, geo.rect(c.disposicion(geo)))
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
     }
@@ -169,7 +198,19 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 if (musicaExpandida) tarjeta else pildoraMusica
             }
             is Mensaje -> (if (a.clave == claveAbierto) mensajeAbierto else mensaje).also { it.mostrar(a) }
-            is Llamada -> llamada.also { it.mostrar(a) }
+            is Llamada -> when {
+                a.entrante -> llamadaEntrante.also { it.mostrar(a) }
+                expandida == TipoEstado.LLAMADA -> tarjetaLlamada.also {
+                    it.mostrar(a.nombre.ifEmpty { ctx.getString(com.geol.pixelcaps.R.string.llamada_en_curso) }, a.inicio, a.colgar, a.abrir)
+                }
+                else -> llamada.also { it.mostrar(a) }
+            }
+            is Navegacion -> navegacion.also { it.mostrar(a) }
+            is Grabacion -> if (expandida == TipoEstado.GRABACION) {
+                tarjetaGrabacion.also { it.mostrar(ctx.getString(com.geol.pixelcaps.R.string.grabando), a.inicio, a.detener, a.abrir) }
+            } else grabacion.also { it.mostrar(a) }
+            is Microfono -> microfono
+            Camara -> camara
             is Tiempo -> tiempo.also { it.mostrar(a) }
             is Carga -> aviso.also { it.mostrar(Avisos.carga(ctx, a.porcentaje)) }
             is Aviso -> when {
@@ -178,6 +219,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 else -> aviso.also { it.mostrar(a) }
             }
         }
+        if (expandida != null && a?.tipo != expandida) expandida = null
         if (a !is Musica && musicaExpandida) {
             // Otro estado tapó la tarjeta: al volver, la música vuelve como píldora.
             manejador.removeCallbacks(colapsarMusica)
@@ -206,6 +248,22 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     fun abrirMensaje() {
         claveAbierto = (ultima as? Mensaje)?.clave ?: return
         refrescar()
+    }
+
+    /** Llamada o grabación en curso: tarjeta grande con sus controles (deslizar hacia arriba la compacta). */
+    fun expandirActividad(t: TipoEstado) {
+        if (ultima?.tipo != t) return
+        expandida = t
+        refrescar()
+    }
+
+    /** Deslizar hacia arriba: todo vuelve a su forma compacta. */
+    fun compactar() {
+        var cambio = false
+        if (expandida != null) { expandida = null; cambio = true }
+        if (musicaExpandida) { manejador.removeCallbacks(colapsarMusica); musicaExpandida = false; cambio = true }
+        if (claveAbierto != null) { claveAbierto = null; cambio = true }
+        if (cambio) { acc.vibrar(false); refrescar() }
     }
 
     fun expandirMusica() {

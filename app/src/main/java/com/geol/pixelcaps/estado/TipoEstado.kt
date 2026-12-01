@@ -5,6 +5,10 @@ enum class TipoEstado(@androidx.annotation.StringRes val nombre: Int, val tempor
     LLAMADA(com.geol.pixelcaps.R.string.estado_llamadas, temporal = false),
     TEMPORIZADOR(com.geol.pixelcaps.R.string.estado_temporizador, temporal = false),
     MUSICA(com.geol.pixelcaps.R.string.estado_musica, temporal = false),
+    NAVEGACION(com.geol.pixelcaps.R.string.estado_navegacion, temporal = false),
+    GRABACION(com.geol.pixelcaps.R.string.estado_grabacion, temporal = false),
+    MICROFONO(com.geol.pixelcaps.R.string.estado_microfono, temporal = false),
+    CAMARA(com.geol.pixelcaps.R.string.estado_camara, temporal = false),
     TELEGRAM(com.geol.pixelcaps.R.string.estado_telegram, temporal = true),
     WHATSAPP(com.geol.pixelcaps.R.string.estado_whatsapp, temporal = true),
     /** Apps elegidas por el usuario en la configuración. */
@@ -19,7 +23,7 @@ enum class TipoEstado(@androidx.annotation.StringRes val nombre: Int, val tempor
 
     companion object {
         val ORDEN_POR_DEFECTO = listOf(
-            LLAMADA, TEMPORIZADOR, MUSICA, TELEGRAM, WHATSAPP, OTRAS, CARGA,
+            LLAMADA, NAVEGACION, GRABACION, TEMPORIZADOR, MUSICA, MICROFONO, CAMARA, TELEGRAM, WHATSAPP, OTRAS, CARGA,
             SONIDO, NO_MOLESTAR, AURICULARES, DESBLOQUEO, ARCHIVOS,
         )
         /** Avisos breves que usan el tiempo común de avisos. */

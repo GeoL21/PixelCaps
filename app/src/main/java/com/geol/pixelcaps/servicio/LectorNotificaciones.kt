@@ -78,6 +78,11 @@ object LectorNotificaciones {
         val n = sbn.notification
         // Antes de empezar, SystemUI muestra una cuenta atrás sin "when" útil: se espera a grabar.
         if (n.`when` <= 0L) return
+        if (com.geol.pixelcaps.BuildConfig.DEBUG) android.util.Log.d(
+            "PixelCaps",
+            "Grabación: when=${n.`when`} acciones=${n.actions?.joinToString { "${it.title}" }} contenido=${n.contentIntent} " +
+                "extras=${n.extras.keySet().joinToString()}",
+        )
         val detener = n.actions?.firstOrNull()?.actionIntent ?: n.contentIntent
         claveGrabacion = sbn.key
         a.fijar(com.geol.pixelcaps.estado.Grabacion(sbn.key, n.`when`, detener, n.contentIntent))

@@ -276,6 +276,9 @@ class TarjetaControl(
 
     override fun tocar(x: Float, y: Float) {
         acc.vibrar(false)
+        if (com.geol.pixelcaps.BuildConfig.DEBUG) android.util.Log.d(
+            "PixelCaps", "Tarjeta: toque ($x, $y) botón=${boton.left},${boton.top} ${boton.width}x${boton.height} en=${dentro(boton, vista, x, y, ctx.dp(8f))} acción=${accion != null}",
+        )
         val a = accion
         if (a != null && dentro(boton, vista, x, y, ctx.dp(8f))) acc.enviar(a) else acc.enviar(abrir)
     }

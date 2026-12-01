@@ -231,6 +231,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         }
         return try {
             pi.send(this, 0, null, null, null, null, op.toBundle())
+            if (BuildConfig.DEBUG) Log.d(TAG, "Enviado: $pi")
             true
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo abrir", e)

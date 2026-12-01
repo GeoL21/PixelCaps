@@ -95,8 +95,11 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         val m = FuenteMusica(this, arb, manejador)
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
-        avisos = FuenteAvisos(this, arb, manejador).also { it.iniciar() }
-        val ah = Ahorro(this, manejador) { p.suspender(it) }
+        avisos = FuenteAvisos(this, arb, manejador) { ahorro?.suspendida == true }.also { it.iniciar() }
+        val ah = Ahorro(this, manejador) { s ->
+            p.suspender(s)
+            if (!s) avisos?.islaActiva()
+        }
         ahorro = ah
         ah.horizontal(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
         ah.apagadaPorUsuario(!a.activa)
@@ -116,7 +119,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) revisarBarra()
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { revisarBarra(); avisos?.revisarBloqueo() }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let {
                 if (it != packageName) Centro.paqueteFrente = it

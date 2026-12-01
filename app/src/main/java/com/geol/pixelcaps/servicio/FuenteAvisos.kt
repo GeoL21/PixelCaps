@@ -26,7 +26,13 @@ import com.geol.pixelcaps.estado.Avisos
  *  - Auriculares: AudioDeviceCallback (sin permisos). La batería, si el auricular la informa
  *    y el usuario dio "Dispositivos cercanos".
  */
-class FuenteAvisos(private val ctx: Context, private val arb: Arbitro, private val h: Handler) {
+class FuenteAvisos(
+    private val ctx: Context,
+    private val arb: Arbitro,
+    private val h: Handler,
+    /** ¿La isla está suspendida (pantalla de bloqueo, pantalla completa…)? */
+    private val suspendida: () -> Boolean,
+) {
 
     private val audio = ctx.getSystemService(AudioManager::class.java)
     private val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -66,7 +72,10 @@ class FuenteAvisos(private val ctx: Context, private val arb: Arbitro, private v
                     modo = audio.ringerMode
                     arb.temporal(Avisos.noMolestar(ctx, activo))
                 }
-                Intent.ACTION_USER_PRESENT -> arb.temporal(Avisos.desbloqueo())
+                // Android avisa antes de que termine la animación de la pantalla de bloqueo, con la
+                // isla aún suspendida: el candado espera a que la isla vuelva (ver [islaActiva]).
+                Intent.ACTION_USER_PRESENT -> revisarBloqueo()
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF -> bloqueado = km.isKeyguardLocked
                 ACCION_BATERIA_BT -> {
                     val d = dispositivo(i) ?: return
                     if (d.address != auricular || SystemClock.elapsedRealtime() - auricularEn > ESPERA_BATERIA_MS) return
@@ -91,12 +100,38 @@ class FuenteAvisos(private val ctx: Context, private val arb: Arbitro, private v
         }
     }
 
+    private var desbloqueoEn = 0L
+    private val km = ctx.getSystemService(android.app.KeyguardManager::class.java)
+    private var bloqueado = km.isKeyguardLocked
+
+    /**
+     * En Android 17 USER_PRESENT no llega a esta app: el desbloqueo se detecta al cambiar las
+     * ventanas (evento de accesibilidad que ya se recibe), viendo si el bloqueo pasó de sí a no.
+     */
+    fun revisarBloqueo() {
+        val ahora = km.isKeyguardLocked
+        if (bloqueado && !ahora) {
+            if (suspendida()) desbloqueoEn = SystemClock.elapsedRealtime() else arb.temporal(Avisos.desbloqueo())
+        }
+        bloqueado = ahora
+    }
+
+    /** La isla dejó de estar suspendida: si se acaba de desbloquear, se muestra el candado. */
+    fun islaActiva() {
+        if (desbloqueoEn == 0L) return
+        val reciente = SystemClock.elapsedRealtime() - desbloqueoEn < ESPERA_DESBLOQUEO_MS
+        desbloqueoEn = 0L
+        if (reciente) arb.temporal(Avisos.desbloqueo())
+    }
+
     fun iniciar() {
         registradoEn = SystemClock.elapsedRealtime()
         val f = IntentFilter().apply {
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
             addAction(ACCION_BATERIA_BT)
         }
         // Son difusiones del sistema: llegan aunque el receptor no esté exportado.
@@ -133,6 +168,7 @@ class FuenteAvisos(private val ctx: Context, private val arb: Arbitro, private v
         const val IGNORAR_INICIALES_MS = 1500L
         const val REPETIDO_MS = 5000L
         const val ESPERA_BATERIA_MS = 8000L
+        const val ESPERA_DESBLOQUEO_MS = 4000L
         val BLUETOOTH = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET)
         val AURICULARES = BLUETOOTH + setOf(
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET,

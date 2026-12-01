@@ -96,14 +96,21 @@ private fun esquemaBase(ctx: Context, a: Ajustes, oscuro: Boolean): ColorScheme 
     )
 }
 
-/** Google Sans Flex (la única fuente de PixelCaps) en todos los estilos de Material 3. */
+/**
+ * Google Sans Flex (la única fuente de PixelCaps) en todos los estilos de Material 3.
+ * Cada grosor se dibuja un escalón más grueso (+[REFUERZO]) para que se lea mejor: la fuente
+ * es variable (eje 'wght' de 1 a 1000), así que no cambia el ancho de las letras.
+ */
+/** Escalón extra de grosor de toda la interfaz de ajustes. */
+private const val REFUERZO = 100
+
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private fun tipografia(assets: android.content.res.AssetManager): Typography {
     val familia = FontFamily(
-        listOf(400, 500, 600, 700).map { w ->
+        listOf(300, 400, 500, 600, 700, 800).map { w ->
             Font(
                 "fuentes/GoogleSansFlex.ttf", assets, FontWeight(w),
-                variationSettings = FontVariation.Settings(FontVariation.weight(w)),
+                variationSettings = FontVariation.Settings(FontVariation.weight((w + REFUERZO).coerceAtMost(1000))),
             )
         },
     )

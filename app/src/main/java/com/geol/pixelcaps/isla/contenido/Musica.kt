@@ -138,6 +138,7 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
         when {
             dentro(siguiente, vista, x, y, ctx.dp(3f)) -> acc.siguiente(m)
             dentro(anterior, vista, x, y, ctx.dp(3f)) -> acc.anterior(m)
+            dentro(arte, vista, x, y, ctx.dp(3f)) || dentro(titulo, vista, x, y, ctx.dp(3f)) -> { acc.abrirMusica(m); return }
             else -> acc.pausarOReanudar(m)
         }
         acc.expandirMusica()

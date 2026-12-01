@@ -124,7 +124,9 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { revisarBarra(); avisos?.revisarBloqueo() }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let {
-                if (it != packageName && it != Centro.paqueteFrente) {
+                // Solo una pantalla de verdad (actividad) cambia la app al frente: algunas apps
+                // (Mornye) mandan eventos de ventanas sueltas estando en segundo plano.
+                if (it != packageName && it != Centro.paqueteFrente && esActividad(it, event.className)) {
                     Centro.paqueteFrente = it
                     musica?.reevaluar() // la música de la app que está al frente no se muestra
                 }
@@ -134,6 +136,18 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     private val rect = android.graphics.Rect()
+
+    /** Cache: ¿esta clase es una actividad? (se pregunta una vez por clase). */
+    private val actividades = HashMap<String, Boolean>()
+
+    private fun esActividad(paquete: String, clase: CharSequence?): Boolean {
+        val c = clase?.toString() ?: return false
+        return actividades.getOrPut("$paquete/$c") {
+            // Si Android no deja ver esa app, vale cualquier clase que no sea una vista suelta (android.widget…).
+            runCatching { packageManager.getActivityInfo(android.content.ComponentName(paquete, c), 0) }.isSuccess ||
+                !c.startsWith("android.")
+        }
+    }
 
     /** Segunda mirada a las ventanas: confirma que la barra sigue sin estar. */
     private val confirmarSinBarra = Runnable { ahorro?.barraDeEstado(hayBarraDeEstado()) }

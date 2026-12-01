@@ -144,8 +144,8 @@ class PildoraMusica(ctx: Context, geo: Geometria, private val acc: Acciones) : P
 
     override fun visible(si: Boolean) { eq.enPantalla = si }
 
-    /** Toque: abre la app. Mantener pulsado: tarjeta grande con controles. */
-    override fun tocar(x: Float, y: Float) { musica?.let { acc.vibrar(false); acc.abrirMusica(it) } }
+    /** Toque o mantener pulsado: tarjeta grande con controles (en la tarjeta, la carátula abre la app). */
+    override fun tocar(x: Float, y: Float) { acc.vibrar(false); acc.expandirMusica() }
     override fun mantener() { acc.vibrar(true); acc.expandirMusica() }
 }
 

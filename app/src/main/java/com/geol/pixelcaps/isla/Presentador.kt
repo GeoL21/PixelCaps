@@ -182,12 +182,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (a !is Mensaje || a.clave != claveAbierto) claveAbierto = null
         if (suspendida) return
         val c: Contenido? = when (a) {
-            null -> {
-                // Isla vacía: la música se fue. Si vuelve, se trata como nueva (tarjeta).
-                claveMusica = null
-                sonabaMusica = false
-                null
-            }
+            // Isla vacía. Se recuerda la última canción: si vuelve la misma (por ejemplo, al salir
+            // de su app), vuelve compacta; la tarjeta sale con una canción nueva o al reanudar.
+            null -> null
             is Musica -> {
                 // Canción nueva o vuelve a sonar: tarjeta grande un momento.
                 if (a.clave != claveMusica || (a.sonando && !sonabaMusica)) expandir()

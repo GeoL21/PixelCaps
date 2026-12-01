@@ -254,7 +254,7 @@
     <string name="mensajes_titulo">Messages</string>
     <string name="mensajes_isla">In the island</string>
     <string name="mensajes_stock">Stock</string>
-    <string name="mensajes_isla_det">Messages show in the island, where you can reply or mark them as read. So you don\'t see them twice, open each app below and turn off \"Pop on screen\" for its chats.</string>
+    <string name="mensajes_isla_det">Everything goes to the island, messages too: you can reply or mark them as read from there. So you don\'t see them twice, open each app below and turn off its pop-up.</string>
     <string name="mensajes_stock_det">Messages only show as a normal Android notification. The island stays for music, calls, timers and system alerts.</string>
     <string name="dobles_whatsapp_pista">Turn off \"High priority notifications\" in Messages and in Groups</string>
     <string name="dobles_telegram_pista">Turn off \"Pop on screen\" in Private chats and Groups</string>

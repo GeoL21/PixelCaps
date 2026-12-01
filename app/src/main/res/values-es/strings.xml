@@ -253,7 +253,7 @@
     <string name="mensajes_titulo">Mensajes</string>
     <string name="mensajes_isla">En la isla</string>
     <string name="mensajes_stock">Stock</string>
-    <string name="mensajes_isla_det">Los mensajes salen en la isla, donde puedes responder o marcarlos como leídos. Para no verlos dos veces, abre cada app aquí abajo y desactiva «Mostrar en la pantalla» en sus chats.</string>
+    <string name="mensajes_isla_det">Todo va a la isla, también los mensajes: puedes responder o marcarlos como leídos desde ahí. Para no verlos dos veces, abre cada app aquí abajo y desactiva su ventana emergente.</string>
     <string name="mensajes_stock_det">Los mensajes salen solo como notificación normal de Android. La isla queda para música, llamadas, temporizador y avisos del sistema.</string>
     <string name="dobles_whatsapp_pista">Desactiva «Notificaciones en alta prioridad» en Mensajes y en Grupos</string>
     <string name="dobles_telegram_pista">Desactiva «Mostrar en la pantalla» en Chats privados y en Grupos</string>

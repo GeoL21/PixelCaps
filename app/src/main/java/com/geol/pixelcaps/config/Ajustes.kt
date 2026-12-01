@@ -105,10 +105,10 @@ data class Ajustes(
     /** Avisos breves del sistema (sonido, No molestar, auriculares, Quick Share). */
     val avisosMs: Long = 2000,
     /**
-     * Mensajes (Telegram, WhatsApp, otras apps) en la isla (predeterminado) o solo como
-     * notificación normal de Android (stock).
+     * Mensajes (Telegram, WhatsApp, otras apps): por defecto "stock" (solo la notificación
+     * normal de Android, la isla queda para todo lo demás); en la isla, como opción.
      */
-    val mensajesEnIsla: Boolean = true,
+    val mensajesEnIsla: Boolean = false,
     val musicaTarjetaMs: Long = 5000,
     val velocidad: Resortes = Resortes.NORMAL,
     // Posición (dp) y tamaño en reposo (escala de la píldora)

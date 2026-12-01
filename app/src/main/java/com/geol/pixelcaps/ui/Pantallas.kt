@@ -69,7 +69,7 @@ fun PantallaEstados(a: Ajustes, cambiar: Cambiar, alElegirApps: () -> Unit) {
     Encabezado(res.getString(R.string.mensajes_titulo))
     Grupo {
         Segmentado(
-            listOf(true to res.getString(R.string.mensajes_isla), false to res.getString(R.string.mensajes_stock)),
+            listOf(false to res.getString(R.string.mensajes_stock), true to res.getString(R.string.mensajes_isla)),
             a.mensajesEnIsla,
         ) { v -> cambiar { it.copy(mensajesEnIsla = v) } }
         Text(

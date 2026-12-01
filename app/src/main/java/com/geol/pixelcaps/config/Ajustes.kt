@@ -119,7 +119,7 @@ data class Ajustes(
         TipoEstado.WHATSAPP -> whatsappMs
         TipoEstado.OTRAS -> otrasMs
         TipoEstado.CARGA -> cargaMs
-        TipoEstado.DESBLOQUEO -> 1300L
+        TipoEstado.DESBLOQUEO -> 1900L
         in TipoEstado.AVISOS -> avisosMs
         else -> 4000
     }

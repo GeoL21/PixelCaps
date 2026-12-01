@@ -138,6 +138,6 @@ class ContenidoDesbloqueo(ctx: Context, private val geo: Geometria) : Contenido(
         candado.animate().cancel()
         candado.setImageResource(R.drawable.tb_lock)
         candado.scaleX = 1f; candado.scaleY = 1f
-        if (si) vista.postDelayed(abrir, 260)
+        if (si) vista.postDelayed(abrir, 150)
     }
 }

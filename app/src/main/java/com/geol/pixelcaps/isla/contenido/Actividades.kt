@@ -157,7 +157,7 @@ class PildoraMusica(ctx: Context, geo: Geometria, private val acc: Acciones) : P
  *  - En curso: teléfono y cronómetro verdes a la izquierda; ondas verdes a la derecha.
  */
 class PildoraLlamada(ctx: Context, geo: Geometria, private val acc: Acciones, private val entrante: Boolean) :
-    PildoraB(ctx, geo, if (entrante) 2.9f else 2.4f) {
+    PildoraB(ctx, geo, if (entrante) 2.6f else 2.4f) {
 
     private val foto = imagenRedondeada(ctx, lado, lado / 2f)
     private val telefono = icono(R.drawable.tb_phone, Avisos.VERDE)

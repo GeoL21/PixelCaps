@@ -324,7 +324,12 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             "aviso_auriculares_sin" -> a.temporal(Avisos.auriculares(this, -1))
             "aviso_desbloqueo" -> a.temporal(Avisos.desbloqueo())
             "aviso_archivo" -> a.temporal(Avisos.archivo("Foto.jpg"))
-            "entrante" -> a.fijar(com.geol.pixelcaps.estado.Llamada("e3", "Ana", 0L, true, null, null))
+            "entrante" -> {
+                // Acciones de mentira (no hacen nada) para ver los botones de colgar y contestar.
+                val nada = android.app.PendingIntent.getBroadcast(this, 0, Intent("com.geol.pixelcaps.NADA").setPackage(packageName),
+                    android.app.PendingIntent.FLAG_IMMUTABLE)
+                a.fijar(com.geol.pixelcaps.estado.Llamada("e3", "Ana", 0L, true, nada, null, aceptar = nada))
+            }
             "navegacion" -> a.fijar(com.geol.pixelcaps.estado.Navegacion("e6", null, "250 m", "Calle 10", null))
             "fin_navegacion" -> a.quitar(TipoEstado.NAVEGACION)
             "grabacion" -> a.fijar(com.geol.pixelcaps.estado.Grabacion("e7", System.currentTimeMillis() - 12_000L, null, null))

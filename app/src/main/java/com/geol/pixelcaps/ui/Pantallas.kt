@@ -64,54 +64,27 @@ typealias Cambiar = ((Ajustes) -> Ajustes) -> Unit
 // ---------------- 1. Estados ----------------
 
 @Composable
-fun PantallaEstados(a: Ajustes, cambiar: Cambiar, alElegirApps: () -> Unit) {
+fun PantallaEstados(a: Ajustes, cambiar: Cambiar) {
     val res = androidx.compose.ui.platform.LocalResources.current
-    Encabezado(res.getString(R.string.mensajes_titulo))
-    Grupo {
-        Segmentado(
-            listOf(false to res.getString(R.string.mensajes_stock), true to res.getString(R.string.mensajes_isla)),
-            a.mensajesEnIsla,
-        ) { v -> cambiar { it.copy(mensajesEnIsla = v) } }
-        Text(
-            res.getString(if (a.mensajesEnIsla) R.string.mensajes_isla_det else R.string.mensajes_stock_det),
-            color = LocalColores.current.texto2, fontSize = 15.sp,
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp, top = 4.dp),
-        )
-    }
-    // En la isla: atajos para quitar la ventana emergente de Android y no ver el mensaje dos veces.
-    if (a.mensajesEnIsla) {
-        GrupoNotificacionesDobles(conTexto = false)
-        ChatsConVentana()
-    }
     Encabezado(res.getString(R.string.estados_encabezado))
     Grupo {
         for (t in TipoEstado.entries) {
-            // En modo stock, los estados de mensajes no aplican.
-            if (!a.mensajesEnIsla && t in MENSAJES) continue
             FilaInterruptor(res.getString(t.nombre), res.getString(detalleEstado(t)), t in a.habilitados) { si ->
                 cambiar { it.copy(habilitados = if (si) it.habilitados + t else it.habilitados - t) }
             }
         }
     }
-    if (a.mensajesEnIsla) Encabezado(res.getString(R.string.estado_otras))
-    if (a.mensajesEnIsla) Grupo { FilaNavegar(res.getString(R.string.sec_apps), res.getQuantityString(R.plurals.apps_elegidas, a.apps.size, a.apps.size), alPulsar = alElegirApps) }
 }
-
-private val MENSAJES = setOf(TipoEstado.TELEGRAM, TipoEstado.WHATSAPP, TipoEstado.OTRAS)
 
 @androidx.annotation.StringRes
 private fun detalleEstado(t: TipoEstado): Int = when (t) {
     TipoEstado.LLAMADA -> R.string.det_llamada
     TipoEstado.TEMPORIZADOR -> R.string.det_temporizador
     TipoEstado.MUSICA -> R.string.det_musica
-    TipoEstado.TELEGRAM -> R.string.det_telegram
-    TipoEstado.WHATSAPP -> R.string.det_whatsapp
-    TipoEstado.OTRAS -> R.string.det_otras
     TipoEstado.CARGA -> R.string.det_carga
     TipoEstado.SONIDO -> R.string.det_sonido
     TipoEstado.NO_MOLESTAR -> R.string.det_no_molestar
     TipoEstado.AURICULARES -> R.string.det_auriculares
-    TipoEstado.DESBLOQUEO -> R.string.det_desbloqueo
     TipoEstado.ARCHIVOS -> R.string.det_archivos
     TipoEstado.NAVEGACION -> R.string.det_navegacion
     TipoEstado.GRABACION -> R.string.det_grabacion
@@ -338,9 +311,6 @@ fun PantallaTiempos(a: Ajustes, cambiar: Cambiar) {
     val res = androidx.compose.ui.platform.LocalResources.current
     Encabezado(res.getString(R.string.tiempos_encabezado))
     Grupo {
-        Deslizador(res.getString(R.string.estado_telegram), a.telegramMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(telegramMs = v.toLong()) } }
-        Deslizador(res.getString(R.string.estado_whatsapp), a.whatsappMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(whatsappMs = v.toLong()) } }
-        Deslizador(res.getString(R.string.estado_otras), a.otrasMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(otrasMs = v.toLong()) } }
         Deslizador(res.getString(R.string.estado_carga), a.cargaMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(cargaMs = v.toLong()) } }
         Deslizador(res.getString(R.string.tiempo_avisos), a.avisosMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(avisosMs = v.toLong()) } }
     }
@@ -422,103 +392,6 @@ fun abrirNotificaciones(ctx: Context) = abrir(
     Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
 )
 
-/**
- * Un clic: los ajustes de notificaciones de otra app (para quitar su ventana emergente).
- * Si la app tiene su propia pantalla de notificaciones (WhatsApp: "Notificaciones en alta
- * prioridad"), se abre esa; si no, la de Android para esa app.
- */
-fun abrirNotificacionesDe(ctx: Context, paquete: String) {
-    // La pantalla se anuncia sin la categoría DEFAULT (es para el sistema): se busca su nombre
-    // exacto y se abre directo.
-    val busca = Intent(Intent.ACTION_MAIN).addCategory(android.app.Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES).setPackage(paquete)
-    val act = ctx.packageManager.queryIntentActivities(busca, 0).firstOrNull()?.activityInfo
-    if (act != null && act.exported) {
-        val propia = Intent(busca).setClassName(act.packageName, act.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { ctx.startActivity(propia) }.isSuccess) return
-    }
-    abrirNotificacionesAndroid(ctx, paquete)
-}
-
-private fun abrirNotificacionesAndroid(ctx: Context, paquete: String) = abrir(
-    ctx,
-    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, paquete)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$paquete")),
-)
-
-private fun instalada(ctx: Context, paquete: String) =
-    runCatching { ctx.packageManager.getApplicationInfo(paquete, 0) }.isSuccess
-
-/**
- * "Evitar notificaciones dobles": la notificación emergente de Android sale a la vez que la isla
- * y queda medio tapada. Lleva a los ajustes de WhatsApp y Telegram para quitar la emergente.
- */
-@Composable
-fun GrupoNotificacionesDobles(conTexto: Boolean = true) {
-    val res = androidx.compose.ui.platform.LocalResources.current
-    val ctx = LocalContext.current
-    Grupo {
-        // El título va en el encabezado de la sección; aquí solo la explicación.
-        if (conTexto) Text(
-            stringResource(R.string.dobles_texto), color = LocalColores.current.texto2, fontSize = 15.sp,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        )
-        for ((paquete, titulo, icono, pista) in listOf(
-            listOf("com.whatsapp", R.string.dobles_whatsapp, R.drawable.tb_brand_whatsapp, R.string.dobles_whatsapp_pista),
-            listOf("org.telegram.messenger", R.string.dobles_telegram, R.drawable.tb_brand_telegram, R.string.dobles_telegram_pista),
-        )) {
-            paquete as String; titulo as Int; icono as Int; pista as Int
-            val hay = instalada(ctx, paquete)
-            Fila(
-                stringResource(titulo),
-                stringResource(if (hay) pista else R.string.dobles_no_instalada),
-                alPulsar = if (hay) ({ abrirNotificacionesDe(ctx, paquete) }) else null,
-                icono = icono,
-            )
-        }
-    }
-}
-
-/**
- * Chats que todavía sacan la ventana emergente de Android (los de notificación personalizada
- * no cambian con el ajuste general). Cada fila abre directo el ajuste de ese chat.
- */
-@Composable
-fun ChatsConVentana() {
-    val ctx = LocalContext.current
-    val res = androidx.compose.ui.platform.LocalResources.current
-    var chats by remember { mutableStateOf(com.geol.pixelcaps.servicio.Ventanas.leer(ctx)) }
-    androidx.compose.runtime.DisposableEffect(ctx) {
-        val p = com.geol.pixelcaps.servicio.Ventanas.prefs(ctx)
-        val oyente = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            chats = com.geol.pixelcaps.servicio.Ventanas.leer(ctx)
-        }
-        p.registerOnSharedPreferenceChangeListener(oyente)
-        onDispose { p.unregisterOnSharedPreferenceChangeListener(oyente) }
-    }
-    if (chats.isEmpty()) return
-    Encabezado(res.getString(R.string.ventanas_titulo))
-    Grupo {
-        Text(
-            res.getString(R.string.ventanas_texto), color = LocalColores.current.texto2, fontSize = 15.sp,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        )
-        for (c in chats) {
-            val icono = if (c.paquete.startsWith("org.telegram")) R.drawable.tb_brand_telegram else R.drawable.tb_brand_whatsapp
-            Fila(c.nombre, res.getString(R.string.ventanas_fila), alPulsar = {
-                com.geol.pixelcaps.servicio.Ventanas.quitar(ctx, c)
-                abrir(
-                    ctx,
-                    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, c.paquete)
-                        .putExtra(Settings.EXTRA_CHANNEL_ID, c.canal),
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.paquete),
-                )
-            }, icono = icono)
-        }
-    }
-}
-
 /** Un clic: Info de la app (para "Permitir ajustes restringidos"). */
 fun abrirInfoApp(ctx: Context) =
     ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
@@ -577,8 +450,6 @@ fun PantallaPermisos(revision: Int) {
             derecha = { Text(if (cercanos) "✓" else "+", color = c.acento, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
         )
     }
-    Encabezado(stringResource(R.string.dobles_titulo))
-    GrupoNotificacionesDobles()
 }
 
 // ---------------- 8. Respaldo ----------------

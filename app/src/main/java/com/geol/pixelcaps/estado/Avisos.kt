@@ -36,7 +36,6 @@ object Avisos {
         TipoEstado.CARGA, 0, 0, ctx.getString(R.string.aviso_cargando), "$pct %", VERDE, R.drawable.tb_bolt, VERDE,
     )
 
-    fun desbloqueo() = Aviso(TipoEstado.DESBLOQUEO, R.drawable.tb_lock, BLANCO, null, null, BLANCO)
 
     fun archivo(nombre: String?) = Aviso(
         TipoEstado.ARCHIVOS, R.drawable.tb_file_download, BLANCO, nombre, null, BLANCO, R.drawable.tb_circle_check, AZUL,

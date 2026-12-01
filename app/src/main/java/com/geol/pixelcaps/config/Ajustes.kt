@@ -32,13 +32,8 @@ data class Colores(
     companion object {
         const val VINO = 0xFF3A1622.toInt()
         const val ROSA = 0xFFE8A0B4.toInt()
-        const val TELEGRAM = 0xFF2AABEE.toInt()
-        const val WHATSAPP = 0xFF25D366.toInt()
         val ICONOS_POR_DEFECTO: Map<TipoEstado, ColoresIcono> = TipoEstado.entries.associateWith {
             when (it) {
-                TipoEstado.TELEGRAM -> ColoresIcono(TELEGRAM, 0xFFFFFFFF.toInt(), marca = true)
-                TipoEstado.WHATSAPP -> ColoresIcono(WHATSAPP, 0xFFFFFFFF.toInt(), marca = true)
-                TipoEstado.OTRAS -> ColoresIcono(VINO, ROSA, marca = true)
                 else -> ColoresIcono(VINO, ROSA)
             }
         }
@@ -98,33 +93,19 @@ data class Ajustes(
     val grosorSecundario: Int = 500,
     val tamSecundario: Float = 14f,
     // Tiempos (ms)
-    val telegramMs: Long = 4000,
-    val whatsappMs: Long = 4000,
-    val otrasMs: Long = 4000,
     val cargaMs: Long = 2000,
     /** Avisos breves del sistema (sonido, No molestar, auriculares, Quick Share). */
     val avisosMs: Long = 2000,
-    /**
-     * Mensajes (Telegram, WhatsApp, otras apps): por defecto "stock" (solo la notificación
-     * normal de Android, la isla queda para todo lo demás); en la isla, como opción.
-     */
-    val mensajesEnIsla: Boolean = false,
     val musicaTarjetaMs: Long = 5000,
     val velocidad: Resortes = Resortes.NORMAL,
     // Posición (dp) y tamaño en reposo (escala de la píldora)
     val desplazX: Float = 0f,
     val desplazY: Float = 0f,
     val escalaReposo: Float = 1f,
-    // Apps elegidas para "Otras apps"
-    val apps: Set<String> = emptySet(),
     val paletas: List<PaletaGuardada> = emptyList(),
 ) {
     fun duracion(t: TipoEstado): Long = when (t) {
-        TipoEstado.TELEGRAM -> telegramMs
-        TipoEstado.WHATSAPP -> whatsappMs
-        TipoEstado.OTRAS -> otrasMs
         TipoEstado.CARGA -> cargaMs
-        TipoEstado.DESBLOQUEO -> 1900L
         in TipoEstado.AVISOS -> avisosMs
         else -> 4000
     }
@@ -148,13 +129,11 @@ data class Ajustes(
         put("fuente", fuente.name); put("fuentePropia", fuentePropia ?: JSONObject.NULL)
         put("grosorPrincipal", grosorPrincipal); put("tamPrincipal", tamPrincipal.toDouble())
         put("grosorSecundario", grosorSecundario); put("tamSecundario", tamSecundario.toDouble())
-        put("telegramMs", telegramMs); put("whatsappMs", whatsappMs); put("otrasMs", otrasMs)
-        put("cargaMs", cargaMs); put("avisosMs", avisosMs); put("mensajesEnIsla", mensajesEnIsla)
+        put("cargaMs", cargaMs); put("avisosMs", avisosMs)
         // Estados que existían al guardar: los que se agreguen después entran encendidos.
         put("conocidos", JSONArray(TipoEstado.entries.map { it.name })); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
         put("desplazX", desplazX.toDouble()); put("desplazY", desplazY.toDouble())
         put("escalaReposo", escalaReposo.toDouble())
-        put("apps", JSONArray(apps.toList()))
         put("paletas", JSONArray(paletas.map { JSONObject().put("nombre", it.nombre).put("colores", it.colores.aJson()) }))
     }
 
@@ -185,21 +164,13 @@ data class Ajustes(
                 tamPrincipal = j.optDouble("tamPrincipal", d.tamPrincipal.toDouble()).toFloat().coerceIn(10f, 24f),
                 grosorSecundario = j.optInt("grosorSecundario", d.grosorSecundario).coerceIn(100, 900),
                 tamSecundario = j.optDouble("tamSecundario", d.tamSecundario.toDouble()).toFloat().coerceIn(10f, 22f),
-                telegramMs = j.optLong("telegramMs", d.telegramMs).coerceIn(1000, 10000),
-                whatsappMs = j.optLong("whatsappMs", d.whatsappMs).coerceIn(1000, 10000),
-                otrasMs = j.optLong("otrasMs", d.otrasMs).coerceIn(1000, 10000),
                 cargaMs = j.optLong("cargaMs", d.cargaMs).coerceIn(1000, 10000),
                 avisosMs = j.optLong("avisosMs", d.avisosMs).coerceIn(1000, 10000),
-                mensajesEnIsla = j.optBoolean("mensajesEnIsla", d.mensajesEnIsla),
                 musicaTarjetaMs = j.optLong("musicaTarjetaMs", d.musicaTarjetaMs).coerceIn(1000, 10000),
                 velocidad = enumDe(j.optString("velocidad"), d.velocidad),
                 desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-40f, 40f),
                 desplazY = j.optDouble("desplazY", 0.0).toFloat().coerceIn(-20f, 40f),
                 escalaReposo = j.optDouble("escalaReposo", 1.0).toFloat().coerceIn(0.7f, 1.4f),
-                apps = j.optJSONArray("apps")?.let { a ->
-                    (0 until minOf(a.length(), 500)).map { a.optString(it) }
-                        .filter { it.length in 1..200 && Regex("[A-Za-z0-9_.]+").matches(it) }.toSet()
-                } ?: d.apps,
                 paletas = j.optJSONArray("paletas")?.let { a ->
                     (0 until minOf(a.length(), 50)).mapNotNull { i ->
                         val p = a.optJSONObject(i) ?: return@mapNotNull null

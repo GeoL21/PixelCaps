@@ -33,7 +33,6 @@ import com.geol.pixelcaps.estado.Avisos
 import com.geol.pixelcaps.estado.Carga
 import com.geol.pixelcaps.estado.Ejemplos
 import com.geol.pixelcaps.estado.Llamada
-import com.geol.pixelcaps.estado.Mensaje
 import com.geol.pixelcaps.estado.Musica
 import com.geol.pixelcaps.estado.Tiempo
 import com.geol.pixelcaps.estado.TipoEstado
@@ -97,12 +96,9 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         val m = FuenteMusica(this, arb, manejador)
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
-        avisos = FuenteAvisos(this, arb, manejador) { ahorro?.suspendida == true }.also { it.iniciar() }
+        avisos = FuenteAvisos(this, arb, manejador).also { it.iniciar() }
         sensores = FuenteSensores(this, arb, manejador).also { it.iniciar() }
-        val ah = Ahorro(this, manejador) { s ->
-            p.suspender(s)
-            if (!s) avisos?.islaActiva()
-        }
+        val ah = Ahorro(this, manejador) { p.suspender(it) }
         ah.alCambiarLlamadas = { p.soloLlamadas = it }
         ahorro = ah
         ultimaHorizontal = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -124,7 +120,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { revisarBarra(); avisos?.revisarBloqueo() }
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) revisarBarra()
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let {
                 // Solo una pantalla de verdad (actividad) cambia la app al frente: algunas apps
@@ -278,28 +274,6 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun buscar(m: Musica, ms: Long) { m.controlador?.transportControls?.seekTo(ms) }
 
-    override fun abrirMensaje() {
-        presentador?.abrirMensaje()
-        // Tiempo para leer y decidir antes de que el aviso se cierre solo.
-        arbitro?.extenderTemporal(MENSAJE_ABIERTO_MS)
-    }
-
-    /** Respuesta rápida: un cuadro pequeño para escribir (la isla no puede recibir el teclado). */
-    override fun responder(m: Mensaje) {
-        val accion = m.responder ?: return
-        arbitro?.cerrarTemporal()
-        val i = Intent(this, com.geol.pixelcaps.ui.ActividadResponder::class.java)
-            .putExtra(com.geol.pixelcaps.ui.ActividadResponder.ACCION, accion)
-            .putExtra(com.geol.pixelcaps.ui.ActividadResponder.NOMBRE, m.nombre)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY)
-        runCatching { startActivity(i) }
-    }
-
-    override fun marcarLeido(m: Mensaje) {
-        m.leido?.actionIntent?.let { pi -> runCatching { pi.send() } }
-        arbitro?.cerrarTemporal()
-    }
-
     override fun cerrarTemporal() { arbitro?.cerrarTemporal() }
 
     override fun tic() {
@@ -337,9 +311,6 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         when (estado) {
             "musica" -> musicaFalsa(true)
             "fin_musica" -> a.quitar(TipoEstado.MUSICA)
-            "telegram" -> a.temporal(Ejemplos.telegram(this))
-            "whatsapp" -> a.temporal(Ejemplos.whatsapp(this))
-            "otras" -> a.temporal(Ejemplos.otras(this))
             "carga" -> a.temporal(Ejemplos.carga())
             "llamada" -> a.fijar(Ejemplos.llamada(this))
             "fin_llamada" -> a.quitar(TipoEstado.LLAMADA)
@@ -353,7 +324,6 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             "aviso_dnd_off" -> a.temporal(Avisos.noMolestar(this, false))
             "aviso_auriculares" -> a.temporal(Avisos.auriculares(this, 85))
             "aviso_auriculares_sin" -> a.temporal(Avisos.auriculares(this, -1))
-            "aviso_desbloqueo" -> a.temporal(Avisos.desbloqueo())
             "aviso_archivo" -> a.temporal(Avisos.archivo("Foto.jpg"))
             "entrante" -> {
                 // Acciones de mentira (no hacen nada) para ver los botones de colgar y contestar.
@@ -378,6 +348,5 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         private const val TAG = "PixelCaps"
         private const val CONFIRMAR_SIN_BARRA_MS = 400L
         private const val REINICIAR_SI_PASO_MS = 3000L
-        private const val MENSAJE_ABIERTO_MS = 10_000L
     }
 }

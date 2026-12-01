@@ -15,11 +15,6 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
-        <!-- Para abrir la pantalla de notificaciones propia de cada app (WhatsApp). -->
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
-        </intent>
     </queries>
 
     <application
@@ -41,15 +36,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Respuesta rápida desde la isla (cuadro con teclado). -->
-        <activity
-            android:name=".ui.ActividadResponder"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Tema.PixelCaps.Responder" />
 
         <!-- Dibuja la isla con TYPE_ACCESSIBILITY_OVERLAY (sin permiso de superposición). -->
         <service

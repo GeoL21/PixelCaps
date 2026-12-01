@@ -44,29 +44,6 @@ class Musica(
     }
 }
 
-class Mensaje(
-    override val tipo: TipoEstado,
-    val clave: String,
-    val nombre: String,
-    val texto: String,
-    /** Ícono pequeño de la notificación (se pinta en blanco sobre [color]). */
-    val icono: Icon?,
-    /** Color de marca: el de la app (Telegram, WhatsApp) o el que trae la notificación; 0 = acento. */
-    val color: Int,
-    val paquete: String,
-    val abrir: PendingIntent?,
-    /** Foto del contacto (si la notificación la trae). */
-    val foto: Icon? = null,
-    /** Hora del mensaje (System.currentTimeMillis). */
-    val cuando: Long = System.currentTimeMillis(),
-    /** Acción de respuesta rápida (trae RemoteInput), si la notificación la tiene. */
-    val responder: Notification.Action? = null,
-    /** Acción "Marcar como leído", si la notificación la tiene. */
-    val leido: Notification.Action? = null,
-) : Actividad {
-    val conAcciones get() = responder != null || leido != null
-}
-
 class Llamada(
     val clave: String,
     val nombre: String,

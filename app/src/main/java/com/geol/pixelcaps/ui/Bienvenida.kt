@@ -80,9 +80,6 @@ fun Bienvenida(revision: Int, alTerminar: () -> Unit) {
         boton = res.getString(R.string.activar_noti),
     ) { abrirNotificaciones(ctx) }
 
-    // Paso 3: quitar la notificación emergente de WhatsApp y Telegram (si no, sale doble).
-    Paso3Dobles()
-
     if (!acc || !noti) {
         Encabezado(res.getString(R.string.gris_titulo))
         Grupo {
@@ -143,11 +140,3 @@ private fun Paso(numero: Int, hecho: Boolean, titulo: String, texto: String, bot
     Spacer(Modifier.height(10.dp))
 }
 
-
-@Composable
-private fun Paso3Dobles() {
-    val res = androidx.compose.ui.platform.LocalResources.current
-    Encabezado("3 · " + androidx.compose.ui.res.stringResource(com.geol.pixelcaps.R.string.dobles_titulo))
-    GrupoNotificacionesDobles()
-    Spacer(Modifier.height(10.dp))
-}

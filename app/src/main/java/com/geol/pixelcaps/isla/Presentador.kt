@@ -10,15 +10,12 @@ import com.geol.pixelcaps.estado.Aviso
 import com.geol.pixelcaps.estado.Avisos
 import com.geol.pixelcaps.estado.TipoEstado
 import com.geol.pixelcaps.isla.contenido.ContenidoAviso
-import com.geol.pixelcaps.isla.contenido.ContenidoDesbloqueo
 import com.geol.pixelcaps.estado.Carga
 import com.geol.pixelcaps.estado.Llamada
-import com.geol.pixelcaps.estado.Mensaje
 import com.geol.pixelcaps.estado.Musica
 import com.geol.pixelcaps.estado.Tiempo
 import com.geol.pixelcaps.isla.contenido.Acciones
 import com.geol.pixelcaps.isla.contenido.Contenido
-import com.geol.pixelcaps.isla.contenido.ContenidoMensaje
 import com.geol.pixelcaps.estado.Camara
 import com.geol.pixelcaps.estado.Grabacion
 import com.geol.pixelcaps.estado.Microfono
@@ -44,10 +41,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
 
     private lateinit var tarjeta: TarjetaMusica
     private lateinit var pildoraMusica: PildoraMusica
-    private lateinit var mensaje: ContenidoMensaje
-    private lateinit var mensajeAbierto: ContenidoMensaje
-    /** Clave del mensaje que el usuario abrió (para mostrar sus acciones). */
-    private var claveAbierto: String? = null
     private lateinit var llamada: PildoraLlamada
     private lateinit var llamadaEntrante: PildoraLlamada
     private lateinit var tarjetaLlamada: TarjetaControl
@@ -62,7 +55,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private var expandida: TipoEstado? = null
     private lateinit var aviso: ContenidoAviso
     private lateinit var avisoAncho: ContenidoAviso
-    private lateinit var desbloqueo: ContenidoDesbloqueo
     private var todos: List<Contenido> = emptyList()
 
     private var actual: Contenido? = null
@@ -114,8 +106,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         val geo = ventana.geo
         tarjeta = TarjetaMusica(ctx, geo, acc)
         pildoraMusica = PildoraMusica(ctx, geo, acc)
-        mensaje = ContenidoMensaje(ctx, geo, acc, abierto = false)
-        mensajeAbierto = ContenidoMensaje(ctx, geo, acc, abierto = true)
         llamada = PildoraLlamada(ctx, geo, acc, entrante = false)
         llamadaEntrante = PildoraLlamada(ctx, geo, acc, entrante = true)
         tarjetaLlamada = TarjetaControl(ctx, geo, acc, com.geol.pixelcaps.R.drawable.tb_phone, Avisos.VERDE, com.geol.pixelcaps.R.drawable.tb_phone_off)
@@ -128,10 +118,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         dividida = com.geol.pixelcaps.isla.contenido.IslaDividida(ctx, geo)
         aviso = ContenidoAviso(ctx, geo, 2.4f, elastico = false)
         avisoAncho = ContenidoAviso(ctx, geo, 2.6f, elastico = true)
-        desbloqueo = ContenidoDesbloqueo(ctx, geo)
         todos = listOf(
-            tarjeta, pildoraMusica, mensaje, mensajeAbierto, llamada, llamadaEntrante, tarjetaLlamada, tiempo,
-            navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, desbloqueo, dividida,
+            tarjeta, pildoraMusica, llamada, llamadaEntrante, tarjetaLlamada, tiempo,
+            navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, dividida,
         )
         for (c in todos) vista.registrar(c.vista, geo.rect(c.disposicion(geo)))
         vista.registrar(dividida.burbuja, dividida.rectBurbuja)
@@ -202,8 +191,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         ultima = a
         segunda = b
         prueba = false
-        // Lo abierto vale solo para ese mensaje: con cualquier otra cosa vuelve a compacto.
-        if (a !is Mensaje || a.clave != claveAbierto) claveAbierto = null
         if (suspendida) {
             // Viendo un video o en horizontal: solo una llamada entrante, como tarjeta flotante.
             val llamadaEntrante = (a as? Llamada)?.takeIf { it.entrante && soloLlamadas }
@@ -268,7 +255,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private fun contenidoDe(a: Actividad?): Contenido? = when (a) {
         null -> null
         is Musica -> if (musicaExpandida) tarjeta else pildoraMusica
-        is Mensaje -> (if (a.clave == claveAbierto) mensajeAbierto else mensaje).also { it.mostrar(a) }
         is Llamada -> when {
             a.entrante -> llamadaEntrante.also { it.mostrar(a) }
             expandida == TipoEstado.LLAMADA -> tarjetaLlamada.also {
@@ -285,7 +271,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         is Tiempo -> tiempo.also { it.mostrar(a) }
         is Carga -> aviso.also { it.mostrar(Avisos.carga(ctx, a.porcentaje)) }
         is Aviso -> when {
-            a.tipo == TipoEstado.DESBLOQUEO -> desbloqueo
             a.elastico -> avisoAncho.also { it.mostrar(a) }
             else -> aviso.also { it.mostrar(a) }
         }
@@ -308,12 +293,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         manejador.postDelayed(colapsarMusica, Config.actual.musicaTarjetaMs)
     }
 
-    /** Abre el mensaje que se ve: la isla crece y muestra Responder / Marcar como leído. */
-    fun abrirMensaje() {
-        claveAbierto = (ultima as? Mensaje)?.clave ?: return
-        refrescar()
-    }
-
     /** Llamada o grabación en curso: tarjeta grande con sus controles (deslizar hacia arriba la compacta). */
     fun expandirActividad(t: TipoEstado) {
         if (ultima?.tipo != t && segunda?.tipo != t) return
@@ -327,7 +306,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         var cambio = false
         if (expandida != null) { expandida = null; cambio = true }
         if (musicaExpandida) { manejador.removeCallbacks(colapsarMusica); musicaExpandida = false; cambio = true }
-        if (claveAbierto != null) { claveAbierto = null; cambio = true }
         if (enfocada != null) { manejador.removeCallbacks(desenfocar); enfocada = null; cambio = true }
         if (cambio) { acc.vibrar(false); refrescar() }
     }

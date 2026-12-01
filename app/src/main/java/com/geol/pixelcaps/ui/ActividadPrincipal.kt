@@ -97,7 +97,7 @@ class ActividadPrincipal : ComponentActivity() {
 
 private enum class Seccion(@androidx.annotation.StringRes val titulo: Int) {
     ESTADOS(R.string.sec_estados), COLORES(R.string.sec_colores), TIEMPOS(R.string.sec_tiempos),
-    PRIORIDAD(R.string.sec_prioridad), POSICION(R.string.sec_posicion), PERMISOS(R.string.sec_permisos), RESPALDO(R.string.sec_respaldo), APPS(R.string.sec_apps),
+    PRIORIDAD(R.string.sec_prioridad), POSICION(R.string.sec_posicion), PERMISOS(R.string.sec_permisos), RESPALDO(R.string.sec_respaldo),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,7 +107,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
     val c = LocalColores.current
     val ctx = LocalContext.current
     var seccion by rememberSaveable { mutableStateOf<Seccion?>(null) }
-    BackHandler(enabled = seccion != null) { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }
+    BackHandler(enabled = seccion != null) { seccion = null }
 
     // Asistente de bienvenida: mientras falte algún permiso (hasta que se toque res.getString(R.string.ahora_no)).
     var asistenteCerrado by rememberSaveable { mutableStateOf(false) }
@@ -141,7 +141,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                 expandedHeight = 120.dp,
                 navigationIcon = {
                     if (seccion != null) {
-                        IconButton(onClick = { seccion = if (seccion == Seccion.APPS) Seccion.ESTADOS else null }) {
+                        IconButton(onClick = { seccion = null }) {
                             Icon(painterResource(R.drawable.tb_arrow_left), contentDescription = res.getString(R.string.atras))
                         }
                     }
@@ -168,14 +168,13 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                     }
                     Column(Modifier.padding(horizontal = 16.dp)) {
                         when (s) {
-                            Seccion.ESTADOS -> PantallaEstados(a, cambiar) { seccion = Seccion.APPS }
+                            Seccion.ESTADOS -> PantallaEstados(a, cambiar)
                             Seccion.COLORES -> PantallaColores(a, cambiar)
                             Seccion.TIEMPOS -> PantallaTiempos(a, cambiar)
                             Seccion.PRIORIDAD -> PantallaPrioridad(a, cambiar)
                             Seccion.POSICION -> PantallaPosicion(a, cambiar)
                             Seccion.PERMISOS -> PantallaPermisos(revision)
                             Seccion.RESPALDO -> PantallaRespaldo(a, cambiar)
-                            Seccion.APPS -> ElegirApps(a.apps) { nuevas -> cambiar { it.copy(apps = nuevas) } }
                         }
                     }
                 }
@@ -237,7 +236,7 @@ private fun Inicio(
         Encabezado(res.getString(R.string.grupo_comportamiento))
         Grupo {
             FilaNavegar(res.getString(R.string.sec_estados), res.getQuantityString(R.plurals.estados_activos, a.habilitados.size, a.habilitados.size), R.drawable.tb_apps) { ir(Seccion.ESTADOS) }
-            FilaNavegar(res.getString(R.string.sec_tiempos), res.getString(R.string.inicio_tiempos_detalle, segundos(a.telegramMs.toFloat()), res.getString(nombreVelocidad(a.velocidad))), R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
+            FilaNavegar(res.getString(R.string.sec_tiempos), res.getString(R.string.inicio_tiempos_detalle, segundos(a.avisosMs.toFloat()), res.getString(nombreVelocidad(a.velocidad))), R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
             FilaNavegar(res.getString(R.string.sec_prioridad), res.getString(R.string.inicio_prioridad_detalle, res.getString(a.orden.first().nombre)), R.drawable.tb_arrows_sort) { ir(Seccion.PRIORIDAD) }
         }
         Encabezado(res.getString(R.string.grupo_sistema))

@@ -8,45 +8,21 @@
     <string name="accesibilidad_descripcion">PixelCaps uses this service only to draw the island over the front camera and to know when a game or a full-screen video is on, so it can hide. It does not read or store what is on your screen.</string>
 
     <!-- Island: message -->
-    <string name="mensaje_responder">Reply</string>
-    <string name="mensaje_leido">Mark as read</string>
-    <string name="mensaje_ahora">now</string>
-    <plurals name="mensaje_hace_min">
-        <item quantity="one">%d min ago</item>
-        <item quantity="other">%d min ago</item>
-    </plurals>
 
     <!-- Quick reply -->
-    <string name="responder_titulo">Reply to %1$s</string>
-    <string name="responder_pista">Message</string>
-    <string name="responder_enviar">Send</string>
-    <string name="responder_error">Couldn\'t send the reply</string>
     <string name="comun_cancelar">Cancel</string>
 
     <!-- Double notifications -->
-    <string name="dobles_titulo">Avoid double notifications</string>
-    <string name="dobles_texto">When a message arrives, Android also shows its own pop-up notification, and the island covers half of it. Open each app\'s notification settings and turn off \"Pop on screen\" (or \"Show on screen\") for its chats.</string>
-    <string name="dobles_whatsapp">WhatsApp notifications</string>
-    <string name="dobles_telegram">Telegram notifications</string>
-    <string name="dobles_no_instalada">Not installed</string>
 
     <!-- Examples (preview and tests) -->
     <string name="ejemplo_cancion">Sample song with a long title</string>
     <string name="ejemplo_artista">Sample artist</string>
     <string name="ejemplo_ana">Anna</string>
-    <string name="ejemplo_familia">Family · Mom</string>
-    <string name="ejemplo_calendario">Calendar</string>
-    <string name="ejemplo_mensaje_telegram">Hi, how are you? I\'m writing about tomorrow</string>
-    <string name="ejemplo_mensaje_whatsapp">Are you coming for lunch on Sunday?</string>
-    <string name="ejemplo_mensaje_otras">Meeting in 10 minutes</string>
 
     <!-- States -->
     <string name="estado_llamadas">Calls</string>
     <string name="estado_temporizador">Timer</string>
     <string name="estado_musica">Music</string>
-    <string name="estado_telegram" translatable="false">Telegram</string>
-    <string name="estado_whatsapp" translatable="false">WhatsApp</string>
-    <string name="estado_otras">Other apps</string>
     <string name="estado_carga">Charging</string>
 
     <!-- UI -->
@@ -57,7 +33,6 @@
     <string name="sec_posicion">Position</string>
     <string name="sec_permisos">Permissions</string>
     <string name="sec_respaldo">Backup</string>
-    <string name="sec_apps">Choose apps</string>
     <string name="titulo_bienvenida">Welcome</string>
     <string name="atras">Back</string>
     <string name="usar_pixelcaps">Use PixelCaps</string>
@@ -70,7 +45,7 @@
     <string name="colores_fondo_pantalla">Wallpaper</string>
     <string name="posicion_centrada">Centered</string>
     <string name="posicion_ajustada">Adjusted</string>
-    <string name="inicio_tiempos_detalle">Messages %1$s · %2$s</string>
+    <string name="inicio_tiempos_detalle">Alerts %1$s · %2$s</string>
     <string name="inicio_prioridad_detalle">%1$s first</string>
     <string name="permisos_todo_listo">All set</string>
     <string name="permisos_falta">Needs setup</string>
@@ -80,19 +55,13 @@
     <string name="velocidad_rapida">Fast</string>
     <string name="modo_claro">Light</string>
     <string name="modo_oscuro">Dark</string>
-    <string name="modo_sistema">System</string>
     <string name="modo_sistema_largo">Follow system</string>
     <string name="formato_porcentaje">%1$d%%</string>
     <string name="estados_encabezado">What shows on the island</string>
     <string name="det_llamada">Ongoing time and a hang-up button</string>
     <string name="det_temporizador">Clock timer and stopwatch</string>
     <string name="det_musica">Any app with music controls</string>
-    <string name="det_telegram">Name and one line of the message</string>
-    <string name="det_whatsapp">WhatsApp and WhatsApp Business</string>
-    <string name="det_otras">Notifications from the apps you choose</string>
     <string name="det_carga">When you plug in the charger</string>
-    <string name="elegir_apps">Choose apps</string>
-    <string name="estilo_fondo">Wallpaper</string>
     <string name="estilo_rosa">Pink</string>
     <string name="estilo_azul">Blue</string>
     <string name="estilo_blanco">White</string>
@@ -156,7 +125,6 @@
     <string name="restringidos_titulo">If a permission is grayed out: restricted settings</string>
     <string name="restringidos_texto">Android may block the permissions of apps installed outside a store and show them grayed out (\"Restricted setting\"). To unblock them: App info → ⋮ (top right) → Allow restricted settings. If the ⋮ menu doesn’t show that option, you don’t need this step.</string>
     <string name="abrir_info_app">Open App info</string>
-    <string name="permisos">Permissions</string>
     <string name="perm_accesibilidad">Accessibility service</string>
     <string name="perm_acc_ok">On: draws the island</string>
     <string name="perm_acc_no">Missing: no island without it</string>
@@ -167,7 +135,6 @@
     <string name="no_guardar">Couldn’t save the file.</string>
     <string name="importado">Settings imported.</string>
     <string name="no_respaldo">That file is not a PixelCaps backup.</string>
-    <string name="enc_respaldo">Backup</string>
     <string name="exportar">Export settings</string>
     <string name="exportar_det">Colors, timing, priority, wave… (.json)</string>
     <string name="importar">Import settings</string>
@@ -186,8 +153,6 @@
     <string name="antes_ahora">before · now</string>
     <string name="restaurar_color">Restore this color</string>
     <string name="aceptar">OK</string>
-    <string name="buscar_app">Search app</string>
-    <string name="cargando_apps">Loading apps…</string>
     <string name="bienvenido">Welcome to PixelCaps</string>
     <string name="bienvenido_texto">A dynamic island over the camera: music, messages, calls, timer and charging.</string>
     <string name="sin_internet">No internet: nothing PixelCaps sees leaves your phone.</string>
@@ -202,20 +167,9 @@
     <string name="empezar">Get started</string>
     <string name="ahora_no">Not now</string>
     <string name="activo">On</string>
-    <string name="llamada_entrante">Incoming</string>
-    <string name="cargando">Charging</string>
-    <string name="bateria">Battery</string>
     <plurals name="estados_activos">
         <item quantity="one">%d on</item>
         <item quantity="other">%d on</item>
-    </plurals>
-    <plurals name="apps_elegidas">
-        <item quantity="one">%d chosen</item>
-        <item quantity="other">%d chosen</item>
-    </plurals>
-    <plurals name="faltan_permisos">
-        <item quantity="one">%d permission missing</item>
-        <item quantity="other">%d permissions missing</item>
     </plurals>
     <string name="estado_sonido">Sound mode</string>
     <string name="det_sonido">Silent, vibrate or ring</string>
@@ -223,8 +177,6 @@
     <string name="det_no_molestar">When you turn it on or off</string>
     <string name="estado_auriculares">Headphones</string>
     <string name="det_auriculares">When they connect, with battery if they report it</string>
-    <string name="estado_desbloqueo">Unlock</string>
-    <string name="det_desbloqueo">The lock opens when you unlock</string>
     <string name="estado_archivos">Quick Share</string>
     <string name="det_archivos">When you receive files</string>
     <string name="aviso_silencio">Silent</string>
@@ -246,19 +198,6 @@
     <string name="det_microfono">When an app records audio</string>
     <string name="estado_camara">Camera</string>
     <string name="det_camara">Green dot while an app uses the camera</string>
-    <string name="llamada_contestar">Answer</string>
-    <string name="llamada_colgar">Hang up</string>
-    <string name="grabacion_detener">Stop</string>
     <string name="llamada_en_curso">Call in progress</string>
     <string name="grabando">Recording</string>
-    <string name="mensajes_titulo">Messages</string>
-    <string name="mensajes_isla">In the island</string>
-    <string name="mensajes_stock">Stock</string>
-    <string name="mensajes_isla_det">Everything goes to the island, messages too: you can reply or mark them as read from there. So you don\'t see them twice, open each app below and turn off its pop-up.</string>
-    <string name="mensajes_stock_det">Messages only show as a normal Android notification. The island stays for music, calls, timers and system alerts.</string>
-    <string name="dobles_whatsapp_pista">Turn off \"High priority notifications\" in Messages and in Groups</string>
-    <string name="dobles_telegram_pista">Turn off \"Pop on screen\" in Private chats and Groups</string>
-    <string name="ventanas_titulo">Chats that still pop up</string>
-    <string name="ventanas_texto">These chats have their own notification settings, so they still show the Android pop-up. Tap each one and turn off \"Pop on screen\".</string>
-    <string name="ventanas_fila">Open this chat\'s notification settings</string>
 </resources>

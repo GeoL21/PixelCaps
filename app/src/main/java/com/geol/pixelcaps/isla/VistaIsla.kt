@@ -47,7 +47,14 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     /** Los toques llegan desde [VentanaToque], ya en el hilo principal (x, y relativos a la forma). */
     var alTocar: ((Float, Float) -> Unit)? = null
-    var alMantener: (() -> Unit)? = null
+    var alMantener: ((Float, Float) -> Unit)? = null
+    /** Toque fuera de la isla. */
+    var alFuera: (() -> Unit)? = null
+    /**
+     * Zona sobre la cámara que recibe toques aunque la isla esté oculta (para expandir los
+     * accesos). null = con la isla oculta pasan todos los toques.
+     */
+    var zonaReposo: RectF? = null
     /** Deslizar hacia arriba sobre la isla (compactar). */
     var alDeslizarArriba: (() -> Unit)? = null
     var alArrastrar: ((Float, Float, Boolean) -> Unit)? = null
@@ -268,14 +275,20 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     private fun alTerminar() {
         if (fundidoPendiente) fundirEntrada()
         if (actuales.isEmpty()) {
-            // Llegó a la cámara sin contenido: desaparece y deja pasar todos los toques.
+            // Llegó a la cámara sin contenido: desaparece (y solo la cámara recibe toques, si hay accesos).
             visibility = INVISIBLE
-            ventana.reposo()
+            colocarZonaReposo()
             correrPendiente()
             return
         }
         ventana.ajustar(zonaDeToque())
         if (!fundidoPendiente) correrPendiente()
+    }
+
+    /** Isla oculta y quieta: la zona de la cámara recibe toques solo si hay accesos. */
+    fun colocarZonaReposo() {
+        val z = zonaReposo
+        if (z != null) ventana.ajustar(z) else ventana.reposo()
     }
 
     /** Rectángulo que recibe toques: la pastilla y, si hay, la burbuja. */

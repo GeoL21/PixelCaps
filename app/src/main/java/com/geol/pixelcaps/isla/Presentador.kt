@@ -66,15 +66,26 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private var sonabaMusica = false
     private val colapsarMusica = Runnable { musicaExpandida = false; refrescar() }
 
+    // ---- Accesos de la isla expandida ----
+    private lateinit var accesos: com.geol.pixelcaps.isla.contenido.ContenidoAccesos
+    private var accesosAbiertos = false
+    /** En la vista previa de Ajustes la isla expandida no se contrae sola. */
+    var previa = false
+    private val contraer = Runnable { cerrarAccesos() }
+
     init {
         construir()
         vista.alCambiarVisible = { v, si -> todos.firstOrNull { it.vista === v }?.visible(si) }
         vista.alTocar = { x, y ->
             val c = actual
-            if (c === dividida) enfocar(if (vista.enBurbuja(x)) dividida.segunda?.tipo else dividida.principal?.tipo)
-            else c?.tocar(x, y)
+            when {
+                c == null -> abrirAccesos() // toque en la cámara con la isla en reposo
+                c === dividida -> enfocar(if (vista.enBurbuja(x)) dividida.segunda?.tipo else dividida.principal?.tipo)
+                else -> c.tocar(x, y)
+            }
         }
-        vista.alMantener = {
+        vista.alFuera = { if (accesosAbiertos) cerrarAccesos() }
+        vista.alMantener = { x, y ->
             val c = actual
             if (c === dividida) {
                 // Mantener en la isla dividida: la principal abre su tarjeta.
@@ -83,7 +94,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                     is Llamada, is Grabacion -> { acc.vibrar(true); expandirActividad(a.tipo) }
                     else -> enfocar(a?.tipo)
                 }
-            } else c?.mantener()
+            } else c?.mantenerEn(x, y)
         }
         vista.alDeslizarArriba = { if (prueba) { prueba = false; mostrar(ultima, forzar = true) } else compactar() }
         vista.alArrastrar = { x, y, fin -> actual?.arrastrar(x, y, fin) }
@@ -120,13 +131,23 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         dividida = com.geol.pixelcaps.isla.contenido.IslaDividida(ctx, geo)
         aviso = ContenidoAviso(ctx, geo, 2.4f, elastico = false)
         avisoAncho = ContenidoAviso(ctx, geo, 2.6f, elastico = true)
+        accesos = com.geol.pixelcaps.isla.contenido.ContenidoAccesos(
+            ctx, geo, acc, recursos?.ajustes ?: com.geol.pixelcaps.config.Config.actual,
+            alInteractuar = { reiniciarContraer() }, alCerrar = { cerrarAccesos() },
+        )
+        accesosAbiertos = false
         todos = listOf(
             tarjeta, pildoraMusica, llamada, llamadaEntrante, tarjetaLlamada, tiempo,
-            navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, dividida,
+            navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, dividida, accesos,
         )
         for (c in todos) vista.registrar(c.vista, geo.rect(c.disposicion(geo)))
         vista.registrar(dividida.burbuja, dividida.rectBurbuja)
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
+        // Con accesos, la cámara recibe el toque aunque la isla esté oculta.
+        vista.zonaReposo = if (accesos.vacio) null else geo.rect(geo.enCamara)
+        if (actual == null && !suspendida) vista.colocarZonaReposo()
+        // Vista previa de Ajustes: la isla expandida queda abierta para ver los cambios en vivo.
+        if (previa && !accesos.vacio) { accesos.refrescar(); accesosAbiertos = true }
     }
 
     /**
@@ -173,10 +194,13 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (si == suspendida) return
         suspendida = si
         if (si) {
+            accesosAbiertos = false
+            manejador.removeCallbacks(contraer)
             vista.ocultarYa()
             actual = null
         }
         mostrar(ultima)
+        if (!si && actual == null) vista.colocarZonaReposo()
     }
 
     /** Suspendida solo por pantalla completa u horizontal: las llamadas entrantes igual se ven. */
@@ -215,6 +239,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             tarjeta.mostrar(m)
             pildoraMusica.mostrar(m)
         }
+        // Llegó una actividad: la isla expandida con accesos se cierra.
+        if (a != null || b != null) { accesosAbiertos = false; manejador.removeCallbacks(contraer) }
         if (enfocada != null && a?.tipo != enfocada && b?.tipo != enfocada) enfocada = null
         if (expandida != null && a?.tipo != expandida && b?.tipo != expandida) expandida = null
         if (m == null && musicaExpandida) {
@@ -235,7 +261,11 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         val dividir = a != null && b != null && !a.tipo.temporal && enfocada == null && expandida == null &&
             !musicaExpandida && !(a is Llamada && a.entrante)
 
-        val c: Contenido? = if (dividir) dividida.also { it.mostrar(a!!, b!!) } else contenidoDe(vis)
+        val c: Contenido? = when {
+            accesosAbiertos -> accesos
+            dividir -> dividida.also { it.mostrar(a!!, b!!) }
+            else -> contenidoDe(vis)
+        }
 
         if (c === actual && !forzar) {
             // Otro aviso del mismo tipo (por ejemplo, de silencio a vibración): un rebote.
@@ -252,6 +282,48 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             else -> vista.mostrar(c.disposicion(ventana.geo), c.vista)
         }
     }
+
+    /**
+     * Toque en la isla en reposo (sin multimedia ni otra actividad): se expande con los accesos.
+     * Con un solo acceso activo, el toque lo ejecuta directamente.
+     */
+    fun abrirAccesos() {
+        if (suspendida || ultima != null || segunda != null || accesos.vacio) return
+        val unico = accesos.unico
+        val s = acc.accesos
+        if (unico != null && s != null && !previa) { ejecutar(s, unico); return }
+        accesos.refrescar()
+        accesosAbiertos = true
+        reiniciarContraer()
+        refrescar()
+    }
+
+    private fun ejecutar(s: com.geol.pixelcaps.isla.contenido.AccionesAccesos, a: com.geol.pixelcaps.config.Acceso) {
+        s.vibrar(com.geol.pixelcaps.isla.contenido.Vibra.TOQUE)
+        val e = s.leer()
+        when (a) {
+            com.geol.pixelcaps.config.Acceso.BRILLO -> s.brilloAutomatico(!e.brilloAuto)
+            com.geol.pixelcaps.config.Acceso.VOLUMEN -> s.silenciar(!e.silencio)
+            com.geol.pixelcaps.config.Acceso.LINTERNA -> s.linterna(!e.linterna, e.linternaPct)
+            else -> s.alternar(a)
+        }
+    }
+
+    /** 4 s sin tocar la isla expandida: se contrae. */
+    private fun reiniciarContraer() {
+        manejador.removeCallbacks(contraer)
+        if (!previa && accesosAbiertos) manejador.postDelayed(contraer, CONTRAER_MS)
+    }
+
+    fun cerrarAccesos() {
+        if (!accesosAbiertos) return
+        accesosAbiertos = false
+        manejador.removeCallbacks(contraer)
+        refrescar()
+    }
+
+    /** Cambió algo del sistema (linterna, volumen…) con la isla expandida: se repinta. */
+    fun estadoAccesos(e: com.geol.pixelcaps.isla.contenido.EstadoAccesos) { if (accesosAbiertos) accesos.actualizar(e) }
 
     /** Contenido (y forma) para una actividad sola. */
     private fun contenidoDe(a: Actividad?): Contenido? = when (a) {
@@ -330,5 +402,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private companion object {
         /** Cuánto se ve sola la parte tocada de la isla dividida antes de volver a dividirse. */
         const val ENFOQUE_MS = 5000L
+        const val CONTRAER_MS = 4000L
     }
 }

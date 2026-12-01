@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Eventos de ventanas: saber qué app está al frente (juegos, no avisar de la app abierta) y si
      la barra de estado está visible (video o juego a pantalla completa). Para lo segundo hace falta
-     la lista de ventanas (canRetrieveWindowContent), pero solo se mira su tipo y posición: nunca se
-     lee el contenido de las pantallas. -->
+     la lista de ventanas (canRetrieveWindowContent): se mira su tipo y posición. Además, solo cuando
+     el usuario toca Wi‑Fi, Datos o Wallet en la isla, se buscan esos interruptores en los ajustes
+     rápidos para tocarlos (nada se guarda). -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"

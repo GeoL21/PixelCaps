@@ -30,6 +30,8 @@ interface Acciones {
     fun buscar(m: Musica, ms: Long) {}
     /** Vibración muy suave de recorrido (como los tics de un control deslizante). */
     fun tic() {}
+    /** Control del sistema para los accesos de la isla expandida (null en la vista previa sin sistema). */
+    val accesos: AccionesAccesos? get() = null
     /** Se pulsó detener en la grabación que empezó en [inicio]: se quita ya y no vuelve. */
     fun grabacionDetenida(inicio: Long) {}
     /** Mantiene abierta la tarjeta de música sin redibujarla (mientras se arrastra la barra). */
@@ -88,6 +90,8 @@ abstract class Contenido {
     /** Toque en (x, y) relativo a la forma. */
     open fun tocar(x: Float, y: Float) {}
     open fun mantener() {}
+    /** Mantener presionado en (x, y) relativo a la forma (por defecto, como [mantener]). */
+    open fun mantenerEn(x: Float, y: Float) = mantener()
     /** Arrastre con el dedo (x, y relativos a la forma). Devuelve true si lo usó. */
     open fun arrastrar(x: Float, y: Float, fin: Boolean): Boolean = false
     /** Empieza (true) o deja (false) de verse: aquí se encienden y apagan los relojes y la onda. */

@@ -97,7 +97,7 @@ class ActividadPrincipal : ComponentActivity() {
 
 private enum class Seccion(@androidx.annotation.StringRes val titulo: Int) {
     ESTADOS(R.string.sec_estados), COLORES(R.string.sec_colores), TIEMPOS(R.string.sec_tiempos),
-    PRIORIDAD(R.string.sec_prioridad), POSICION(R.string.sec_posicion), PERMISOS(R.string.sec_permisos), RESPALDO(R.string.sec_respaldo),
+    PRIORIDAD(R.string.sec_prioridad), POSICION(R.string.sec_posicion), PERMISOS(R.string.sec_permisos), RESPALDO(R.string.sec_respaldo), ACCESOS(R.string.sec_accesos),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -175,6 +175,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                             Seccion.POSICION -> PantallaPosicion(a, cambiar)
                             Seccion.PERMISOS -> PantallaPermisos(revision)
                             Seccion.RESPALDO -> PantallaRespaldo(a, cambiar)
+                            Seccion.ACCESOS -> PantallaAccesos(a, cambiar, revision)
                         }
                     }
                 }
@@ -231,13 +232,15 @@ private fun Inicio(
                 a.origenColor == OrigenColor.FAVORITO -> res.getString(R.string.colores_favorito)
                 else -> res.getString(R.string.colores_fondo_pantalla)
             } + " · " + res.getString(a.modoApp.nombre), R.drawable.tb_palette) { ir(Seccion.COLORES) }
-            FilaNavegar(res.getString(R.string.sec_posicion), if (a.desplazX == 0f && a.desplazY == 0f && a.escalaReposo == 1f) res.getString(R.string.posicion_centrada) else res.getString(R.string.posicion_ajustada), R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
+            FilaNavegar(res.getString(R.string.sec_posicion), if (a.desplazX == 0f && a.desplazY == 0f && a.anchoReposo == 1f && a.grosorReposo == 1f) res.getString(R.string.posicion_centrada) else res.getString(R.string.posicion_ajustada), R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
         }
         Encabezado(res.getString(R.string.grupo_comportamiento))
         Grupo {
             FilaNavegar(res.getString(R.string.sec_estados), res.getQuantityString(R.plurals.estados_activos, a.habilitados.size, a.habilitados.size), R.drawable.tb_apps) { ir(Seccion.ESTADOS) }
             FilaNavegar(res.getString(R.string.sec_tiempos), res.getString(R.string.inicio_tiempos_detalle, segundos(a.avisosMs.toFloat()), res.getString(nombreVelocidad(a.velocidad))), R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
             FilaNavegar(res.getString(R.string.sec_prioridad), res.getString(R.string.inicio_prioridad_detalle, res.getString(a.orden.first().nombre)), R.drawable.tb_arrows_sort) { ir(Seccion.PRIORIDAD) }
+            val nAccesos = a.accesosActivos.size
+            FilaNavegar(res.getString(R.string.sec_accesos), res.getQuantityString(R.plurals.estados_activos, nAccesos, nAccesos), R.drawable.tb_adjustments_horizontal) { ir(Seccion.ACCESOS) }
         }
         Encabezado(res.getString(R.string.grupo_sistema))
         Grupo {

@@ -24,13 +24,25 @@ class VentanaToque(
     private val ctx: Context,
     /** Coordenadas relativas a la forma (la ventana de toque mide lo mismo que la isla). */
     private val alTocar: (Float, Float) -> Unit,
-    private val alMantener: Runnable,
+    /** Mantener presionado 450 ms (x, y relativos a la forma). */
+    private val alMantener: (Float, Float) -> Unit,
     /** Deslizar hacia arriba (compactar la tarjeta). */
     private val alDeslizarArriba: Runnable,
     /** Arrastre (x, y, terminó): por ejemplo, la barra de la música. */
     private val alArrastrar: (Float, Float, Boolean) -> Unit = { _, _, _ -> },
+    /** Toque fuera de la isla (para contraer la isla expandida). */
+    private val alFuera: Runnable = Runnable {},
 ) {
     private var arrastrando = false
+    /** Mantener presionado propio (450 ms, como la referencia) con las coordenadas del dedo. */
+    private var bajoX = 0f
+    private var bajoY = 0f
+    private var mantenido = false
+    private val mantener = Runnable {
+        mantenido = true
+        val x = bajoX; val y = bajoY
+        principal.post { alMantener(x, y) }
+    }
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private val hilo = HandlerThread("IslaToque").apply { start() }
     private val manejador = Handler(hilo.looper)
@@ -41,7 +53,7 @@ class VentanaToque(
         1, 1,
         LP.TYPE_ACCESSIBILITY_OVERLAY,
         LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCH_MODAL or LP.FLAG_LAYOUT_IN_SCREEN or
-            LP.FLAG_LAYOUT_NO_LIMITS or LP.FLAG_NOT_TOUCHABLE,
+            LP.FLAG_LAYOUT_NO_LIMITS or LP.FLAG_NOT_TOUCHABLE or LP.FLAG_WATCH_OUTSIDE_TOUCH,
         PixelFormat.TRANSLUCENT,
     ).apply {
         // LEFT a propósito: la ventana se ubica en coordenadas absolutas de pantalla (la cámara).
@@ -59,12 +71,14 @@ class VentanaToque(
         val gestos = GestureDetector(ctx, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapUp(e: MotionEvent): Boolean {
+                if (mantenido) return true
                 val x = e.x; val y = e.y
                 principal.post { alTocar(x, y) }
                 return true
             }
-            override fun onLongPress(e: MotionEvent) { principal.post(alMantener) }
             override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+                manejador.removeCallbacks(mantener)
+                if (mantenido) return true
                 // Solo arrastres más horizontales que verticales (los verticales son "compactar").
                 if (!arrastrando && kotlin.math.abs(e2.x - (e1?.x ?: e2.x)) < kotlin.math.abs(e2.y - (e1?.y ?: e2.y))) return false
                 arrastrando = true
@@ -77,9 +91,15 @@ class VentanaToque(
                 if (vy < -600f && kotlin.math.abs(vy) > kotlin.math.abs(vx)) { principal.post(alDeslizarArriba); return true }
                 return false
             }
-        }, manejador)
+        }, manejador).apply { setIsLongpressEnabled(false) }
         val v = View(ctx).apply {
             setOnTouchListener { _, e ->
+                if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { principal.post(alFuera); return@setOnTouchListener false }
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                    mantenido = false; bajoX = e.x; bajoY = e.y
+                    manejador.postDelayed(mantener, MANTENER_MS)
+                }
+                if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) manejador.removeCallbacks(mantener)
                 val r = gestos.onTouchEvent(e)
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) arrastrando = false
                 if (arrastrando && (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL)) {
@@ -119,5 +139,9 @@ class VentanaToque(
             vista = null
             hilo.quitSafely()
         }
+    }
+
+    private companion object {
+        const val MANTENER_MS = 450L
     }
 }

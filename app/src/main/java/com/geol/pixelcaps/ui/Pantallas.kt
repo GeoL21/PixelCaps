@@ -352,9 +352,12 @@ fun PantallaPosicion(a: Ajustes, cambiar: Cambiar) {
     Grupo {
         Deslizador(res.getString(R.string.horizontal), a.desplazX, -40f..40f, 1f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(desplazX = v) } }
         Deslizador(res.getString(R.string.vertical), a.desplazY, -20f..40f, 1f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(desplazY = v) } }
-        Deslizador(res.getString(R.string.tam_reposo), a.escalaReposo, 0.7f..1.4f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(escalaReposo = v) } }
+        // Ancho y grosor por separado. La isla nunca baja de lo que necesita su contenido (lo
+        // asegura la geometría), así que en el teléfono puede quedar algo más grande que el %.
+        Deslizador(res.getString(R.string.ancho_reposo), a.anchoReposo, 0.4f..1f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(anchoReposo = v) } }
+        Deslizador(res.getString(R.string.grosor_reposo), a.grosorReposo, 0.7f..1f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(grosorReposo = v) } }
         FilaNavegar(res.getString(R.string.restaurar_posicion), res.getString(R.string.restaurar_posicion_det)) {
-            cambiar { it.copy(desplazX = 0f, desplazY = 0f, escalaReposo = 1f) }
+            cambiar { it.copy(desplazX = 0f, desplazY = 0f, anchoReposo = 1f, grosorReposo = 1f) }
         }
     }
 }

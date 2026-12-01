@@ -2,7 +2,7 @@
 <!-- Español -->
 <resources>
     <string name="accesibilidad_resumen">Muestra la isla dinámica sobre la cámara.</string>
-    <string name="accesibilidad_descripcion">PixelCaps usa este servicio solo para dibujar la isla sobre la cámara frontal y para saber cuándo hay un juego o un video a pantalla completa, y así ocultarse. No lee ni guarda lo que aparece en la pantalla.</string>
+    <string name="accesibilidad_descripcion">PixelCaps usa este servicio solo para dibujar la isla sobre la cámara frontal y para saber cuándo hay un juego o un video a pantalla completa, y así ocultarse. Solo cuando tocas Wi‑Fi, Datos o Wallet en la isla, abre los ajustes rápidos y toca ese interruptor por ti. No guarda lo que aparece en la pantalla.</string>
 
     <!-- Isla: mensaje -->
 
@@ -114,11 +114,10 @@
     <string name="posicion_encabezado">Ajuste fino sobre la cámara</string>
     <string name="horizontal">Horizontal (X)</string>
     <string name="vertical">Vertical (Y)</string>
-    <string name="tam_reposo">Tamaño en reposo</string>
     <string name="restaurar_posicion">Restaurar posición y tamaño</string>
     <string name="restaurar_posicion_det" formatted="false">Centrada sobre la cámara, 100 %</string>
     <string name="privacidad">Privacidad</string>
-    <string name="privacidad_texto">PixelCaps no tiene permiso de internet: nada de lo que ve sale de tu teléfono. No guarda el texto de tus mensajes ni lo que aparece en la pantalla.</string>
+    <string name="privacidad_texto">PixelCaps no tiene permiso de internet: nada de lo que ve sale de tu teléfono. No guarda el texto de tus notificaciones ni lo que aparece en la pantalla.</string>
     <string name="restringidos_titulo">Si un permiso sale en gris: ajustes restringidos</string>
     <string name="restringidos_texto">Android puede bloquear los permisos de las apps instaladas fuera de una tienda y mostrarlos en gris (\"Ajuste restringido\"). Para desbloquearlos: Info de la app → ⋮ (arriba a la derecha) → Permitir ajustes restringidos. Si el menú ⋮ no muestra esa opción, no hace falta este paso.</string>
     <string name="abrir_info_app">Abrir Info de la app</string>
@@ -151,13 +150,13 @@
     <string name="restaurar_color">Restaurar este color</string>
     <string name="aceptar">Aceptar</string>
     <string name="bienvenido">Bienvenido a PixelCaps</string>
-    <string name="bienvenido_texto">Una isla dinámica sobre la cámara: música, mensajes, llamadas, temporizador y carga.</string>
+    <string name="bienvenido_texto">Una isla dinámica sobre la cámara: música, llamadas, temporizador, avisos y accesos rápidos.</string>
     <string name="sin_internet">Sin internet: nada de lo que PixelCaps ve sale de tu teléfono.</string>
-    <string name="paso_acc_texto">Dibuja la isla sobre la cámara y la oculta en juegos y videos. No lee lo que hay en tu pantalla. En la lista, toca PixelCaps (en \"Apps descargadas\") y actívalo.</string>
+    <string name="paso_acc_texto">Dibuja la isla sobre la cámara y la oculta en juegos y videos. Si usas los accesos de Wi‑Fi, Datos o Wallet, toca ese interruptor de los ajustes rápidos por ti. En la lista, toca PixelCaps (en \"Apps descargadas\") y actívalo.</string>
     <string name="activar_acc">Activar accesibilidad</string>
     <string name="aviso_android_titulo">Vas a ver un aviso de Android</string>
-    <string name="aviso_android_texto">Al activar la accesibilidad, Android muestra \"Revisar app con acceso total a dispositivos\". Sale con cualquier app que use la accesibilidad para algo que no es una ayuda para personas con discapacidad (islas, gestos, automatización). PixelCaps la usa solo para dibujar la isla y saber si hay un juego o un video a pantalla completa: no lee lo que escribes, no toca nada por ti y no tiene internet. Puedes cerrar el aviso con la ✕.</string>
-    <string name="paso_noti_texto">Para mostrar la música, tus mensajes, las llamadas y el temporizador. No guarda el texto de tus mensajes.</string>
+    <string name="aviso_android_texto">Al activar la accesibilidad, Android muestra \"Revisar app con acceso total a dispositivos\". Sale con cualquier app que use la accesibilidad para algo que no es una ayuda para personas con discapacidad (islas, gestos, automatización). PixelCaps la usa para dibujar la isla, saber si hay un juego o un video a pantalla completa y, solo cuando tocas Wi‑Fi, Datos o Wallet en la isla, tocar ese interruptor de los ajustes rápidos: no lee lo que escribes y no tiene internet. Puedes cerrar el aviso con la ✕.</string>
+    <string name="paso_noti_texto">Para mostrar la música, las llamadas, el temporizador y la navegación. No guarda el texto de tus notificaciones.</string>
     <string name="activar_noti">Activar notificaciones</string>
     <string name="gris_titulo">¿El interruptor sale en gris?</string>
     <string name="gris_texto">Android bloquea estos permisos en apps instaladas fuera de una tienda (\"Ajuste restringido\"). Toca el interruptor en gris una vez, vuelve aquí y abre Info de la app → ⋮ (arriba a la derecha) → Permitir ajustes restringidos. Luego repite el paso.</string>
@@ -198,4 +197,48 @@
     <string name="det_camara">Punto verde mientras una app usa la cámara</string>
     <string name="llamada_en_curso">Llamada en curso</string>
     <string name="grabando">Grabando</string>
+    <string name="acceso_brillo">Brillo</string>
+    <string name="acceso_brillo_det">Barra y automático</string>
+    <string name="acceso_volumen">Volumen</string>
+    <string name="acceso_volumen_det">Multimedia · botón para silenciar</string>
+    <string name="acceso_wifi">Wi‑Fi</string>
+    <string name="acceso_wifi_det">Desde ajustes rápidos</string>
+    <string name="acceso_datos">Datos móviles</string>
+    <string name="acceso_datos_det">Desde ajustes rápidos</string>
+    <string name="acceso_wallet">Wallet</string>
+    <string name="acceso_wallet_det">Toque: NFC por 5 min · Mantener: abrir Wallet</string>
+    <string name="acceso_linterna">Linterna</string>
+    <string name="acceso_linterna_det">Toque: encender · Mantener: intensidad</string>
+    <string name="etiqueta_wifi">Wi‑Fi</string>
+    <string name="etiqueta_datos">Datos</string>
+    <string name="etiqueta_wallet">Wallet</string>
+    <string name="etiqueta_linterna">Linterna</string>
+    <string name="sec_accesos">Accesos de la isla</string>
+    <string name="accesos_subtitulo">Funcionan con la isla en reposo y sin multimedia.</string>
+    <string name="accesos_barras">Barras</string>
+    <string name="accesos_botones">Botones</string>
+    <string name="accesos_ordenar">Mantén presionado y arrastra para ordenar</string>
+    <string name="accesos_isla_expandida">Isla expandida</string>
+    <string name="accesos_vibracion">Vibración</string>
+    <string name="accesos_vibracion_det">Al tocar y deslizar</string>
+    <string name="vibracion_suave">Suave</string>
+    <string name="vibracion_media">Media</string>
+    <string name="vibracion_fuerte">Fuerte</string>
+    <string name="accesos_texto">Tamaño del texto</string>
+    <string name="accesos_texto_det">Porcentajes %1$s sp · etiquetas %2$s sp</string>
+    <string name="accesos_tam_pct">Porcentajes</string>
+    <string name="accesos_tam_etiq">Etiquetas</string>
+    <string name="accesos_ancho">Ancho de la isla expandida</string>
+    <string name="accesos_permisos">Permisos necesarios</string>
+    <string name="accesos_perm_acc">Accesibilidad</string>
+    <string name="accesos_perm_acc_det">Wi‑Fi, datos y NFC</string>
+    <string name="accesos_perm_ajustes">Modificar ajustes del sistema</string>
+    <string name="accesos_perm_ajustes_det">Brillo automático y manual</string>
+    <string name="conceder">Conceder</string>
+    <string name="accesos_aviso_titulo">Antes de activarla</string>
+    <string name="accesos_aviso_texto">Si instalaste PixelCaps a mano (APK), Android bloquea la accesibilidad. Abre la información de la app, toca ⋮ (arriba a la derecha) y elige «Permitir configuración restringida». Después activa PixelCaps en Accesibilidad.</string>
+    <string name="accesos_abrir_acc">Abrir Accesibilidad</string>
+    <string name="ancho_reposo">Ancho</string>
+    <string name="grosor_reposo">Grosor</string>
+
 </resources>

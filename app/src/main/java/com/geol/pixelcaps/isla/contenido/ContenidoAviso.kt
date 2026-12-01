@@ -47,7 +47,8 @@ class ContenidoAviso(ctx: Context, private val geo: Geometria, private val facto
     override val forma = Forma(disp.ancho, disp.alto)
     override fun disposicion(g: Geometria): Disposicion = disp
 
-    private val lado = (geo.altoPildora * 0.52f).toInt()
+    /** Los íconos escalan con el grosor de la isla, con un mínimo de 12 dp. */
+    private val lado = maxOf(geo.altoPildora * 0.52f, ctx.dp(12f).toFloat()).toInt()
     private val icono = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
     private val textoIzq = texto(ctx, 14f, 0xFFFFFFFF.toInt(), true)
     private val textoDer = texto(ctx, 14f, 0xFFFFFFFF.toInt(), true)
@@ -83,6 +84,8 @@ class ContenidoAviso(ctx: Context, private val geo: Geometria, private val facto
         // Ancho del texto de la izquierda: que nunca tape la cámara.
         val conIcono = if (a.icono != 0) lado + vista.context.dp(6f) else 0
         textoIzq.maxWidth = ((forma.ancho - geo.huecoCamara) / 2f - borde - conIcono).toInt().coerceAtLeast(0)
+        // Isla angosta: el texto de la derecha se achica hasta 9 sp o se oculta (queda el ícono/anillo).
+        encajarFila(derecha, ((forma.ancho - geo.huecoCamara) / 2f - borde).toInt(), (recursos?.ajustes?.tamPrincipal ?: 16f) - 1f)
     }
 
     private fun poner(v: ImageView, res: Int, color: Int) {

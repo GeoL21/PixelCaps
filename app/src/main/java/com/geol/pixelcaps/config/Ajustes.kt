@@ -98,10 +98,19 @@ data class Ajustes(
     val avisosMs: Long = 2000,
     val musicaTarjetaMs: Long = 5000,
     val velocidad: Resortes = Resortes.NORMAL,
-    // Posición (dp) y tamaño en reposo (escala de la píldora)
+    // Posición (dp) y tamaño de la isla: ancho (0,4–1) y grosor (0,7–1) respecto al tamaño normal
     val desplazX: Float = 0f,
     val desplazY: Float = 0f,
-    val escalaReposo: Float = 1f,
+    val anchoReposo: Float = 1f,
+    val grosorReposo: Float = 1f,
+    // Accesos de la isla expandida
+    val accesosActivos: Set<Acceso> = Acceso.entries.toSet(),
+    val ordenBotones: List<Acceso> = Acceso.BOTONES_POR_DEFECTO,
+    val vibracionAccesos: VibracionAccesos = VibracionAccesos.SUAVE,
+    val tamPorcentaje: Float = 8f,
+    val tamEtiqueta: Float = 9f,
+    /** Ancho de la isla expandida (dp). */
+    val anchoAccesos: Float = 330f,
     val paletas: List<PaletaGuardada> = emptyList(),
 ) {
     fun duracion(t: TipoEstado): Long = when (t) {
@@ -114,7 +123,13 @@ data class Ajustes(
 
     /** ¿Cambia algo que obliga a reconstruir la isla (posición o tamaño)? */
     fun cambiaGeometria(otro: Ajustes) =
-        desplazX != otro.desplazX || desplazY != otro.desplazY || escalaReposo != otro.escalaReposo
+        desplazX != otro.desplazX || desplazY != otro.desplazY || anchoReposo != otro.anchoReposo ||
+            grosorReposo != otro.grosorReposo || accesosActivos != otro.accesosActivos || ordenBotones != otro.ordenBotones ||
+            tamPorcentaje != otro.tamPorcentaje || tamEtiqueta != otro.tamEtiqueta || anchoAccesos != otro.anchoAccesos
+
+    /** Accesos visibles en la isla: barras (brillo, volumen) y botones en el orden elegido. */
+    val barrasActivas get() = Acceso.BARRAS.filter { it in accesosActivos }
+    val botonesActivos get() = ordenBotones.filter { it in accesosActivos }
 
     // ---- JSON ----
 
@@ -135,7 +150,10 @@ data class Ajustes(
         // Estados que existían al guardar: los que se agreguen después entran encendidos.
         put("conocidos", JSONArray(TipoEstado.entries.map { it.name })); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
         put("desplazX", desplazX.toDouble()); put("desplazY", desplazY.toDouble())
-        put("escalaReposo", escalaReposo.toDouble())
+        put("anchoReposo", anchoReposo.toDouble()); put("grosorReposo", grosorReposo.toDouble())
+        put("accesosActivos", JSONArray(accesosActivos.map { it.name })); put("ordenBotones", JSONArray(ordenBotones.map { it.name }))
+        put("vibracionAccesos", vibracionAccesos.name)
+        put("tamPorcentaje", tamPorcentaje.toDouble()); put("tamEtiqueta", tamEtiqueta.toDouble()); put("anchoAccesos", anchoAccesos.toDouble())
         put("paletas", JSONArray(paletas.map { JSONObject().put("nombre", it.nombre).put("colores", it.colores.aJson()) }))
     }
 
@@ -172,7 +190,19 @@ data class Ajustes(
                 velocidad = enumDe(j.optString("velocidad"), d.velocidad),
                 desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-40f, 40f),
                 desplazY = j.optDouble("desplazY", 0.0).toFloat().coerceIn(-20f, 40f),
-                escalaReposo = j.optDouble("escalaReposo", 1.0).toFloat().coerceIn(0.7f, 1.4f),
+                anchoReposo = j.optDouble("anchoReposo", 1.0).toFloat().coerceIn(0.4f, 1f),
+                grosorReposo = j.optDouble("grosorReposo", 1.0).toFloat().coerceIn(0.7f, 1f),
+                accesosActivos = j.optJSONArray("accesosActivos")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> Acceso.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
+                } ?: d.accesosActivos,
+                ordenBotones = j.optJSONArray("ordenBotones")?.let { a ->
+                    val l = (0 until a.length()).mapNotNull { i -> Acceso.entries.firstOrNull { it.name == a.optString(i) && !it.barra } }.distinct()
+                    l + Acceso.BOTONES_POR_DEFECTO.filter { it !in l }
+                } ?: d.ordenBotones,
+                vibracionAccesos = enumDe(j.optString("vibracionAccesos"), d.vibracionAccesos),
+                tamPorcentaje = j.optDouble("tamPorcentaje", 8.0).toFloat().coerceIn(6f, 14f),
+                tamEtiqueta = j.optDouble("tamEtiqueta", 9.0).toFloat().coerceIn(7f, 14f),
+                anchoAccesos = j.optDouble("anchoAccesos", 330.0).toFloat().coerceIn(280f, 380f),
                 paletas = j.optJSONArray("paletas")?.let { a ->
                     (0 until minOf(a.length(), 50)).mapNotNull { i ->
                         val p = a.optJSONObject(i) ?: return@mapNotNull null

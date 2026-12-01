@@ -21,6 +21,8 @@ android {
         applicationId = "com.geol.pixelcaps"
         minSdk = 33
         targetSdk = 37
+        manifestPlaceholders["etiquetaApp"] = "@string/app_nombre"
+        manifestPlaceholders["etiquetaServicio"] = "@string/servicio_accesibilidad"
         versionCode = 5
         versionName = "1.3"
     }
@@ -47,6 +49,21 @@ android {
             // La misma clave: así se puede pasar de depuración a optimizada sin desinstalar.
             signingConfigs.findByName("propia")?.let { signingConfig = it }
         }
+        // APK de prueba que se instala JUNTO a la versión normal (otro paquete y otro nombre).
+        create("prueba") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".prueba"
+            versionNameSuffix = "-prueba"
+            manifestPlaceholders["etiquetaApp"] = "PixelCaps prueba"
+            manifestPlaceholders["etiquetaServicio"] = "PixelCaps prueba"
+            matchingFallbacks += listOf("debug")
+        }
+    }
+
+    // La prueba usa también el receptor de pruebas por adb de la versión de depuración.
+    sourceSets.getByName("prueba") {
+        java.directories += "src/debug/java"
+        kotlin.directories += "src/debug/java"
     }
 
     compileOptions {

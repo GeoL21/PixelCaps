@@ -73,3 +73,40 @@ internal fun dentro(v: View, raiz: View, x: Float, y: Float, extra: Int = 0): Bo
     }
     return x >= l - extra && x <= l + v.width + extra && y >= t - extra && y <= t + v.height + extra
 }
+
+/** Textos que se achicaron u ocultaron para caber (se recuerdan para volver a mostrarlos si hay sitio). */
+private val ocultosPorEncajar = java.util.WeakHashMap<View, Boolean>()
+
+/**
+ * La isla puede ser más angosta (ajuste "Ancho"): el texto de un lado se achica hasta [spMin] y,
+ * si aun así no cabe, se oculta; quedan el ícono a la izquierda y el indicador a la derecha.
+ */
+internal fun encajarFila(fila: LinearLayout, disponible: Int, spBase: Float, spMin: Float = 9f) {
+    val textos = ArrayList<View>()
+    var fijo = 0
+    for (i in 0 until fila.childCount) {
+        val v = fila.getChildAt(i)
+        val lp = v.layoutParams as LinearLayout.LayoutParams
+        val esTexto = v is TextView || v is TextoTiempo
+        if (v.visibility == View.GONE && ocultosPorEncajar[v] != true) continue
+        if (esTexto) { textos.add(v); fijo += lp.marginStart + lp.marginEnd }
+        else fijo += (if (lp.width > 0) lp.width else v.measuredWidth) + lp.marginStart + lp.marginEnd
+    }
+    val libre = disponible - fijo
+    for (t in textos) {
+        var sp = spBase
+        while (sp > spMin && anchoTexto(t, sp) > libre) sp -= 0.5f
+        val cabe = anchoTexto(t, sp) <= libre
+        if (t is TextView) t.textSize = sp else (t as TextoTiempo).tamano(sp)
+        if (cabe) { if (ocultosPorEncajar.remove(t) == true) t.visibility = View.VISIBLE }
+        else { ocultosPorEncajar[t] = true; t.visibility = View.GONE }
+    }
+}
+
+private fun anchoTexto(v: View, sp: Float): Float = when (v) {
+    is TextView -> android.graphics.Paint(v.paint).apply {
+        textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, v.resources.displayMetrics)
+    }.measureText(v.text?.toString() ?: "")
+    is TextoTiempo -> v.anchoCon(sp)
+    else -> 0f
+}

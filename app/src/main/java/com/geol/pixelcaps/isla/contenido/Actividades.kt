@@ -92,7 +92,8 @@ abstract class PildoraB(protected val ctx: Context, protected val geo: Geometria
     override val forma = Forma(disp.ancho, disp.alto)
     override fun disposicion(g: Geometria): Disposicion = disp
 
-    protected val lado = (geo.altoPildora * 0.56f).toInt()
+    /** Los íconos escalan con el grosor de la isla, con un mínimo de 12 dp. */
+    protected val lado = maxOf(geo.altoPildora * 0.56f, ctx.dp(12f).toFloat()).toInt()
     protected val borde = (geo.altoPildora * 0.3f).toInt()
     /** Ancho máximo de cada lado sin tapar la cámara. */
     protected val anchoLado = ((forma.ancho - geo.huecoCamara) / 2f - borde).toInt()
@@ -111,6 +112,13 @@ abstract class PildoraB(protected val ctx: Context, protected val geo: Geometria
     }
 
     protected fun reloj(color: Int) = TextoTiempo(ctx, 15f, color, alFinal = true)
+
+    /** Achica (o, si no cabe, oculta) el texto de cada lado. Tras mostrar datos nuevos o cambiar ajustes. */
+    protected fun encajar() {
+        val base = (recursos?.ajustes?.tamPrincipal ?: 16f) - 1f
+        encajarFila(izquierda, anchoLado, base)
+        encajarFila(derecha, anchoLado, base)
+    }
 }
 
 // ---------------- Música ----------------
@@ -200,12 +208,14 @@ class PildoraLlamada(ctx: Context, geo: Geometria, private val acc: Acciones, pr
             if (l.inicio > 0L) tiempo.cronometro(l.inicio, regresiva = false) else tiempo.fijo("…")
             ondas.activo = l.inicio > 0L
         }
+        encajar()
     }
 
     override fun aplicar(r: Recursos) {
         super.aplicar(r)
         tiempo.estilo(r.tipoPrincipal, r.ajustes.tamPrincipal - 1f, Avisos.VERDE)
         nombre.typeface = r.tipoPrincipal
+        encajar()
         (foto.background as? GradientDrawable)?.setColor(r.tonal)
     }
 
@@ -303,9 +313,10 @@ class PildoraTiempo(ctx: Context, geo: Geometria, private val acc: Acciones) : P
     fun mostrar(t: Tiempo) {
         tiempo = t
         if (t.corriendo) reloj.cronometro(t.base, t.regresiva) else reloj.fijo(t.textoFijo)
+        encajar()
     }
 
-    override fun aplicar(r: Recursos) { super.aplicar(r); reloj.estilo(r.tipoPrincipal, r.ajustes.tamPrincipal - 1f, Avisos.NARANJA) }
+    override fun aplicar(r: Recursos) { super.aplicar(r); reloj.estilo(r.tipoPrincipal, r.ajustes.tamPrincipal - 1f, Avisos.NARANJA); encajar() }
     override fun tocar(x: Float, y: Float) { tiempo?.let { acc.vibrar(false); acc.enviar(it.abrir) } }
     override fun mantener() { acc.vibrar(true); acc.abrirApp("com.google.android.deskclock") }
     override fun visible(si: Boolean) { reloj.activo = si }
@@ -328,9 +339,10 @@ class PildoraNavegacion(ctx: Context, geo: Geometria, private val acc: Acciones)
         if (d != null) { flecha.setImageDrawable(d); flecha.imageTintList = ColorStateList.valueOf(Avisos.BLANCO) }
         else { flecha.setImageResource(R.drawable.tb_navigation); flecha.imageTintList = ColorStateList.valueOf(Avisos.AZUL) }
         distancia.text = n.distancia
+        encajar()
     }
 
-    override fun aplicar(r: Recursos) { super.aplicar(r); distancia.typeface = r.tipoPrincipal; distancia.textSize = r.ajustes.tamPrincipal - 1f }
+    override fun aplicar(r: Recursos) { super.aplicar(r); distancia.typeface = r.tipoPrincipal; distancia.textSize = r.ajustes.tamPrincipal - 1f; encajar() }
     override fun tocar(x: Float, y: Float) { nav?.let { acc.vibrar(false); acc.enviar(it.abrir) } }
 }
 
@@ -350,9 +362,9 @@ class PildoraGrabacion(ctx: Context, geo: Geometria, private val acc: Acciones) 
         derecha.addView(tiempo, LinearLayout.LayoutParams(anchoLado, -2))
     }
 
-    fun mostrar(g: Grabacion) { tiempo.cronometro(g.inicio, regresiva = false) }
+    fun mostrar(g: Grabacion) { tiempo.cronometro(g.inicio, regresiva = false); encajar() }
 
-    override fun aplicar(r: Recursos) { super.aplicar(r); tiempo.estilo(r.tipoPrincipal, r.ajustes.tamPrincipal - 1f, Avisos.ROJO) }
+    override fun aplicar(r: Recursos) { super.aplicar(r); tiempo.estilo(r.tipoPrincipal, r.ajustes.tamPrincipal - 1f, Avisos.ROJO); encajar() }
     override fun tocar(x: Float, y: Float) { acc.vibrar(false); acc.expandir(com.geol.pixelcaps.estado.TipoEstado.GRABACION) }
     override fun mantener() = tocar(0f, 0f)
 

@@ -52,6 +52,20 @@ class TextoTiempo(ctx: Context, sp: Float, color: Int, private val alFinal: Bool
         invalidate()
     }
 
+    /** Solo el tamaño (para que quepa en una isla angosta). */
+    fun tamano(sp: Float) {
+        val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
+        if (pintura.textSize == px) return
+        pintura.textSize = px
+        requestLayout(); invalidate()
+    }
+
+    /** Ancho que ocuparía con [sp] (el tiempo actual, o al menos "00:00"). */
+    fun anchoCon(sp: Float): Float {
+        val p = Paint(pintura).apply { textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics) }
+        return maxOf(p.measureText(buf, 0, largo), p.measureText("00:00"))
+    }
+
     fun cronometro(base: Long, regresiva: Boolean) {
         this.base = base; this.regresiva = regresiva; corriendo = true
         removeCallbacks(latido)

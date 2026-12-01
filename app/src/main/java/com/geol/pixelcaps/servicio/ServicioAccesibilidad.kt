@@ -54,6 +54,16 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     private var musica: FuenteMusica? = null
     private var avisos: FuenteAvisos? = null
     private var sensores: FuenteSensores? = null
+    private var control: ControlAccesos? = null
+    private var automata: AutomataAjustes? = null
+
+    /** El NFC cambió (por ejemplo, el usuario lo apagó antes de los 5 minutos). */
+    private val receptorNfc = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val estado = i.getIntExtra(android.nfc.NfcAdapter.EXTRA_ADAPTER_STATE, 0)
+            if (estado == android.nfc.NfcAdapter.STATE_OFF) { TemporizadorNfc.cancelar(c); Pendientes.nfc = false }
+        }
+    }
     private var ahorro: Ahorro? = null
     private val alcance = MainScope()
     private var ultimaHuella: Int? = null
@@ -98,7 +108,15 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
         avisos = FuenteAvisos(this, arb, manejador).also { it.iniciar() }
         sensores = FuenteSensores(this, arb, manejador).also { it.iniciar() }
-        val ah = Ahorro(this, manejador) { p.suspender(it) }
+        val au = AutomataAjustes(this, manejador)
+        automata = au
+        control = ControlAccesos(this, manejador, au) { e -> presentador?.estadoAccesos(e) }.also { it.iniciar() }
+        registerReceiver(receptorNfc, IntentFilter(android.nfc.NfcAdapter.ACTION_ADAPTER_STATE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
+        instancia = java.lang.ref.WeakReference(this)
+        val ah = Ahorro(this, manejador) { s ->
+            p.suspender(s)
+            if (!s && Pendientes.nfc) apagarNfc()
+        }
         ah.alCambiarLlamadas = { p.soloLlamadas = it }
         ahorro = ah
         ultimaHorizontal = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -208,6 +226,9 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         runCatching { unregisterReceiver(receptorCarga) }
         avisos?.detener()
         sensores?.detener()
+        control?.detener()
+        runCatching { unregisterReceiver(receptorNfc) }
+        if (instancia?.get() === this) instancia = null
         ahorro?.detener()
         quitarPruebas?.invoke()
         Centro.desconectarIsla()
@@ -285,6 +306,22 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun mantenerMusica() { presentador?.mantenerMusica() }
 
+    override val accesos: com.geol.pixelcaps.isla.contenido.AccionesAccesos? get() = control
+
+    /**
+     * Pasaron los 5 minutos del NFC encendido desde la isla: se apaga desde los ajustes rápidos.
+     * Con la pantalla apagada o bloqueada no se puede: se deja pendiente hasta que vuelva.
+     */
+    fun apagarNfc() {
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        if (!pm.isInteractive || km.isKeyguardLocked) { Pendientes.nfc = true; return }
+        Pendientes.nfc = false
+        val encendido = runCatching { android.nfc.NfcAdapter.getDefaultAdapter(this)?.isEnabled == true }.getOrDefault(false)
+        if (!encendido) { TemporizadorNfc.cancelar(this); return }
+        automata?.alternar(AutomataAjustes.Interruptor.NFC) { TemporizadorNfc.cancelar(this) }
+    }
+
     override fun grabacionDetenida(inicio: Long) { arbitro?.let { LectorNotificaciones.olvidarGrabacion(inicio, it) } }
 
     override fun vibrar(largo: Boolean) {
@@ -349,6 +386,8 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     companion object {
         private const val TAG = "PixelCaps"
+        /** El servicio en marcha (para el temporizador del NFC). */
+        @Volatile var instancia: java.lang.ref.WeakReference<ServicioAccesibilidad>? = null
         private const val CONFIRMAR_SIN_BARRA_MS = 400L
         private const val REINICIAR_SI_PASO_MS = 3000L
     }

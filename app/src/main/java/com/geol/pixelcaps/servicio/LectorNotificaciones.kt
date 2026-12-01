@@ -71,6 +71,8 @@ object LectorNotificaciones {
             else -> return
         }
         if (inicial) { recordar(sbn); return }
+        // Stock: los mensajes quedan solo como notificación normal de Android.
+        if (!Config.actual.mensajesEnIsla) return
         if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
         if ((n.flags and Notification.FLAG_ONGOING_EVENT) != 0) return
         if (n.category == Notification.CATEGORY_TRANSPORT || n.category == Notification.CATEGORY_PROGRESS) return

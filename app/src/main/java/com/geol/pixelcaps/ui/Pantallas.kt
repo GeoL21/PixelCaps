@@ -66,17 +66,35 @@ typealias Cambiar = ((Ajustes) -> Ajustes) -> Unit
 @Composable
 fun PantallaEstados(a: Ajustes, cambiar: Cambiar, alElegirApps: () -> Unit) {
     val res = androidx.compose.ui.platform.LocalResources.current
+    Encabezado(res.getString(R.string.mensajes_titulo))
+    Grupo {
+        Segmentado(
+            listOf(true to res.getString(R.string.mensajes_isla), false to res.getString(R.string.mensajes_stock)),
+            a.mensajesEnIsla,
+        ) { v -> cambiar { it.copy(mensajesEnIsla = v) } }
+        Text(
+            res.getString(if (a.mensajesEnIsla) R.string.mensajes_isla_det else R.string.mensajes_stock_det),
+            color = LocalColores.current.texto2, fontSize = 15.sp,
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp, top = 4.dp),
+        )
+    }
+    // En la isla: atajos para quitar la ventana emergente de Android y no ver el mensaje dos veces.
+    if (a.mensajesEnIsla) GrupoNotificacionesDobles(conTexto = false)
     Encabezado(res.getString(R.string.estados_encabezado))
     Grupo {
         for (t in TipoEstado.entries) {
+            // En modo stock, los estados de mensajes no aplican.
+            if (!a.mensajesEnIsla && t in MENSAJES) continue
             FilaInterruptor(res.getString(t.nombre), res.getString(detalleEstado(t)), t in a.habilitados) { si ->
                 cambiar { it.copy(habilitados = if (si) it.habilitados + t else it.habilitados - t) }
             }
         }
     }
-    Encabezado(res.getString(R.string.estado_otras))
-    Grupo { FilaNavegar(res.getString(R.string.sec_apps), res.getQuantityString(R.plurals.apps_elegidas, a.apps.size, a.apps.size), alPulsar = alElegirApps) }
+    if (a.mensajesEnIsla) Encabezado(res.getString(R.string.estado_otras))
+    if (a.mensajesEnIsla) Grupo { FilaNavegar(res.getString(R.string.sec_apps), res.getQuantityString(R.plurals.apps_elegidas, a.apps.size, a.apps.size), alPulsar = alElegirApps) }
 }
+
+private val MENSAJES = setOf(TipoEstado.TELEGRAM, TipoEstado.WHATSAPP, TipoEstado.OTRAS)
 
 @androidx.annotation.StringRes
 private fun detalleEstado(t: TipoEstado): Int = when (t) {
@@ -417,12 +435,12 @@ private fun instalada(ctx: Context, paquete: String) =
  * y queda medio tapada. Lleva a los ajustes de WhatsApp y Telegram para quitar la emergente.
  */
 @Composable
-fun GrupoNotificacionesDobles() {
+fun GrupoNotificacionesDobles(conTexto: Boolean = true) {
     val res = androidx.compose.ui.platform.LocalResources.current
     val ctx = LocalContext.current
     Grupo {
         // El título va en el encabezado de la sección; aquí solo la explicación.
-        Text(
+        if (conTexto) Text(
             stringResource(R.string.dobles_texto), color = LocalColores.current.texto2, fontSize = 15.sp,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
         )

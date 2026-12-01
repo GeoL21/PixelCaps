@@ -250,4 +250,9 @@
     <string name="grabacion_detener">Detener</string>
     <string name="llamada_en_curso">Llamada en curso</string>
     <string name="grabando">Grabando</string>
+    <string name="mensajes_titulo">Mensajes</string>
+    <string name="mensajes_isla">En la isla</string>
+    <string name="mensajes_stock">Stock</string>
+    <string name="mensajes_isla_det">Los mensajes salen en la isla, donde puedes responder o marcarlos como leídos. Para no verlos dos veces, abre cada app aquí abajo y desactiva «Mostrar en la pantalla» en sus chats.</string>
+    <string name="mensajes_stock_det">Los mensajes salen solo como notificación normal de Android. La isla queda para música, llamadas, temporizador y avisos del sistema.</string>
 </resources>

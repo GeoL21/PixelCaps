@@ -251,4 +251,9 @@
     <string name="grabacion_detener">Stop</string>
     <string name="llamada_en_curso">Call in progress</string>
     <string name="grabando">Recording</string>
+    <string name="mensajes_titulo">Messages</string>
+    <string name="mensajes_isla">In the island</string>
+    <string name="mensajes_stock">Stock</string>
+    <string name="mensajes_isla_det">Messages show in the island, where you can reply or mark them as read. So you don\'t see them twice, open each app below and turn off \"Pop on screen\" for its chats.</string>
+    <string name="mensajes_stock_det">Messages only show as a normal Android notification. The island stays for music, calls, timers and system alerts.</string>
 </resources>

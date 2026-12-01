@@ -104,6 +104,11 @@ data class Ajustes(
     val cargaMs: Long = 2000,
     /** Avisos breves del sistema (sonido, No molestar, auriculares, Quick Share). */
     val avisosMs: Long = 2000,
+    /**
+     * Mensajes (Telegram, WhatsApp, otras apps) en la isla (predeterminado) o solo como
+     * notificación normal de Android (stock).
+     */
+    val mensajesEnIsla: Boolean = true,
     val musicaTarjetaMs: Long = 5000,
     val velocidad: Resortes = Resortes.NORMAL,
     // Posición (dp) y tamaño en reposo (escala de la píldora)
@@ -144,7 +149,7 @@ data class Ajustes(
         put("grosorPrincipal", grosorPrincipal); put("tamPrincipal", tamPrincipal.toDouble())
         put("grosorSecundario", grosorSecundario); put("tamSecundario", tamSecundario.toDouble())
         put("telegramMs", telegramMs); put("whatsappMs", whatsappMs); put("otrasMs", otrasMs)
-        put("cargaMs", cargaMs); put("avisosMs", avisosMs)
+        put("cargaMs", cargaMs); put("avisosMs", avisosMs); put("mensajesEnIsla", mensajesEnIsla)
         // Estados que existían al guardar: los que se agreguen después entran encendidos.
         put("conocidos", JSONArray(TipoEstado.entries.map { it.name })); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
         put("desplazX", desplazX.toDouble()); put("desplazY", desplazY.toDouble())
@@ -185,6 +190,7 @@ data class Ajustes(
                 otrasMs = j.optLong("otrasMs", d.otrasMs).coerceIn(1000, 10000),
                 cargaMs = j.optLong("cargaMs", d.cargaMs).coerceIn(1000, 10000),
                 avisosMs = j.optLong("avisosMs", d.avisosMs).coerceIn(1000, 10000),
+                mensajesEnIsla = j.optBoolean("mensajesEnIsla", d.mensajesEnIsla),
                 musicaTarjetaMs = j.optLong("musicaTarjetaMs", d.musicaTarjetaMs).coerceIn(1000, 10000),
                 velocidad = enumDe(j.optString("velocidad"), d.velocidad),
                 desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-40f, 40f),

@@ -302,6 +302,14 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun cerrarTemporal() { arbitro?.cerrarTemporal() }
 
+    override fun tic() {
+        ventana?.vista?.performHapticFeedback(
+            if (android.os.Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.CLOCK_TICK,
+        )
+    }
+
+    override fun mantenerMusica() { presentador?.mantenerMusica() }
+
     override fun vibrar(largo: Boolean) {
         ventana?.vista?.performHapticFeedback(
             if (largo) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CONTEXT_CLICK,

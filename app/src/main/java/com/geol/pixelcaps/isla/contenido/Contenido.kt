@@ -32,6 +32,10 @@ interface Acciones {
     fun expandir(t: TipoEstado) {}
     /** Salta a [ms] dentro de la canción. */
     fun buscar(m: Musica, ms: Long) {}
+    /** Vibración muy suave de recorrido (como los tics de un control deslizante). */
+    fun tic() {}
+    /** Mantiene abierta la tarjeta de música sin redibujarla (mientras se arrastra la barra). */
+    fun mantenerMusica() {}
 }
 
 /** Un contenido de la isla: su vista (colocada una vez), su forma y cómo responde a toques. */

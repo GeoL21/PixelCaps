@@ -1,6 +1,7 @@
 package com.geol.pixelcaps.isla.contenido
 
 import android.content.Context
+import android.os.SystemClock
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.view.View
@@ -103,10 +104,18 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
             pintarArte()
         }
         pausa.setImageResource(if (m.sonando) R.drawable.tb_player_pause else R.drawable.tb_player_play)
-        barra.proveedor = m
         barra.activa = m.sonando
-        transcurrido.mostrar(m)
         duracion.mostrar(m)
+        // Mientras se arrastra, la barra sigue al dedo. Después de soltar, sigue desde el punto
+        // elegido hasta que la app de música confirma el salto (si no, volvería atrás un instante).
+        if (buscando >= 0f) return
+        val pendiente = saltoPendiente
+        if (pendiente >= 0f && SystemClock.elapsedRealtime() - saltoEn < ESPERA_SALTO_MS &&
+            kotlin.math.abs(m.progreso() - progresoSalto()) > 0.02f
+        ) return
+        saltoPendiente = -1f
+        barra.proveedor = m
+        transcurrido.mostrar(m)
     }
 
     private fun pintarArte() {
@@ -150,25 +159,42 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
     private var buscando = -1f
     private val proveedorBusqueda = com.geol.pixelcaps.isla.barras.ProveedorProgreso { buscando }
 
-    /** Arrastrar sobre la barra adelanta o regresa la canción; al soltar, salta a ese punto. */
+    /** Punto elegido al soltar (0..1) y cuándo: la barra sigue desde ahí hasta que llega la posición nueva. */
+    private var saltoPendiente = -1f
+    private var saltoEn = 0L
+    private fun progresoSalto(): Float {
+        val m = musica ?: return saltoPendiente
+        if (m.duracionMs <= 0L || !m.sonando) return saltoPendiente
+        return (saltoPendiente + (SystemClock.elapsedRealtime() - saltoEn).toFloat() / m.duracionMs).coerceIn(0f, 1f)
+    }
+    private val proveedorSalto = com.geol.pixelcaps.isla.barras.ProveedorProgreso { progresoSalto() }
+    /** Último "tic" de vibración (en pasos de 1/[TICS] de la barra). */
+    private var ultimoTic = -1
+
+    /** Arrastrar sobre la barra adelanta o regresa la canción siguiendo al dedo; al soltar, salta a ese punto. */
     override fun arrastrar(x: Float, y: Float, fin: Boolean): Boolean {
         val m = musica ?: return false
         if (m.duracionMs <= 0L) return false
-        if (buscando < 0f && !dentro(barra, vista, x, y, ctx.dp(22f))) return false
+        if (buscando < 0f && !dentro(barra, vista, x, y, ctx.dp(26f))) return false
         var l = 0f; var v: View = barra
         while (v !== vista) { l += v.left; v = v.parent as? View ?: return false }
         val f = ((x - l) / barra.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-        if (buscando < 0f) acc.vibrar(false)
+        val paso = (f * TICS).toInt()
+        if (buscando < 0f) { acc.vibrar(false); ultimoTic = paso }
+        else if (paso != ultimoTic) { ultimoTic = paso; acc.tic() } // recorrido: tics suaves
         buscando = f
         barra.proveedor = proveedorBusqueda
-        barra.progreso = f
+        barra.invalidate()
         transcurrido.fijar((f * m.duracionMs).toLong())
-        acc.expandirMusica() // mientras se arrastra, la tarjeta no se cierra
+        acc.mantenerMusica() // la tarjeta no se cierra, sin redibujarla
         if (fin) {
             acc.buscar(m, (f * m.duracionMs).toLong())
+            acc.vibrar(false)
             buscando = -1f
-            barra.proveedor = m
-            transcurrido.mostrar(m)
+            saltoPendiente = f
+            saltoEn = SystemClock.elapsedRealtime()
+            barra.proveedor = proveedorSalto
+            transcurrido.fijar((f * m.duracionMs).toLong())
         }
         return true
     }
@@ -177,6 +203,13 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
         barra.enPantalla = si
         transcurrido.activo = si
         titulo.isSelected = si // el desplazamiento del título solo corre mientras se ve
+    }
+
+    private companion object {
+        /** Tics de vibración a lo largo de toda la barra. */
+        const val TICS = 40
+        /** Cuánto se espera la confirmación del salto antes de volver a la posición real. */
+        const val ESPERA_SALTO_MS = 2500L
     }
 }
 

@@ -332,6 +332,13 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (cambio) { acc.vibrar(false); refrescar() }
     }
 
+    /** Reinicia el tiempo de la tarjeta de música sin volver a mostrarla (arrastre de la barra). */
+    fun mantenerMusica() {
+        if (!musicaExpandida) return
+        manejador.removeCallbacks(colapsarMusica)
+        manejador.postDelayed(colapsarMusica, Config.actual.musicaTarjetaMs)
+    }
+
     fun expandirMusica() {
         manejador.removeCallbacks(desenfocar)
         expandir()

@@ -40,6 +40,16 @@ class FuenteAvisos(
     private var registradoEn = 0L
 
     private var auricular: String? = null
+    private var esperandoBateria = false
+    private var ultimoNivel = -1
+    private var ultimoNivelDe: String? = null
+    private var ultimoNivelEn = 0L
+
+    /**
+     * Android oculta parte de la dirección Bluetooth a las apps (XX:XX:XX:XX:F5:45): se comparan
+     * solo los últimos dígitos, que son los que se ven en los dos lados.
+     */
+    private fun sufijo(direccion: String?) = direccion?.takeLast(5)?.uppercase()
     private var auricularEn = 0L
 
     /** El aviso de sonido espera un momento: si No molestar cambió a la vez, gana ese. */
@@ -71,9 +81,17 @@ class FuenteAvisos(
                 }
                 ACCION_BATERIA_BT -> {
                     val d = dispositivo(i) ?: return
-                    if (d.address != auricular || SystemClock.elapsedRealtime() - auricularEn > ESPERA_BATERIA_MS) return
                     val nivel = i.getIntExtra(EXTRA_NIVEL_BT, -1)
-                    if (nivel in 0..100) arb.temporal(Avisos.auriculares(ctx, nivel))
+                    if (nivel !in 0..100) return
+                    // Se recuerda: a veces llega antes de que el audio del auricular se conecte.
+                    ultimoNivel = nivel; ultimoNivelDe = sufijo(d.address); ultimoNivelEn = SystemClock.elapsedRealtime()
+                    // Recién conectado y todavía sin batería: se actualiza el aviso.
+                    if (esperandoBateria && sufijo(d.address) == sufijo(auricular) &&
+                        SystemClock.elapsedRealtime() - auricularEn < ESPERA_BATERIA_MS
+                    ) {
+                        esperandoBateria = false
+                        arb.temporal(Avisos.auriculares(ctx, nivel))
+                    }
                 }
             }
         }
@@ -88,7 +106,12 @@ class FuenteAvisos(
             val clave = d.address.ifEmpty { d.productName.toString() }
             if (clave == auricular && ahora - auricularEn < REPETIDO_MS) return // A2DP y BLE llegan juntos
             auricular = clave; auricularEn = ahora
-            val nivel = if (d.type in BLUETOOTH) bateria(d.address) else -1
+            var nivel = if (d.type in BLUETOOTH) bateria(d.address) else -1
+            // Batería que llegó justo antes de conectarse el audio (mismo auricular).
+            if (nivel < 0 && d.type in BLUETOOTH && sufijo(d.address) == ultimoNivelDe && ahora - ultimoNivelEn < ESPERA_BATERIA_MS) {
+                nivel = ultimoNivel
+            }
+            esperandoBateria = nivel < 0 && d.type in BLUETOOTH
             arb.temporal(Avisos.auriculares(ctx, nivel))
         }
     }
@@ -133,7 +156,7 @@ class FuenteAvisos(
         const val IGNORAR_SONIDO_MS = 800L
         const val IGNORAR_INICIALES_MS = 1500L
         const val REPETIDO_MS = 5000L
-        const val ESPERA_BATERIA_MS = 8000L
+        const val ESPERA_BATERIA_MS = 15_000L
         val BLUETOOTH = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET)
         val AURICULARES = BLUETOOTH + setOf(
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET,

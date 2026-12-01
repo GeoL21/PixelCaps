@@ -106,6 +106,8 @@ data class Ajustes(
 ) {
     fun duracion(t: TipoEstado): Long = when (t) {
         TipoEstado.CARGA -> cargaMs
+        // La batería de los auriculares necesita un momento para leerse: nunca menos de 4 s.
+        TipoEstado.AURICULARES -> maxOf(avisosMs, 4000L)
         in TipoEstado.AVISOS -> avisosMs
         else -> 4000
     }

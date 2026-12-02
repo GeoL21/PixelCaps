@@ -292,4 +292,4 @@ fun Deslizador(
 }
 
 /** Segundos con el formato del teléfono (1.5 s / 1,5 s). */
-fun segundos(ms: Float) = String.format("%.1f s", ms / 1000f)
+fun segundos(ms: Float) = String.format(java.util.Locale.getDefault(), "%.1f s", ms / 1000f)

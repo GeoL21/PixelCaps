@@ -200,7 +200,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     Grupo {
         FilaColor(res.getString(R.string.fondo), a.colores.fondo) { fijo(res.getString(R.string.fondo_isla), a.colores.fondo, d.fondo) { cc, v -> cc.copy(fondo = v) } }
         FilaColor(res.getString(R.string.borde), a.colores.borde) { fijo(res.getString(R.string.borde), a.colores.borde, d.borde) { cc, v -> cc.copy(borde = v) } }
-        Deslizador(res.getString(R.string.grosor_borde), a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) res.getString(R.string.sin_borde) else String.format("%.1f px", it) }) { v ->
+        Deslizador(res.getString(R.string.grosor_borde), a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) res.getString(R.string.sin_borde) else String.format(java.util.Locale.getDefault(), "%.1f px", it) }) { v ->
             cambiar { it.copy(colores = it.colores.copy(grosorBorde = v)) }
         }
     }
@@ -250,7 +250,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     Encabezado(res.getString(R.string.onda_barras))
     Grupo {
         FilaInterruptor(res.getString(R.string.onda_animada), res.getString(R.string.onda_animada_det), a.ondaAnimada) { v -> cambiar { it.copy(ondaAnimada = v) } }
-        Deslizador(res.getString(R.string.altura), a.ondaAltura, 0f..8f, 0.5f, { String.format("%.1f dp", it) }) { v -> cambiar { it.copy(ondaAltura = v) } }
+        Deslizador(res.getString(R.string.altura), a.ondaAltura, 0f..8f, 0.5f, { String.format(java.util.Locale.getDefault(), "%.1f dp", it) }) { v -> cambiar { it.copy(ondaAltura = v) } }
         Deslizador(res.getString(R.string.largo), a.ondaLargo, 8f..80f, 2f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(ondaLargo = v) } }
         Deslizador(res.getString(R.string.velocidad), a.ondaVelocidad, 0f..80f, 2f, { "${it.toInt()}" }) { v -> cambiar { it.copy(ondaVelocidad = v) } }
     }

@@ -58,7 +58,7 @@ class VentanaToque(
         1, 1,
         LP.TYPE_ACCESSIBILITY_OVERLAY,
         LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCH_MODAL or LP.FLAG_LAYOUT_IN_SCREEN or
-            LP.FLAG_LAYOUT_NO_LIMITS or LP.FLAG_NOT_TOUCHABLE or LP.FLAG_WATCH_OUTSIDE_TOUCH,
+            LP.FLAG_LAYOUT_NO_LIMITS or LP.FLAG_NOT_TOUCHABLE,
         PixelFormat.TRANSLUCENT,
     ).apply {
         // LEFT a propósito: la ventana se ubica en coordenadas absolutas de pantalla (la cámara).
@@ -141,6 +141,17 @@ class VentanaToque(
         params.x = x; params.y = y; params.width = w; params.height = h
         params.flags = params.flags and LP.FLAG_NOT_TOUCHABLE.inv()
         wm.updateViewLayout(v, params)
+    }
+
+    /**
+     * Avisar de los toques fuera de la isla (solo con la isla expandida: si no, cada toque en
+     * cualquier app despertaría a PixelCaps).
+     */
+    fun vigilarFuera(si: Boolean) = manejador.post {
+        val v = vista ?: return@post
+        val antes = params.flags
+        params.flags = if (si) antes or LP.FLAG_WATCH_OUTSIDE_TOUCH else antes and LP.FLAG_WATCH_OUTSIDE_TOUCH.inv()
+        if (params.flags != antes) wm.updateViewLayout(v, params)
     }
 
     /** Deja pasar todos los toques. */

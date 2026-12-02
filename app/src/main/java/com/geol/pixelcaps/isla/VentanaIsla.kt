@@ -105,6 +105,8 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
         if (frecuencia(false) && agregada) wm.updateViewLayout(raiz, params)
     }
 
+    override fun vigilarFuera(si: Boolean) { toque.vigilarFuera(si) }
+
     /** Isla oculta: no se dibuja nada y todos los toques pasan. */
     override fun reposo() {
         toque.ocultar()

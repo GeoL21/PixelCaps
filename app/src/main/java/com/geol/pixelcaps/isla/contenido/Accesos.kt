@@ -63,6 +63,8 @@ interface AccionesAccesos {
     fun alternar(a: Acceso)
     fun abrirWallet()
     fun vibrar(v: Vibra)
+    /** Escuchar los cambios del sistema (solo con la isla expandida abierta). */
+    fun escuchar(si: Boolean) {}
 }
 
 /**
@@ -75,12 +77,15 @@ class BarraAcceso(ctx: Context) : View(ctx) {
     private fun dp(v: Float) = v * d
 
     var valor = 50f
-        set(v) { field = v.coerceIn(1f, 100f); invalidate() }
+        set(v) { val n = v.coerceIn(1f, 100f); if (n != field) { field = n; etiqueta = null; invalidate() } }
     /** Nombre antes del porcentaje (por ejemplo, "Linterna"); null = solo el porcentaje. */
     var nombre: String? = null
-        set(v) { field = v; invalidate() }
+        set(v) { if (v != field) { field = v; etiqueta = null; invalidate() } }
     var atenuada = false
-        set(v) { field = v; invalidate() }
+        set(v) { if (v != field) { field = v; invalidate() } }
+    /** "Linterna · 40 %" ya armado (se rehace solo cuando cambia el valor o el nombre). */
+    private var etiqueta: String? = null
+    private var anchoEtiqueta = 0f
     var arrastrando = false
         set(v) { field = v; if (v) animar() }
 
@@ -112,6 +117,7 @@ class BarraAcceso(ctx: Context) : View(ctx) {
     fun estiloTexto(tf: Typeface, sp: Float) {
         texto.typeface = Typeface.create(tf, 700, false)
         texto.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
+        etiqueta = null
         invalidate()
     }
 
@@ -156,8 +162,10 @@ class BarraAcceso(ctx: Context) : View(ctx) {
         c.drawPath(camino, onda)
         r.set(x - dp(3f), h * 0.2f, x + dp(1f), h * 0.8f); c.drawRoundRect(r, dp(2f), dp(2f), indicador)
         // Porcentaje a la derecha; la pista recta llega hasta 8 dp antes del texto.
-        val etiqueta = (nombre?.let { "$it · " } ?: "") + valor.roundToInt() + " %"
-        val fin = w - dp(12f) - texto.measureText(etiqueta) - dp(8f)
+        val etiqueta = etiqueta ?: ((nombre?.let { "$it · " } ?: "") + valor.roundToInt() + " %").also {
+            etiqueta = it; anchoEtiqueta = texto.measureText(it)
+        }
+        val fin = w - dp(12f) - anchoEtiqueta - dp(8f)
         if (x + dp(8f) < fin) c.drawLine(x + dp(8f), y, fin, y, pista)
         val fm = texto.fontMetrics
         c.drawText(etiqueta, w - dp(12f), y - (fm.ascent + fm.descent) / 2f, texto)
@@ -219,13 +227,20 @@ class ContenidoAccesos(
             addView(boton, LinearLayout.LayoutParams(dp(38f).toInt(), dp(38f).toInt()))
             addView(barra, LinearLayout.LayoutParams(0, dp(38f).toInt(), 1f).apply { marginStart = dp(6f).toInt() })
         }
+        private var ultimo: Triple<Boolean, Int, Int>? = null
         fun pintarBoton(activo: Boolean, res: Int, ladoDp: Float) {
+            val lado = dp(ladoDp).toInt()
+            val clave = Triple(activo, res, lado)
+            if (clave == ultimo) return // igual que antes: nada que hacer (pasa en cada movimiento del dedo)
+            ultimo = clave
             (boton.background as GradientDrawable).setColor(if (activo) colAcento else colApagado)
             icono.setImageResource(res)
             icono.imageTintList = ColorStateList.valueOf(if (activo) colSobre else colTexto)
-            (icono.layoutParams as FrameLayout.LayoutParams).apply { width = dp(ladoDp).toInt(); height = width }
-            icono.requestLayout()
+            val lp = icono.layoutParams as FrameLayout.LayoutParams
+            if (lp.width != lado) { lp.width = lado; lp.height = lado; icono.requestLayout() }
         }
+        /** Colores nuevos (ajustes): se vuelve a pintar el botón aunque el estado sea el mismo. */
+        fun olvidar() { ultimo = null }
     }
     private val filas = barras.map { Fila(it) }
 
@@ -323,6 +338,12 @@ class ContenidoAccesos(
     }
 
     private fun pintar(animado: Boolean) {
+        pintarFilas()
+        for (s in segs) s.pintar(activoDe(s.tipo), animado)
+    }
+
+    /** Las filas de barras (brillo/linterna y volumen). Barato: solo cambia lo que cambió. */
+    private fun pintarFilas() {
         for ((i, f) in filas.withIndex()) {
             val linterna = i == 0 && modoLinterna
             when {
@@ -342,7 +363,6 @@ class ContenidoAccesos(
                 }
             }
         }
-        for (s in segs) s.pintar(activoDe(s.tipo), animado)
     }
 
     private fun activoDe(t: Acceso) = when (t) {
@@ -362,6 +382,7 @@ class ContenidoAccesos(
         val rellenoBarra = ColorUtils.blendARGB(0xFF000000.toInt(), colAcento, 0.30f)
         val pistaBarra = ColorUtils.blendARGB(0xFF333333.toInt(), colAcento, 0.12f)
         for (f in filas) {
+            f.olvidar()
             f.barra.colores(colApagado, rellenoBarra, colAcento, pistaBarra, colTexto)
             f.barra.estiloTexto(r.tipoPrincipal, a.tamPorcentaje)
         }
@@ -510,7 +531,7 @@ class ContenidoAccesos(
                 estado = estado.copy(volumen = valor)
             }
         }
-        pintar(false)
+        pintarFilas()
         if (fin) { filaArrastre = -1; f.barra.arrastrando = false }
         return true
     }

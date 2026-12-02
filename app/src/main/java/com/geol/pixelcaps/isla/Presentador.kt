@@ -68,7 +68,17 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
 
     // ---- Accesos de la isla expandida ----
     private lateinit var accesos: com.geol.pixelcaps.isla.contenido.ContenidoAccesos
+    /**
+     * Isla expandida con accesos. Mientras está abierta (y solo entonces) se vigilan los toques
+     * fuera y los cambios del sistema (brillo, volumen): así no gasta nada el resto del tiempo.
+     */
     private var accesosAbiertos = false
+        set(v) {
+            if (field == v) return
+            field = v
+            ventana.vigilarFuera(v)
+            acc.accesos?.escuchar(v)
+        }
     /** En la vista previa de Ajustes la isla expandida no se contrae sola. */
     var previa = false
     private val contraer = Runnable { cerrarAccesos() }

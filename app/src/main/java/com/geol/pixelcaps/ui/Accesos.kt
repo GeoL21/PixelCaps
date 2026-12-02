@@ -176,7 +176,7 @@ private fun Concedido(si: Boolean, alConceder: () -> Unit) {
     }
 }
 
-private fun numero(v: Float) = if (v % 1f == 0f) v.toInt().toString() else String.format("%.1f", v)
+private fun numero(v: Float) = if (v % 1f == 0f) v.toInt().toString() else String.format(java.util.Locale.getDefault(), "%.1f", v)
 
 /** Vibra con la intensidad elegida, para que se sienta al cambiarla. */
 private fun probarVibracion(ctx: Context, v: VibracionAccesos) {

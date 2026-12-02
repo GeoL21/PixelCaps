@@ -51,6 +51,42 @@ class ControlAccesos(
         runCatching { camaras.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL) }.getOrNull()
     } ?: 1
 
+    /**
+     * Las escrituras al sistema (brillo, volumen, intensidad de la linterna) son llamadas a
+     * Android que tardan unos milisegundos: van en un hilo aparte para no frenar la isla mientras
+     * se desliza. Si llegan varias seguidas, solo se aplica la última.
+     */
+    private val hilo = android.os.HandlerThread("PixelCapsAccesos").apply { start() }
+    private val fondo = Handler(hilo.looper)
+    @Volatile private var brilloPendiente = -1
+    @Volatile private var modoManualPendiente = false
+    @Volatile private var volumenPendiente = -1
+    @Volatile private var activarSonido = false
+    @Volatile private var nivelPendiente = -1
+    private var maxVolumen = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+    private var puedeEscribirAjustes = Settings.System.canWrite(ctx)
+    private var modoManual = false
+
+    private val escribirBrillo = Runnable {
+        val cr = ctx.contentResolver
+        if (modoManualPendiente) {
+            modoManualPendiente = false
+            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+        }
+        val v = brilloPendiente
+        if (v > 0) runCatching { Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, v) }
+    }
+    private val escribirVolumen = Runnable {
+        if (activarSonido) { activarSonido = false; audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0) }
+        val v = volumenPendiente
+        if (v >= 0) audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0)
+    }
+    private val escribirLinterna = Runnable {
+        val id = linternaId ?: return@Runnable
+        val n = nivelPendiente
+        if (n > 0) runCatching { camaras.turnOnTorchWithStrengthLevel(id, n) }
+    }
+
     private var linternaEncendida = false
     private var linternaNivel = nivelMax
 
@@ -58,7 +94,7 @@ class ControlAccesos(
         override fun onTorchModeChanged(id: String, encendida: Boolean) {
             if (id != linternaId) return
             linternaEncendida = encendida
-            alCambiar(leer())
+            if (escuchando) alCambiar(leer())
         }
         override fun onTorchStrengthLevelChanged(id: String, nivel: Int) {
             if (id != linternaId) return
@@ -75,18 +111,30 @@ class ControlAccesos(
         override fun onChange(propio: Boolean) { h.removeCallbacks(releer); h.postDelayed(releer, 180) }
     }
 
-    fun iniciar() {
-        runCatching { camaras.registerTorchCallback(oyenteLinterna, h) }
-        val cr = ctx.contentResolver
-        for (u in listOf(Settings.System.SCREEN_BRIGHTNESS, Settings.System.SCREEN_BRIGHTNESS_MODE, "volume_music_speaker")) {
-            runCatching { cr.registerContentObserver(Settings.System.getUriFor(u), false, oyenteAjustes) }
+    /** Con la isla cerrada no se escucha nada: ni el brillo automático ni la linterna despiertan a la app. */
+    private var escuchando = false
+
+    override fun escuchar(si: Boolean) {
+        if (si == escuchando) return
+        escuchando = si
+        if (si) {
+            val cr = ctx.contentResolver
+            for (u in listOf(Settings.System.SCREEN_BRIGHTNESS, Settings.System.SCREEN_BRIGHTNESS_MODE, "volume_music_speaker")) {
+                runCatching { cr.registerContentObserver(Settings.System.getUriFor(u), false, oyenteAjustes) }
+            }
+        } else {
+            runCatching { ctx.contentResolver.unregisterContentObserver(oyenteAjustes) }
+            h.removeCallbacks(releer)
         }
     }
 
+    /** La linterna se sigue siempre (solo avisa al encenderse o apagarse): el acceso único la necesita. */
+    fun iniciar() { runCatching { camaras.registerTorchCallback(oyenteLinterna, h) } }
+
     fun detener() {
+        escuchar(false)
         runCatching { camaras.unregisterTorchCallback(oyenteLinterna) }
-        runCatching { ctx.contentResolver.unregisterContentObserver(oyenteAjustes) }
-        h.removeCallbacks(releer)
+        hilo.quitSafely()
     }
 
     /** Tras pasar a automático, Android ajusta el brillo con una transición: se vuelve a leer unas veces. */
@@ -94,9 +142,13 @@ class ControlAccesos(
 
     // ---- Estado ----
 
+    @android.annotation.SuppressLint("MissingPermission") // isDataEnabled va en runCatching con respaldo
     override fun leer(): EstadoAccesos {
         val cr = ctx.contentResolver
         val auto = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, 1) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+        modoManual = !auto
+        puedeEscribirAjustes = Settings.System.canWrite(ctx)
+        maxVolumen = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val valor = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128)
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         return EstadoAccesos(
@@ -106,7 +158,8 @@ class ControlAccesos(
             silencio = (audio.isStreamMute(AudioManager.STREAM_MUSIC) || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0)
                 .also { silenciado = audio.isStreamMute(AudioManager.STREAM_MUSIC) },
             linterna = linternaEncendida,
-            linternaPct = linternaNivel * 100f / nivelMax,
+            linternaPct = (linternaId?.takeIf { nivelMax > 1 }?.let { runCatching { camaras.getTorchStrengthLevel(it) }.getOrNull() }
+                ?: linternaNivel) * 100f / nivelMax,
             linternaGradual = nivelMax > 1,
             wifi = runCatching { ctx.getSystemService(WifiManager::class.java).isWifiEnabled }.getOrDefault(false),
             datos = runCatching { ctx.getSystemService(TelephonyManager::class.java).isDataEnabled }
@@ -131,7 +184,9 @@ class ControlAccesos(
 
     override fun brilloAutomatico(si: Boolean) {
         if (!puedeEscribir()) return
+        puedeEscribirAjustes = true
         ultimoBrillo = -1
+        modoManual = !si
         Settings.System.putInt(
             ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
             if (si) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
@@ -145,15 +200,19 @@ class ControlAccesos(
     private var ultimoVolumen = -1
 
     override fun brillo(pct: Float) {
-        if (!Settings.System.canWrite(ctx)) { if (!avisoPermiso) { avisoPermiso = true; puedeEscribir() }; return }
+        if (!puedeEscribirAjustes) {
+            puedeEscribirAjustes = Settings.System.canWrite(ctx)
+            if (!puedeEscribirAjustes) { if (!avisoPermiso) { avisoPermiso = true; puedeEscribir() }; return }
+        }
         avisoPermiso = false
-        val cr = ctx.contentResolver
-        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
         val lineal = gammaALineal(pct / 100f)
         val v = (1 + lineal * 254f).roundToInt().coerceIn(1, 255)
         if (v == ultimoBrillo) return // mismo nivel: no se molesta al sistema en cada movimiento del dedo
         ultimoBrillo = v
-        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, v)
+        if (!modoManual) { modoManual = true; modoManualPendiente = true }
+        brilloPendiente = v
+        fondo.removeCallbacks(escribirBrillo)
+        fondo.post(escribirBrillo)
     }
 
     // ---- Volumen multimedia ----
@@ -168,13 +227,14 @@ class ControlAccesos(
     }
 
     override fun volumen(pct: Float) {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val i = (pct / 100f * max).roundToInt().coerceIn(0, max)
+        val i = (pct / 100f * maxVolumen).roundToInt().coerceIn(0, maxVolumen)
         // El volumen tiene pocos pasos (~25): solo se cambia cuando el dedo pasa a otro paso.
         if (i == ultimoVolumen && !silenciado) return
         ultimoVolumen = i
-        if (silenciado) { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0); silenciado = false }
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC, i, 0)
+        if (silenciado) { activarSonido = true; silenciado = false }
+        volumenPendiente = i
+        fondo.removeCallbacks(escribirVolumen)
+        fondo.post(escribirVolumen)
     }
 
     // ---- Linterna ----
@@ -192,8 +252,12 @@ class ControlAccesos(
     override fun intensidadLinterna(pct: Float) {
         val id = linternaId ?: return
         if (nivelMax <= 1) { linterna(true, pct); return }
-        linternaNivel = nivelDe(pct)
-        runCatching { camaras.turnOnTorchWithStrengthLevel(id, linternaNivel) }
+        val n = nivelDe(pct)
+        if (n == linternaNivel && linternaEncendida) return
+        linternaNivel = n
+        nivelPendiente = n
+        fondo.removeCallbacks(escribirLinterna)
+        fondo.post(escribirLinterna)
     }
 
     // ---- Wi‑Fi, datos y NFC (ajustes rápidos) y Wallet ----

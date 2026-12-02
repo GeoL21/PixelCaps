@@ -15,6 +15,8 @@ interface AnfitrionIsla {
     fun ajustar(zona: RectF)
     /** Isla suspendida: no se dibuja y todos los toques pasan. */
     fun reposo()
+    /** Avisar de toques fuera de la isla (solo mientras está expandida con accesos). */
+    fun vigilarFuera(si: Boolean) {}
     /** Nueva geometría (posición o tamaño). */
     fun reconfigurar(nueva: Geometria)
 }

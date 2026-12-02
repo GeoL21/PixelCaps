@@ -14,12 +14,17 @@ class Disposicion(
     val alto: Float,
     val burbuja: Boolean = false,
     val elastico: Boolean = false,
+    /** Borde superior (px); null = el de siempre, a la altura de la cámara. */
+    val arriba: Float? = null,
 ) {
     val ancho get() = der - izq
 }
 
 /** Rectángulo de una disposición (sin la burbuja). */
-fun Geometria.rect(d: Disposicion) = RectF(d.izq, arriba, d.der, arriba + d.alto)
+fun Geometria.rect(d: Disposicion): RectF {
+    val y = d.arriba ?: arriba
+    return RectF(d.izq, y, d.der, y + d.alto)
+}
 
 /** Rectángulo de la burbuja de una disposición dividida. */
 fun Geometria.rectBurbuja(d: Disposicion): RectF {

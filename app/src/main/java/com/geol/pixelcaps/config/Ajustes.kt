@@ -101,7 +101,8 @@ data class Ajustes(
     // Posición (dp) y tamaño de la isla: ancho (0,4–1) y grosor (0,7–1) respecto al tamaño normal
     val desplazX: Float = 0f,
     val desplazY: Float = 0f,
-    val anchoReposo: Float = 1f,
+    /** Por defecto angosta: el ícono a un lado de la cámara y el indicador al otro (el texto se adapta). */
+    val anchoReposo: Float = 0.6f,
     val grosorReposo: Float = 1f,
     // Accesos de la isla expandida
     val accesosActivos: Set<Acceso> = Acceso.entries.toSet(),
@@ -190,7 +191,7 @@ data class Ajustes(
                 velocidad = enumDe(j.optString("velocidad"), d.velocidad),
                 desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-40f, 40f),
                 desplazY = j.optDouble("desplazY", 0.0).toFloat().coerceIn(-20f, 40f),
-                anchoReposo = j.optDouble("anchoReposo", 1.0).toFloat().coerceIn(0.4f, 1f),
+                anchoReposo = j.optDouble("anchoReposo", 0.6).toFloat().coerceIn(0.4f, 1f),
                 grosorReposo = j.optDouble("grosorReposo", 1.0).toFloat().coerceIn(0.7f, 1f),
                 accesosActivos = j.optJSONArray("accesosActivos")?.let { a ->
                     (0 until a.length()).mapNotNull { i -> Acceso.entries.firstOrNull { it.name == a.optString(i) } }.toSet()

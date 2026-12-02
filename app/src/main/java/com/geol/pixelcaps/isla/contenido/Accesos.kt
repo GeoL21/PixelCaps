@@ -187,10 +187,12 @@ class ContenidoAccesos(
     private val barras = a.barrasActivas
     private val botones = a.botonesActivos
     private val ancho = geo.anchoAccesos(a.anchoAccesos)
-    private val arriba = max(dp(10f), geo.despejeCamara - dp(2f))
+    /** Debajo de la barra de estado ya no hay cámara encima: margen normal de 10 dp. */
+    private val arriba = dp(10f)
     private val alto = arriba + barras.size * dp(38f) + max(0, barras.size - 1) * dp(6f) +
         (if (botones.isNotEmpty()) (if (barras.isNotEmpty()) dp(6f) else 0f) + dp(44f) else 0f) + dp(10f)
-    private val disp = Disposicion(geo.centroX - ancho / 2f, geo.centroX + ancho / 2f, alto)
+    /** Empieza debajo de la barra de estado (no tapa la hora ni los íconos); nace de la cámara. */
+    private val disp = Disposicion(geo.centroX - ancho / 2f, geo.centroX + ancho / 2f, alto, arriba = geo.arribaAccesos)
     override val forma = Forma(ancho, alto)
     override fun disposicion(g: Geometria): Disposicion = disp
 
@@ -413,7 +415,16 @@ class ContenidoAccesos(
                     estado = estado.copy(linterna = !estado.linterna)
                     pintar(true)
                 }
-                else -> { alCerrar(); s.alternar(g.tipo) }
+                else -> {
+                    // La isla queda abierta: el botón cambia ya y se confirma cuando Android lo aplica.
+                    estado = when (g.tipo) {
+                        Acceso.WIFI -> estado.copy(wifi = !estado.wifi)
+                        Acceso.DATOS -> estado.copy(datos = !estado.datos)
+                        else -> estado.copy(nfc = !estado.nfc)
+                    }
+                    pintar(true)
+                    s.alternar(g.tipo)
+                }
             }
             return
         }

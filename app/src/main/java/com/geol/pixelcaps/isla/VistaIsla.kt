@@ -38,6 +38,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     var alto = 0f; private set
     /** 0 = sin burbuja · 1 = burbuja completa y separada (puede pasarse un poco por el rebote). */
     var burbuja = 0f; private set
+    /** Borde superior de la forma (la isla expandida con accesos baja hasta debajo de la barra de estado). */
+    var sup = 0f; private set
 
     /** Compatibilidad: ancho y centro de la pastilla principal. */
     val ancho get() = der - izq
@@ -68,7 +70,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     private var actuales: List<View> = emptyList()
     private var siguientes: List<View> = emptyList()
     private var fundidoPendiente = false
-    private var iniIzq = 0f; private var iniDer = 0f; private var iniAlto = 0f; private var iniBurbuja = 0f
+    private var iniIzq = 0f; private var iniDer = 0f; private var iniAlto = 0f; private var iniBurbuja = 0f; private var iniSup = 0f
 
     private val iniciarMorph = Runnable { fundiendo = false; morph() }
     private val finFundido = Runnable { fundiendo = false; correrPendiente() }
@@ -88,6 +90,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     private val resorteIzq: SpringAnimation = crearResorte(IZQ)
     private val resorteDer: SpringAnimation = crearResorte(DER)
     private val resorteAlto: SpringAnimation = crearResorte(ALTO)
+    private val resorteSup: SpringAnimation = crearResorte(SUP)
     private val resorteBurbuja: SpringAnimation = crearResorte(BURBUJA).apply {
         minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE
     }
@@ -165,14 +168,15 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     /** Coloca la forma en la cámara sin animar (al aparecer o reconstruir). */
     fun ponerEnReposo() {
         val r = geo.enCamara
-        izq = r.izq; der = r.der; alto = r.alto; burbuja = 0f
+        izq = r.izq; der = r.der; alto = r.alto; burbuja = 0f; sup = geo.arriba
         actualizarForma()
     }
 
     /** Compatibilidad con el nombre anterior. */
     fun reiniciarEnCamara() = ponerEnReposo()
 
-    private fun moviendose() = resorteIzq.isRunning || resorteDer.isRunning || resorteAlto.isRunning || resorteBurbuja.isRunning
+    private fun moviendose() = resorteIzq.isRunning || resorteDer.isRunning || resorteAlto.isRunning ||
+        resorteBurbuja.isRunning || resorteSup.isRunning
     private fun animando() = fundiendo || moviendose()
 
     /** La pantalla LTPO tarda ~2 cuadros en subir a 120 Hz: se espera antes de mover nada. */
@@ -229,16 +233,17 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         for (v in nuevos) { v.alpha = 0f; v.scaleX = 0.92f; v.scaleY = 0.92f; v.visibility = VISIBLE }
         actuales = siguientes
 
-        iniIzq = izq; iniDer = der; iniAlto = alto; iniBurbuja = burbuja
+        iniIzq = izq; iniDer = der; iniAlto = alto; iniBurbuja = burbuja; iniSup = sup
         fundidoPendiente = nuevos.isNotEmpty()
         pendientesDeEntrar = nuevos
         val elastico = d.elastico
-        for (r in listOf(resorteIzq, resorteDer, resorteAlto)) aplicarResorte(r.spring, elastico)
+        for (r in listOf(resorteIzq, resorteDer, resorteAlto, resorteSup)) aplicarResorte(r.spring, elastico)
         // La burbuja brota con un rebote más elástico que el resto.
         aplicarResorte(resorteBurbuja.spring, true)
         resorteIzq.animateToFinalPosition(d.izq)
         resorteDer.animateToFinalPosition(d.der)
         resorteAlto.animateToFinalPosition(d.alto)
+        resorteSup.animateToFinalPosition(d.arriba ?: geo.arriba)
         resorteBurbuja.animateToFinalPosition(if (d.burbuja) 100f else 0f)
     }
 
@@ -254,7 +259,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         val d = destino ?: return
         val faltaBurbuja = falta(burbuja, iniBurbuja, if (d.burbuja) 1f else 0f)
         if (falta(izq, iniIzq, d.izq) < UMBRAL_FUNDIDO && falta(der, iniDer, d.der) < UMBRAL_FUNDIDO &&
-            falta(alto, iniAlto, d.alto) < UMBRAL_FUNDIDO && faltaBurbuja < UMBRAL_FUNDIDO
+            falta(alto, iniAlto, d.alto) < UMBRAL_FUNDIDO && faltaBurbuja < UMBRAL_FUNDIDO &&
+            falta(sup, iniSup, d.arriba ?: geo.arriba) < UMBRAL_FUNDIDO
         ) fundirEntrada()
     }
 
@@ -329,7 +335,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     fun ocultarYa() {
         coreografo.removeFrameCallback(esperarFrecuencia)
         calentando = false
-        resorteIzq.cancel(); resorteDer.cancel(); resorteAlto.cancel(); resorteBurbuja.cancel()
+        resorteIzq.cancel(); resorteDer.cancel(); resorteAlto.cancel(); resorteBurbuja.cancel(); resorteSup.cancel()
         for (v in actuales) {
             v.animate().cancel(); v.alpha = 0f; v.visibility = INVISIBLE
             alCambiarVisible?.invoke(v, false)
@@ -349,7 +355,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         val bx = der + (geo.separacionBurbuja + geo.diametroBurbuja / 2f) * b
         val by = geo.arriba + geo.altoPildora / 2f
         val union = (1f - b * 1.4f).coerceIn(0f, 1f)
-        forma.fijar(izq, geo.arriba, der, alto, r, bx, by, radioB, union)
+        forma.fijar(izq, sup, der, alto, r, bx, by, radioB, union)
     }
 
     private companion object {
@@ -376,6 +382,10 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         val ALTO = object : FloatPropertyCompat<VistaIsla>("alto") {
             override fun getValue(v: VistaIsla) = v.alto
             override fun setValue(v: VistaIsla, valor: Float) { v.alto = valor; v.actualizarForma() }
+        }
+        val SUP = object : FloatPropertyCompat<VistaIsla>("sup") {
+            override fun getValue(v: VistaIsla) = v.sup
+            override fun setValue(v: VistaIsla, valor: Float) { v.sup = valor; v.actualizarForma() }
         }
         val BURBUJA = object : FloatPropertyCompat<VistaIsla>("burbuja") {
             override fun getValue(v: VistaIsla) = v.burbuja * 100f

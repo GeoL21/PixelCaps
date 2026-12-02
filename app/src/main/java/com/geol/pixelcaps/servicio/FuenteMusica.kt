@@ -118,6 +118,7 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
         // Como en iOS: si la app que reproduce está abierta al frente (YouTube, Facebook, la
         // propia app de música), ya la estás viendo; la isla aparece al salir de ella.
         val alFrente = elegido != null && elegido.packageName == Centro.paqueteFrente
+        if (com.geol.pixelcaps.BuildConfig.DEBUG) Log.d("PixelCaps", "Música: suena=${elegido?.packageName} alFrente=${Centro.paqueteFrente} oculta=$alFrente")
         if (elegido == null || elegido.metadata == null || alFrente) {
             manejador.removeCallbacks(quitarPausada)
             arbitro.quitar(TipoEstado.MUSICA)

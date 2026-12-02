@@ -24,6 +24,8 @@ class Geometria(
     grosorEscala: Float = 1f,
     /** Pantalla girada: no hay cámara en medio de la isla. */
     val horizontal: Boolean = false,
+    /** Alto de la barra de estado (px): la isla expandida con accesos empieza debajo, sin tapar los íconos. */
+    val barraEstado: Float = 0f,
 ) {
     private fun dp(v: Float) = v * densidad
 
@@ -97,7 +99,10 @@ class Geometria(
     /** Alto de las tarjetas (lo que muestra la vista previa normal). */
     val altoTarjetas = maxOf(tarjeta.alto, carga.alto)
     /** Lo más alto que puede ser la isla: las tarjetas o la isla expandida con accesos. */
-    val altoMaximo = maxOf(altoTarjetas, despejeCamara + dp(170f))
+    val altoMaximo = maxOf(altoTarjetas, despejeCamara + dp(170f), arribaAccesos - arriba + dp(180f))
+
+    /** Borde superior de la isla expandida con accesos: justo debajo de la barra de estado. */
+    val arribaAccesos get() = maxOf(arriba, barraEstado + dp(4f))
 
     /** Ancho de la isla expandida con accesos (dp elegidos, sin pasarse de la pantalla). */
     fun anchoAccesos(anchoDp: Float) = minOf(dp(anchoDp), anchoPantalla - dp(8f))
@@ -136,7 +141,12 @@ class Geometria(
                 }
                 Log.i("PixelCaps", "Cámara: centro=($cx, $cy) diámetro=$diametro rect=$rect")
             }
-            return Geometria(cx, cy, diametro, ancho, densidad, a.desplazX, a.desplazY, a.anchoReposo, a.grosorReposo)
+            // Barra de estado: la de las inserciones del sistema, o al menos lo que ocupa el recorte.
+            val barra = maxOf(
+                metricas.windowInsets.getInsets(android.view.WindowInsets.Type.statusBars()).top,
+                cutout?.boundingRectTop?.takeIf { !it.isEmpty }?.bottom ?: 0,
+            ).toFloat()
+            return Geometria(cx, cy, diametro, ancho, densidad, a.desplazX, a.desplazY, a.anchoReposo, a.grosorReposo, barraEstado = barra)
         }
     }
 }

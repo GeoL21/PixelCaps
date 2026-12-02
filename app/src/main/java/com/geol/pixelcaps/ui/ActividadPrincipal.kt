@@ -232,7 +232,7 @@ private fun Inicio(
                 a.origenColor == OrigenColor.FAVORITO -> res.getString(R.string.colores_favorito)
                 else -> res.getString(R.string.colores_fondo_pantalla)
             } + " · " + res.getString(a.modoApp.nombre), R.drawable.tb_palette) { ir(Seccion.COLORES) }
-            FilaNavegar(res.getString(R.string.sec_posicion), if (a.desplazX == 0f && a.desplazY == 0f && a.anchoReposo == 1f && a.grosorReposo == 1f) res.getString(R.string.posicion_centrada) else res.getString(R.string.posicion_ajustada), R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
+            FilaNavegar(res.getString(R.string.sec_posicion), if (a.desplazX == 0f && a.desplazY == 0f && a.anchoReposo == Ajustes.POR_DEFECTO.anchoReposo && a.grosorReposo == Ajustes.POR_DEFECTO.grosorReposo) res.getString(R.string.posicion_centrada) else res.getString(R.string.posicion_ajustada), R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
         }
         Encabezado(res.getString(R.string.grupo_comportamiento))
         Grupo {

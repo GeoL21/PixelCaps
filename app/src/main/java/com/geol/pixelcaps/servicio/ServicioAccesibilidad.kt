@@ -115,6 +115,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         instancia = java.lang.ref.WeakReference(this)
         val ah = Ahorro(this, manejador) { s ->
             p.suspender(s)
+            if (!s) revisarFrente()
             if (!s && Pendientes.nfc) apagarNfc()
         }
         ah.alCambiarLlamadas = { p.soloLlamadas = it }
@@ -124,6 +125,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         ah.apagadaPorUsuario(!a.activa)
         ah.iniciar()
         Centro.conectarIsla(arb, m)
+        revisarFrente()
     }
 
     /** Llega una configuración nueva: se prepara todo una vez y se aplica sin reiniciar nada. */
@@ -143,6 +145,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             event.packageName?.toString()?.let {
                 // Solo una pantalla de verdad (actividad) cambia la app al frente: algunas apps
                 // (Mornye) mandan eventos de ventanas sueltas estando en segundo plano.
+                if (BuildConfig.DEBUG && it != Centro.paqueteFrente) Log.d(TAG, "Ventana: $it ${event.className} actividad=${esActividad(it, event.className)}")
                 if (it != packageName && it != Centro.paqueteFrente && esActividad(it, event.className)) {
                     Centro.paqueteFrente = it
                     musica?.reevaluar() // la música de la app que está al frente no se muestra
@@ -153,6 +156,17 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     private val rect = android.graphics.Rect()
+
+    /**
+     * App que está al frente ahora mismo (la de la ventana activa). Al arrancar el servicio o al
+     * volver la isla no hay ningún evento todavía: sin esto, la música de YouTube abierto salía.
+     */
+    private fun revisarFrente() {
+        val p = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() ?: return
+        if (p == packageName || p == "com.android.systemui" || p == Centro.paqueteFrente) return
+        Centro.paqueteFrente = p
+        musica?.reevaluar()
+    }
 
     /** Cache: ¿esta clase es una actividad? (se pregunta una vez por clase). */
     private val actividades = HashMap<String, Boolean>()

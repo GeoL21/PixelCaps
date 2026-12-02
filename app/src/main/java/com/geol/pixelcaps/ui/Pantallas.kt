@@ -357,7 +357,7 @@ fun PantallaPosicion(a: Ajustes, cambiar: Cambiar) {
         Deslizador(res.getString(R.string.ancho_reposo), a.anchoReposo, 0.4f..1f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(anchoReposo = v) } }
         Deslizador(res.getString(R.string.grosor_reposo), a.grosorReposo, 0.7f..1f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(grosorReposo = v) } }
         FilaNavegar(res.getString(R.string.restaurar_posicion), res.getString(R.string.restaurar_posicion_det)) {
-            cambiar { it.copy(desplazX = 0f, desplazY = 0f, anchoReposo = 1f, grosorReposo = 1f) }
+            cambiar { it.copy(desplazX = 0f, desplazY = 0f, anchoReposo = Ajustes.POR_DEFECTO.anchoReposo, grosorReposo = Ajustes.POR_DEFECTO.grosorReposo) }
         }
     }
 }

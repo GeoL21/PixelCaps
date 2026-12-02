@@ -71,7 +71,8 @@ class ControlAccesos(
      * la isla abierta se repinta al momento, sin cerrarla y abrirla.
      */
     private val oyenteAjustes = object : android.database.ContentObserver(h) {
-        override fun onChange(propio: Boolean) = alCambiar(leer())
+        // Agrupados: mientras se desliza llegan muchos cambios seguidos; se lee una vez al final.
+        override fun onChange(propio: Boolean) { h.removeCallbacks(releer); h.postDelayed(releer, 180) }
     }
 
     fun iniciar() {
@@ -102,7 +103,8 @@ class ControlAccesos(
             brilloAuto = auto,
             brillo = linealAGamma((valor - 1) / 254f) * 100f,
             volumen = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max,
-            silencio = audio.isStreamMute(AudioManager.STREAM_MUSIC) || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0,
+            silencio = (audio.isStreamMute(AudioManager.STREAM_MUSIC) || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0)
+                .also { silenciado = audio.isStreamMute(AudioManager.STREAM_MUSIC) },
             linterna = linternaEncendida,
             linternaPct = linternaNivel * 100f / nivelMax,
             linternaGradual = nivelMax > 1,
@@ -129,6 +131,7 @@ class ControlAccesos(
 
     override fun brilloAutomatico(si: Boolean) {
         if (!puedeEscribir()) return
+        ultimoBrillo = -1
         Settings.System.putInt(
             ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
             if (si) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
@@ -138,6 +141,8 @@ class ControlAccesos(
     }
 
     private var avisoPermiso = false
+    private var ultimoBrillo = -1
+    private var ultimoVolumen = -1
 
     override fun brillo(pct: Float) {
         if (!Settings.System.canWrite(ctx)) { if (!avisoPermiso) { avisoPermiso = true; puedeEscribir() }; return }
@@ -145,19 +150,31 @@ class ControlAccesos(
         val cr = ctx.contentResolver
         Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
         val lineal = gammaALineal(pct / 100f)
-        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, (1 + lineal * 254f).roundToInt().coerceIn(1, 255))
+        val v = (1 + lineal * 254f).roundToInt().coerceIn(1, 255)
+        if (v == ultimoBrillo) return // mismo nivel: no se molesta al sistema en cada movimiento del dedo
+        ultimoBrillo = v
+        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, v)
     }
 
     // ---- Volumen multimedia ----
 
+    /** Se sabe sin preguntar a Android en cada movimiento del dedo. */
+    private var silenciado = false
+
     override fun silenciar(si: Boolean) {
+        silenciado = si
+        ultimoVolumen = -1
         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (si) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0)
     }
 
     override fun volumen(pct: Float) {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        if (audio.isStreamMute(AudioManager.STREAM_MUSIC)) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC, (pct / 100f * max).roundToInt().coerceIn(0, max), 0)
+        val i = (pct / 100f * max).roundToInt().coerceIn(0, max)
+        // El volumen tiene pocos pasos (~25): solo se cambia cuando el dedo pasa a otro paso.
+        if (i == ultimoVolumen && !silenciado) return
+        ultimoVolumen = i
+        if (silenciado) { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0); silenciado = false }
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, i, 0)
     }
 
     // ---- Linterna ----
@@ -183,14 +200,15 @@ class ControlAccesos(
 
     override fun alternar(a: Acceso) {
         when (a) {
-            Acceso.WIFI -> automata.alternar(AutomataAjustes.Interruptor.WIFI)
-            Acceso.DATOS -> automata.alternar(AutomataAjustes.Interruptor.DATOS)
+            Acceso.WIFI -> automata.alternar(AutomataAjustes.Interruptor.WIFI) { alCambiar(leer()) }
+            Acceso.DATOS -> automata.alternar(AutomataAjustes.Interruptor.DATOS) { alCambiar(leer()) }
             Acceso.WALLET -> {
                 val antes = leer().nfc
                 automata.alternar(AutomataAjustes.Interruptor.NFC) {
                     // Encendido desde la isla: se apaga solo a los 5 minutos. Apagado: sin temporizador.
                     val ahora = leer().nfc
                     if (ahora && !antes) TemporizadorNfc.programar(ctx) else if (!ahora) TemporizadorNfc.cancelar(ctx)
+                    alCambiar(leer())
                 }
             }
             else -> Unit

@@ -3,8 +3,9 @@
 [English](README.en.md) · **Español**
 
 Una **isla dinámica** para Android, hecha a medida para el Pixel 9 Pro XL (funciona desde Android 13).
-Sobre la cámara frontal muestra la música, tus mensajes de Telegram y WhatsApp, las llamadas,
-el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AMOLED.
+Sobre la cámara frontal muestra la música, las llamadas, el temporizador, la navegación, la
+grabación de pantalla y los avisos del sistema, al estilo de la Isla Dinámica: una sola forma que
+cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo negro AMOLED.
 
 - **Fluida**: animaciones a 120 Hz sin cuadros saltados (medido en un Pixel 9 Pro XL).
 - **Ahorra batería**: todo por eventos; en reposo no dibuja nada y la pantalla puede bajar a 1 Hz.
@@ -12,7 +13,12 @@ el temporizador y la carga, con animaciones de resorte a 120 Hz y fondo negro AM
 - **Privada**: **no tiene permiso de internet**. Nada de lo que ve sale de tu teléfono.
 - **Material You**: la app y la isla toman sus colores de tu fondo de pantalla y cambian con él
   (o de tu color favorito, si lo eliges). La isla siempre es negra AMOLED.
-- **Mensajes**: foto del contacto, nombre, hora y mensaje; al tocar la isla, **Responder** y **Marcar como leído**.
+- **Actividades**: música (carátula, ecualizador y barra que se arrastra), llamadas, temporizador,
+  Google Maps, grabación de pantalla, micrófono y cámara en uso. Con dos a la vez, la isla se divide.
+- **Avisos breves**: carga, modo de sonido, No molestar, auriculares (con su batería) y Quick Share.
+- **Accesos rápidos**: toca la cámara con la isla en reposo y se expande con brillo, volumen,
+  Wi‑Fi, datos, Wallet (NFC por 5 minutos) y linterna con intensidad. Se eligen y ordenan en Ajustes.
+- **Los mensajes no van a la isla**: WhatsApp, Telegram y demás salen como la notificación normal de Android.
 - **Modo claro y oscuro** para la app de configuración (claro por defecto; oscuro en negro puro).
 - **En tu idioma**: español e inglés, según el idioma del teléfono (o el que elijas para la app).
 - **Personalizable**: colores, tiempos, prioridad entre estados, posición y tamaño, con vista previa en vivo.
@@ -54,12 +60,11 @@ notificaciones si no vienen de Play Store, aunque PixelCaps **no tiene permiso d
 
 | Permiso | Para qué | Qué NO hace |
 |---|---|---|
-| Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos) y si la barra de estado está visible (pantalla completa). | No lee el contenido de las pantallas: solo el tipo y la posición de las ventanas. |
-| Acceso a notificaciones | Leer la música (MediaSession), los mensajes de Telegram/WhatsApp y de las apps que elijas, las llamadas y el temporizador del Reloj. | No guarda el texto de los mensajes (solo una huella para no repetir avisos) y no los envía a ningún lado. |
-
-**Notificaciones dobles**: al llegar un mensaje, Android también muestra su notificación emergente y
-la isla tapa la mitad. En *PixelCaps → Permisos → Evitar notificaciones dobles* hay botones que abren
-los ajustes de notificaciones de WhatsApp y Telegram para desactivar "Mostrar en la pantalla".
+| Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos, la música de la app abierta) y si la barra de estado está visible (pantalla completa). **Solo cuando tocas Wi‑Fi, Datos o Wallet en la isla**, abre el panel de Android y toca ese interruptor por ti. | No lee lo que escribes ni el contenido de tus apps. En los paneles de Android solo busca el nombre del interruptor que pediste. |
+| Acceso a notificaciones | Leer la música (MediaSession), las llamadas, el temporizador del Reloj, la navegación de Maps, la grabación de pantalla y Quick Share. | No guarda el texto de las notificaciones y no lo envía a ningún lado. |
+| Modificar ajustes del sistema (opcional) | La barra de brillo y el botón de brillo automático de los accesos. | Solo cambia el brillo. |
+| Dispositivos cercanos (opcional) | La batería de los auriculares Bluetooth al conectarlos. | No busca ni se conecta a dispositivos. |
+| Vibración, NFC y estado de Wi‑Fi/red | Vibración suave al tocar la isla; saber si Wi‑Fi, datos y NFC están encendidos para pintar los botones. | No usan internet. |
 
 **Aviso "Revisar app con acceso total a dispositivos"**: Android lo muestra con cualquier app que use
 el servicio de accesibilidad sin ser una ayuda para personas con discapacidad (islas, gestos,
@@ -102,8 +107,11 @@ Para firmar con tu propia clave crea `~/.local/share/pixelcaps/firma.properties`
 
 - **Ventanas**: dos `TYPE_ACCESSIBILITY_OVERLAY`. La de dibujo tiene tamaño fijo y nunca cambia
   (cambiar el tamaño de una ventana tarda ~14 ms); la de toque, invisible, vive en otro hilo.
-- **Animación**: `SpringAnimation` sobre una píldora dibujada a mano y su contorno, sin
-  `requestLayout` por cuadro; los contenidos se colocan una vez y solo cambian su alfa.
+- **Animación**: `SpringAnimation` sobre una sola forma dibujada a mano (bordes, alto, borde
+  superior y una burbuja que brota para la isla dividida), sin `requestLayout` por cuadro; los
+  contenidos se colocan una vez y solo cambian su alfa y escala.
+- **Accesos**: las escrituras al sistema (brillo, volumen, linterna) van en un hilo aparte y solo
+  se aplica el último valor; el sistema solo se escucha con la isla expandida abierta.
 - **120 Hz sin gastar batería**: `setRequestedFrameRate(120f)` solo mientras se redibuja, y un
   "precalentamiento" de ~2 cuadros para que la pantalla LTPO suba a 120 Hz antes de moverse.
 - **Barras**: onda Material 3 Expressive con el Path precalculado (`PintorBarra`); la misma clase

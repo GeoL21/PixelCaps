@@ -24,8 +24,30 @@ class VentanaToque(
     private val ctx: Context,
     /** Coordenadas relativas a la forma (la ventana de toque mide lo mismo que la isla). */
     private val alTocar: (Float, Float) -> Unit,
-    private val alMantener: Runnable,
+    /** Mantener presionado 450 ms (x, y relativos a la forma). */
+    private val alMantener: (Float, Float) -> Unit,
+    /** Deslizar hacia arriba (compactar la tarjeta). */
+    private val alDeslizarArriba: Runnable,
+    /** Arrastre (x, y, terminó): por ejemplo, la barra de la música. */
+    private val alArrastrar: (Float, Float, Boolean) -> Unit = { _, _, _ -> },
+    /** Toque fuera de la isla (para contraer la isla expandida). */
+    private val alFuera: Runnable = Runnable {},
+    /** Deslizar hacia abajo: abrir la cortina de notificaciones (la isla tapa ese gesto del sistema). */
+    private val alDeslizarAbajo: Runnable = Runnable {},
 ) {
+    private var cortinaAbierta = false
+    private var arrastrando = false
+    /** Unos 24 dp hacia abajo bastan para abrir la cortina. */
+    private val umbralCortina = 24f * ctx.resources.displayMetrics.density
+    /** Mantener presionado propio (450 ms, como la referencia) con las coordenadas del dedo. */
+    private var bajoX = 0f
+    private var bajoY = 0f
+    private var mantenido = false
+    private val mantener = Runnable {
+        mantenido = true
+        val x = bajoX; val y = bajoY
+        principal.post { alMantener(x, y) }
+    }
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private val hilo = HandlerThread("IslaToque").apply { start() }
     private val manejador = Handler(hilo.looper)
@@ -54,13 +76,59 @@ class VentanaToque(
         val gestos = GestureDetector(ctx, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapUp(e: MotionEvent): Boolean {
+                if (mantenido) return true
                 val x = e.x; val y = e.y
                 principal.post { alTocar(x, y) }
                 return true
             }
-            override fun onLongPress(e: MotionEvent) { principal.post(alMantener) }
-        }, manejador)
-        val v = View(ctx).apply { setOnTouchListener { _, e -> gestos.onTouchEvent(e) } }
+            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+                manejador.removeCallbacks(mantener)
+                // Empieza a arrastrar con un movimiento algo horizontal (los verticales son "compactar"),
+                // o con cualquier movimiento si el dedo ya estaba apoyado (mantenido). Una vez
+                // empezado, sigue aunque el dedo se salga de la barra o de la isla.
+                val mx = kotlin.math.abs(e2.x - (e1?.x ?: e2.x)); val my = kotlin.math.abs(e2.y - (e1?.y ?: e2.y))
+                // Hacia abajo y sobre todo vertical (y no arrastrando una barra): la cortina, como en la barra de estado.
+                val bajada = e2.y - (e1?.y ?: e2.y)
+                if (!arrastrando && !cortinaAbierta && bajada > umbralCortina && my > mx * 1.5f) {
+                    cortinaAbierta = true
+                    principal.post(alDeslizarAbajo)
+                    return true
+                }
+                if (cortinaAbierta) return true
+                if (!arrastrando && !mantenido && mx < my * 0.6f) return false
+                arrastrando = true
+                val x = e2.x; val y = e2.y
+                principal.post { alArrastrar(x, y, false) }
+                return true
+            }
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (arrastrando) return false
+                if (vy > 900f && kotlin.math.abs(vy) > kotlin.math.abs(vx) && !cortinaAbierta) {
+                    cortinaAbierta = true
+                    principal.post(alDeslizarAbajo); return true
+                }
+                if (vy < -600f && kotlin.math.abs(vy) > kotlin.math.abs(vx)) { principal.post(alDeslizarArriba); return true }
+                return false
+            }
+        }, manejador).apply { setIsLongpressEnabled(false) }
+        val v = View(ctx).apply {
+            setOnTouchListener { _, e ->
+                if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { principal.post(alFuera); return@setOnTouchListener false }
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                    mantenido = false; cortinaAbierta = false; bajoX = e.x; bajoY = e.y
+                    manejador.postDelayed(mantener, MANTENER_MS)
+                }
+                if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) manejador.removeCallbacks(mantener)
+                val r = gestos.onTouchEvent(e)
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) arrastrando = false
+                if (arrastrando && (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL)) {
+                    arrastrando = false
+                    val x = e.x; val y = e.y
+                    principal.post { alArrastrar(x, y, true) }
+                }
+                r
+            }
+        }
         wm.addView(v, params)
         vista = v
     }
@@ -73,6 +141,17 @@ class VentanaToque(
         params.x = x; params.y = y; params.width = w; params.height = h
         params.flags = params.flags and LP.FLAG_NOT_TOUCHABLE.inv()
         wm.updateViewLayout(v, params)
+    }
+
+    /**
+     * Avisar de los toques fuera de la isla (solo con la isla expandida: si no, cada toque en
+     * cualquier app despertaría a PixelCaps).
+     */
+    fun vigilarFuera(si: Boolean) = manejador.post {
+        val v = vista ?: return@post
+        val antes = params.flags
+        params.flags = if (si) antes or LP.FLAG_WATCH_OUTSIDE_TOUCH else antes and LP.FLAG_WATCH_OUTSIDE_TOUCH.inv()
+        if (params.flags != antes) wm.updateViewLayout(v, params)
     }
 
     /** Deja pasar todos los toques. */
@@ -90,5 +169,9 @@ class VentanaToque(
             vista = null
             hilo.quitSafely()
         }
+    }
+
+    private companion object {
+        const val MANTENER_MS = 450L
     }
 }

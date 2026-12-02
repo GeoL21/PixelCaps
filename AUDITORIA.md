@@ -1,3 +1,22 @@
+# Auditoría de PixelCaps 2.0
+
+Revisión del 1 de diciembre de 2026 sobre la APK final firmada (manifiesto, código compilado y
+analizador de Android), después del rediseño estilo Isla Dinámica y de los accesos rápidos.
+
+| Área | Resultado | Detalle |
+|---|---|---|
+| Red | ✅ | Sigue **sin permiso de internet**. |
+| Permisos nuevos | ✅ | `WRITE_SETTINGS` (brillo, se concede a mano y es opcional), `BLUETOOTH_CONNECT` (batería de auriculares, opcional), `VIBRATE`, `NFC`, `ACCESS_WIFI_STATE` y `ACCESS_NETWORK_STATE` (solo leer si están encendidos). Ninguno da acceso a datos personales. |
+| Accesibilidad | ⚠️ cambió | Además de la lista de ventanas, **cuando tú tocas Wi‑Fi, Datos o Wallet en la isla** (o al apagar el NFC a los 5 minutos), abre el panel de Android y busca el nombre de ese interruptor para tocarlo. Nada se guarda. Está descrito en la pantalla del permiso, en el asistente y en el README. |
+| Componentes expuestos | ✅ | Igual que en la 1.0. El receptor nuevo del NFC (`ApagarNfc`) **no** está exportado. |
+| Código de pruebas | ✅ | El receptor de pruebas por adb no existe en la versión publicada (verificado en el dex final). |
+| Mensajes | ✅ eliminado | La isla ya no lee ni muestra mensajes. |
+| Batería | ✅ | Todo por eventos. Con la isla en reposo y la pantalla encendida: ~0,02 s de CPU en 15 s. Brillo, volumen y toques fuera de la isla solo se escuchan con la isla expandida abierta. El temporizador del NFC usa una alarma solo mientras hace falta. |
+| Fluidez | ✅ | Deslizar el volumen en la isla expandida: 0 cuadros tarde de 300 (99 % ≤ 5 ms). Desplazar los ajustes: 1 de 686. |
+| Analizador (lint) | ✅ | 0 errores. |
+
+---
+
 # Auditoría de PixelCaps 1.0
 
 Revisión de seguridad, privacidad y robustez hecha antes de publicar, pensando en quien instala

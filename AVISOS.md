@@ -3,7 +3,7 @@
 | Componente | Licencia |
 |---|---|
 | Google Sans Flex (fuente incluida) | SIL Open Font License 1.1 — `app/src/main/assets/fuentes/licencias/GoogleSansFlex-OFL.txt`. "Google Sans Flex" es marca de Google LLC (ver `GoogleSansFlex-TRADEMARKS.md`); PixelCaps no está afiliado a Google. |
-| [Tabler Icons](https://github.com/tabler/tabler-icons) (todos los íconos de la app y de la isla, versión de línea) | MIT License — Copyright (c) 2020-2026 Paweł Kuna. Texto completo abajo. |
+| [Tabler Icons](https://github.com/tabler/tabler-icons) (los íconos de la app y de la isla, versión de línea; la linterna no existe en Tabler: es un dibujo propio en su mismo estilo) | MIT License — Copyright (c) 2020-2026 Paweł Kuna. Texto completo abajo. |
 | AndroidX (core, activity, lifecycle, Compose, Material 3, DataStore, DynamicAnimation, ProfileInstaller) | Apache License 2.0 |
 | Kotlin y kotlinx.coroutines | Apache License 2.0 |
 

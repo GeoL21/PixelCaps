@@ -14,7 +14,7 @@ import org.json.JSONObject
  * La versión final usa src/release/…/Pruebas.kt, que no hace nada: allí no existe ningún
  * receptor que otra app pueda llamar.
  *
- *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --es estado musica|telegram|…|nada
+ *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --es estado musica|llamada|tiempo|…|nada
  *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --es velocidad suave|normal|rapido
  *   adb shell "am broadcast -a com.geol.pixelcaps.PRUEBA --es ajustes '{\"ondaAltura\":5}'"
  *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --ez restaurar true
@@ -27,10 +27,6 @@ object Pruebas {
             override fun onReceive(c: Context, i: Intent) {
                 i.getStringExtra("velocidad")?.let { v ->
                     Resortes.entries.firstOrNull { it.name.equals(v, true) }?.let { s.pruebaVelocidad(it) }
-                }
-                i.getStringExtra("apps")?.let { lista ->
-                    val apps = lista.split(',').filter { it.isNotBlank() }.toSet()
-                    s.pruebaAjustes { it.copy(apps = apps) }
                 }
                 i.getStringExtra("ajustes")?.let { parche ->
                     val p = runCatching { JSONObject(parche) }.getOrNull()

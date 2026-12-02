@@ -28,8 +28,14 @@ class TiempoMusica(ctx: Context, private val total: Boolean) : View(ctx) {
 
     private val latido = Runnable { latir() }
 
+    /** Tiempo fijo mientras se arrastra la barra (-1 = el real). */
+    private var fijoMs = -1L
+
+    fun fijar(ms: Long) { fijoMs = ms; removeCallbacks(latido); invalidate() }
+
     fun mostrar(m: Musica) {
         musica = m
+        fijoMs = -1L
         invalidate()
         if (activo) { removeCallbacks(latido); latir() }
     }
@@ -57,7 +63,7 @@ class TiempoMusica(ctx: Context, private val total: Boolean) : View(ctx) {
     override fun onDraw(c: Canvas) {
         val m = musica ?: return
         if (m.duracionMs <= 0) return
-        val ms = if (total) m.duracionMs else (m.progreso(SystemClock.elapsedRealtime()) * m.duracionMs).toLong()
+        val ms = if (total) m.duracionMs else if (fijoMs >= 0) fijoMs else (m.progreso(SystemClock.elapsedRealtime()) * m.duracionMs).toLong()
         val seg = ms / 1000
         var i = 0
         val min = seg / 60

@@ -18,22 +18,34 @@ interface Acciones {
     fun pausarOReanudar(m: Musica)
     fun siguiente(m: Musica)
     fun anterior(m: Musica)
-    /** Abre el mensaje que se ve (para mostrar Responder / Marcar como leído). */
-    fun abrirMensaje()
-    fun responder(m: com.geol.pixelcaps.estado.Mensaje)
-    fun marcarLeido(m: com.geol.pixelcaps.estado.Mensaje)
     fun abrirMusica(m: Musica)
     /** Muestra la tarjeta grande de música (y reinicia su tiempo). */
     fun expandirMusica()
     /** Cierra ya el mensaje o la carga que se está viendo. */
     fun cerrarTemporal()
     fun vibrar(largo: Boolean)
+    /** Muestra la tarjeta grande de una actividad en curso (llamada, grabación). */
+    fun expandir(t: TipoEstado) {}
+    /** Salta a [ms] dentro de la canción. */
+    fun buscar(m: Musica, ms: Long) {}
+    /** Vibración muy suave de recorrido (como los tics de un control deslizante). */
+    fun tic() {}
+    /** Control del sistema para los accesos de la isla expandida (null en la vista previa sin sistema). */
+    val accesos: AccionesAccesos? get() = null
+    /** Se pulsó detener en la grabación que empezó en [inicio]: se quita ya y no vuelve. */
+    fun grabacionDetenida(inicio: Long) {}
+    /** Abre la cortina de notificaciones (el gesto de bajarla empezó sobre la isla). */
+    fun abrirCortina() {}
+    /** Mantiene abierta la tarjeta de música sin redibujarla (mientras se arrastra la barra). */
+    fun mantenerMusica() {}
 }
 
 /** Un contenido de la isla: su vista (colocada una vez), su forma y cómo responde a toques. */
 abstract class Contenido {
     abstract val vista: View
     abstract val forma: Forma
+    /** Destino de la isla para este contenido (por defecto, centrado sobre la cámara). */
+    open fun disposicion(g: com.geol.pixelcaps.isla.Geometria): com.geol.pixelcaps.isla.Disposicion = g.centrada(forma)
 
     /** Papel de un texto: decide su fuente, tamaño y color según la configuración. */
     enum class Rol { PRINCIPAL, SECUNDARIO, ACENTO }
@@ -80,6 +92,10 @@ abstract class Contenido {
     /** Toque en (x, y) relativo a la forma. */
     open fun tocar(x: Float, y: Float) {}
     open fun mantener() {}
+    /** Mantener presionado en (x, y) relativo a la forma (por defecto, como [mantener]). */
+    open fun mantenerEn(x: Float, y: Float) = mantener()
+    /** Arrastre con el dedo (x, y relativos a la forma). Devuelve true si lo usó. */
+    open fun arrastrar(x: Float, y: Float, fin: Boolean): Boolean = false
     /** Empieza (true) o deja (false) de verse: aquí se encienden y apagan los relojes y la onda. */
     open fun visible(si: Boolean) {}
 }

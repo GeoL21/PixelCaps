@@ -19,5 +19,6 @@ class ServicioNotificaciones : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) = Centro.publicada(sbn)
 
+
     override fun onNotificationRemoved(sbn: StatusBarNotification) = Centro.quitada(sbn)
 }

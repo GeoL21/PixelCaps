@@ -32,13 +32,8 @@ data class Colores(
     companion object {
         const val VINO = 0xFF3A1622.toInt()
         const val ROSA = 0xFFE8A0B4.toInt()
-        const val TELEGRAM = 0xFF2AABEE.toInt()
-        const val WHATSAPP = 0xFF25D366.toInt()
         val ICONOS_POR_DEFECTO: Map<TipoEstado, ColoresIcono> = TipoEstado.entries.associateWith {
             when (it) {
-                TipoEstado.TELEGRAM -> ColoresIcono(TELEGRAM, 0xFFFFFFFF.toInt(), marca = true)
-                TipoEstado.WHATSAPP -> ColoresIcono(WHATSAPP, 0xFFFFFFFF.toInt(), marca = true)
-                TipoEstado.OTRAS -> ColoresIcono(VINO, ROSA, marca = true)
                 else -> ColoresIcono(VINO, ROSA)
             }
         }
@@ -98,31 +93,44 @@ data class Ajustes(
     val grosorSecundario: Int = 500,
     val tamSecundario: Float = 14f,
     // Tiempos (ms)
-    val telegramMs: Long = 4000,
-    val whatsappMs: Long = 4000,
-    val otrasMs: Long = 4000,
-    val cargaMs: Long = 3000,
+    val cargaMs: Long = 2000,
+    /** Avisos breves del sistema (sonido, No molestar, auriculares, Quick Share). */
+    val avisosMs: Long = 2000,
     val musicaTarjetaMs: Long = 5000,
     val velocidad: Resortes = Resortes.NORMAL,
-    // Posición (dp) y tamaño en reposo (escala de la píldora)
+    // Posición (dp) y tamaño de la isla: ancho (0,4–1) y grosor (0,7–1) respecto al tamaño normal
     val desplazX: Float = 0f,
     val desplazY: Float = 0f,
-    val escalaReposo: Float = 1f,
-    // Apps elegidas para "Otras apps"
-    val apps: Set<String> = emptySet(),
+    /** Por defecto angosta: el ícono a un lado de la cámara y el indicador al otro (el texto se adapta). */
+    val anchoReposo: Float = 0.6f,
+    val grosorReposo: Float = 1f,
+    // Accesos de la isla expandida
+    val accesosActivos: Set<Acceso> = Acceso.entries.toSet(),
+    val ordenBotones: List<Acceso> = Acceso.BOTONES_POR_DEFECTO,
+    val vibracionAccesos: VibracionAccesos = VibracionAccesos.SUAVE,
+    val tamPorcentaje: Float = 8f,
+    val tamEtiqueta: Float = 9f,
+    /** Ancho de la isla expandida (dp). */
+    val anchoAccesos: Float = 330f,
     val paletas: List<PaletaGuardada> = emptyList(),
 ) {
     fun duracion(t: TipoEstado): Long = when (t) {
-        TipoEstado.TELEGRAM -> telegramMs
-        TipoEstado.WHATSAPP -> whatsappMs
-        TipoEstado.OTRAS -> otrasMs
         TipoEstado.CARGA -> cargaMs
+        // La batería de los auriculares necesita un momento para leerse: nunca menos de 4 s.
+        TipoEstado.AURICULARES -> maxOf(avisosMs, 4000L)
+        in TipoEstado.AVISOS -> avisosMs
         else -> 4000
     }
 
     /** ¿Cambia algo que obliga a reconstruir la isla (posición o tamaño)? */
     fun cambiaGeometria(otro: Ajustes) =
-        desplazX != otro.desplazX || desplazY != otro.desplazY || escalaReposo != otro.escalaReposo
+        desplazX != otro.desplazX || desplazY != otro.desplazY || anchoReposo != otro.anchoReposo ||
+            grosorReposo != otro.grosorReposo || accesosActivos != otro.accesosActivos || ordenBotones != otro.ordenBotones ||
+            tamPorcentaje != otro.tamPorcentaje || tamEtiqueta != otro.tamEtiqueta || anchoAccesos != otro.anchoAccesos
+
+    /** Accesos visibles en la isla: barras (brillo, volumen) y botones en el orden elegido. */
+    val barrasActivas get() = Acceso.BARRAS.filter { it in accesosActivos }
+    val botonesActivos get() = ordenBotones.filter { it in accesosActivos }
 
     // ---- JSON ----
 
@@ -139,11 +147,14 @@ data class Ajustes(
         put("fuente", fuente.name); put("fuentePropia", fuentePropia ?: JSONObject.NULL)
         put("grosorPrincipal", grosorPrincipal); put("tamPrincipal", tamPrincipal.toDouble())
         put("grosorSecundario", grosorSecundario); put("tamSecundario", tamSecundario.toDouble())
-        put("telegramMs", telegramMs); put("whatsappMs", whatsappMs); put("otrasMs", otrasMs)
-        put("cargaMs", cargaMs); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
+        put("cargaMs", cargaMs); put("avisosMs", avisosMs)
+        // Estados que existían al guardar: los que se agreguen después entran encendidos.
+        put("conocidos", JSONArray(TipoEstado.entries.map { it.name })); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
         put("desplazX", desplazX.toDouble()); put("desplazY", desplazY.toDouble())
-        put("escalaReposo", escalaReposo.toDouble())
-        put("apps", JSONArray(apps.toList()))
+        put("anchoReposo", anchoReposo.toDouble()); put("grosorReposo", grosorReposo.toDouble())
+        put("accesosActivos", JSONArray(accesosActivos.map { it.name })); put("ordenBotones", JSONArray(ordenBotones.map { it.name }))
+        put("vibracionAccesos", vibracionAccesos.name)
+        put("tamPorcentaje", tamPorcentaje.toDouble()); put("tamEtiqueta", tamEtiqueta.toDouble()); put("anchoAccesos", anchoAccesos.toDouble())
         put("paletas", JSONArray(paletas.map { JSONObject().put("nombre", it.nombre).put("colores", it.colores.aJson()) }))
     }
 
@@ -156,7 +167,7 @@ data class Ajustes(
             val d = POR_DEFECTO
             return Ajustes(
                 activa = j.optBoolean("activa", true),
-                habilitados = j.optJSONArray("habilitados")?.let { a -> tipos(a).toSet() } ?: d.habilitados,
+                habilitados = j.optJSONArray("habilitados")?.let { a -> tipos(a).toSet() + nuevos(j) } ?: d.habilitados,
                 orden = j.optJSONArray("orden")?.let { a -> completarOrden(tipos(a)) } ?: d.orden,
                 colores = j.optJSONObject("colores")?.let { Colores.deJson(it) } ?: d.colores,
                 personalizados = leerPersonalizados(j),
@@ -174,19 +185,25 @@ data class Ajustes(
                 tamPrincipal = j.optDouble("tamPrincipal", d.tamPrincipal.toDouble()).toFloat().coerceIn(10f, 24f),
                 grosorSecundario = j.optInt("grosorSecundario", d.grosorSecundario).coerceIn(100, 900),
                 tamSecundario = j.optDouble("tamSecundario", d.tamSecundario.toDouble()).toFloat().coerceIn(10f, 22f),
-                telegramMs = j.optLong("telegramMs", d.telegramMs).coerceIn(1000, 10000),
-                whatsappMs = j.optLong("whatsappMs", d.whatsappMs).coerceIn(1000, 10000),
-                otrasMs = j.optLong("otrasMs", d.otrasMs).coerceIn(1000, 10000),
                 cargaMs = j.optLong("cargaMs", d.cargaMs).coerceIn(1000, 10000),
+                avisosMs = j.optLong("avisosMs", d.avisosMs).coerceIn(1000, 10000),
                 musicaTarjetaMs = j.optLong("musicaTarjetaMs", d.musicaTarjetaMs).coerceIn(1000, 10000),
                 velocidad = enumDe(j.optString("velocidad"), d.velocidad),
                 desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-40f, 40f),
                 desplazY = j.optDouble("desplazY", 0.0).toFloat().coerceIn(-20f, 40f),
-                escalaReposo = j.optDouble("escalaReposo", 1.0).toFloat().coerceIn(0.7f, 1.4f),
-                apps = j.optJSONArray("apps")?.let { a ->
-                    (0 until minOf(a.length(), 500)).map { a.optString(it) }
-                        .filter { it.length in 1..200 && Regex("[A-Za-z0-9_.]+").matches(it) }.toSet()
-                } ?: d.apps,
+                anchoReposo = j.optDouble("anchoReposo", 0.6).toFloat().coerceIn(0.4f, 1f),
+                grosorReposo = j.optDouble("grosorReposo", 1.0).toFloat().coerceIn(0.7f, 1f),
+                accesosActivos = j.optJSONArray("accesosActivos")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> Acceso.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
+                } ?: d.accesosActivos,
+                ordenBotones = j.optJSONArray("ordenBotones")?.let { a ->
+                    val l = (0 until a.length()).mapNotNull { i -> Acceso.entries.firstOrNull { it.name == a.optString(i) && !it.barra } }.distinct()
+                    l + Acceso.BOTONES_POR_DEFECTO.filter { it !in l }
+                } ?: d.ordenBotones,
+                vibracionAccesos = enumDe(j.optString("vibracionAccesos"), d.vibracionAccesos),
+                tamPorcentaje = j.optDouble("tamPorcentaje", 8.0).toFloat().coerceIn(6f, 14f),
+                tamEtiqueta = j.optDouble("tamEtiqueta", 9.0).toFloat().coerceIn(7f, 14f),
+                anchoAccesos = j.optDouble("anchoAccesos", 330.0).toFloat().coerceIn(280f, 380f),
                 paletas = j.optJSONArray("paletas")?.let { a ->
                     (0 until minOf(a.length(), 50)).mapNotNull { i ->
                         val p = a.optJSONObject(i) ?: return@mapNotNull null
@@ -205,6 +222,13 @@ data class Ajustes(
             if (!j.optBoolean("textoDelFondo", true)) r += Clave.TEXTO
             if (!j.optBoolean("texto2DelFondo", true)) r += Clave.TEXTO2
             return r
+        }
+
+        /** Estados que no existían cuando se guardó el JSON: entran encendidos. */
+        private val ANTIGUOS = listOf("LLAMADA", "TEMPORIZADOR", "MUSICA", "TELEGRAM", "WHATSAPP", "OTRAS", "CARGA")
+        private fun nuevos(j: JSONObject): Set<TipoEstado> {
+            val conocidos = j.optJSONArray("conocidos")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: ANTIGUOS
+            return TipoEstado.entries.filter { it.name !in conocidos }.toSet()
         }
 
         private fun tipos(a: JSONArray) = (0 until a.length()).mapNotNull { i ->

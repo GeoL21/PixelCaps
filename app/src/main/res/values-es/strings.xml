@@ -2,47 +2,24 @@
 <!-- Español -->
 <resources>
     <string name="accesibilidad_resumen">Muestra la isla dinámica sobre la cámara.</string>
-    <string name="accesibilidad_descripcion">PixelCaps usa este servicio solo para dibujar la isla sobre la cámara frontal y para saber cuándo hay un juego o un video a pantalla completa, y así ocultarse. No lee ni guarda lo que aparece en la pantalla.</string>
+    <string name="accesibilidad_descripcion">PixelCaps usa este servicio solo para dibujar la isla sobre la cámara frontal y para saber cuándo hay un juego o un video a pantalla completa, y así ocultarse. Solo cuando tocas Wi‑Fi, Datos o Wallet en la isla, abre los ajustes rápidos y toca ese interruptor por ti. No guarda lo que aparece en la pantalla.</string>
 
     <!-- Isla: mensaje -->
-    <string name="mensaje_responder">Responder</string>
-    <string name="mensaje_leido">Marcar como leído</string>
-    <string name="mensaje_ahora">ahora</string>
-    <plurals name="mensaje_hace_min">
-        <item quantity="one">hace %d min</item>
-        <item quantity="many">hace %d min</item>
-        <item quantity="other">hace %d min</item>
-    </plurals>
 
     <!-- Respuesta rápida -->
-    <string name="responder_titulo">Responder a %1$s</string>
-    <string name="responder_pista">Mensaje</string>
-    <string name="responder_enviar">Enviar</string>
-    <string name="responder_error">No se pudo enviar la respuesta</string>
     <string name="comun_cancelar">Cancelar</string>
 
     <!-- Notificaciones dobles -->
-    <string name="dobles_titulo">Evitar notificaciones dobles</string>
-    <string name="dobles_texto">Cuando llega un mensaje, Android también muestra su propia notificación emergente y la isla tapa la mitad. Abre los ajustes de notificaciones de cada app y desactiva \"Mostrar en la pantalla\" (o \"Ventana emergente\") en sus chats.</string>
-    <string name="dobles_whatsapp">Notificaciones de WhatsApp</string>
-    <string name="dobles_telegram">Notificaciones de Telegram</string>
-    <string name="dobles_no_instalada">No instalada</string>
 
     <!-- Ejemplos (vista previa y pruebas) -->
     <string name="ejemplo_cancion">Canción de ejemplo con un título largo</string>
     <string name="ejemplo_artista">Artista de ejemplo</string>
     <string name="ejemplo_ana">Ana</string>
-    <string name="ejemplo_familia">Familia · Mamá</string>
-    <string name="ejemplo_calendario">Calendario</string>
-    <string name="ejemplo_mensaje_telegram">Hola, ¿cómo vas? Te escribo por lo de mañana</string>
-    <string name="ejemplo_mensaje_whatsapp">¿Vienes a comer el domingo?</string>
-    <string name="ejemplo_mensaje_otras">Reunión en 10 minutos</string>
 
     <!-- Estados -->
     <string name="estado_llamadas">Llamadas</string>
     <string name="estado_temporizador">Temporizador</string>
     <string name="estado_musica">Música</string>
-    <string name="estado_otras">Otras apps</string>
     <string name="estado_carga">Carga</string>
 
     <!-- UI -->
@@ -53,7 +30,6 @@
     <string name="sec_posicion">Posición</string>
     <string name="sec_permisos">Permisos</string>
     <string name="sec_respaldo">Respaldo</string>
-    <string name="sec_apps">Elegir apps</string>
     <string name="titulo_bienvenida">Bienvenida</string>
     <string name="atras">Atrás</string>
     <string name="usar_pixelcaps">Usar PixelCaps</string>
@@ -66,7 +42,7 @@
     <string name="colores_fondo_pantalla">Fondo de pantalla</string>
     <string name="posicion_centrada">Centrada</string>
     <string name="posicion_ajustada">Ajustada</string>
-    <string name="inicio_tiempos_detalle">Mensajes %1$s · %2$s</string>
+    <string name="inicio_tiempos_detalle">Avisos %1$s · %2$s</string>
     <string name="inicio_prioridad_detalle">%1$s primero</string>
     <string name="permisos_todo_listo">Todo listo</string>
     <string name="permisos_falta">Falta activar</string>
@@ -76,19 +52,13 @@
     <string name="velocidad_rapida">Rápido</string>
     <string name="modo_claro">Claro</string>
     <string name="modo_oscuro">Oscuro</string>
-    <string name="modo_sistema">Sistema</string>
     <string name="modo_sistema_largo">Según el sistema</string>
     <string name="formato_porcentaje">%1$d %%</string>
     <string name="estados_encabezado">Qué aparece en la isla</string>
     <string name="det_llamada">Tiempo en curso y botón para colgar</string>
     <string name="det_temporizador">Temporizador y cronómetro del Reloj</string>
     <string name="det_musica">Cualquier app con controles de música</string>
-    <string name="det_telegram">Nombre y una línea del mensaje</string>
-    <string name="det_whatsapp">WhatsApp y WhatsApp Business</string>
-    <string name="det_otras">Notificaciones de las apps que elijas</string>
     <string name="det_carga">Al conectar el cargador</string>
-    <string name="elegir_apps">Elegir apps</string>
-    <string name="estilo_fondo">Fondo de pantalla</string>
     <string name="estilo_rosa">Rosa</string>
     <string name="estilo_azul">Azul</string>
     <string name="estilo_blanco">Blanco</string>
@@ -144,15 +114,13 @@
     <string name="posicion_encabezado">Ajuste fino sobre la cámara</string>
     <string name="horizontal">Horizontal (X)</string>
     <string name="vertical">Vertical (Y)</string>
-    <string name="tam_reposo">Tamaño en reposo</string>
     <string name="restaurar_posicion">Restaurar posición y tamaño</string>
     <string name="restaurar_posicion_det" formatted="false">Centrada sobre la cámara, 100 %</string>
     <string name="privacidad">Privacidad</string>
-    <string name="privacidad_texto">PixelCaps no tiene permiso de internet: nada de lo que ve sale de tu teléfono. No guarda el texto de tus mensajes ni lo que aparece en la pantalla.</string>
+    <string name="privacidad_texto">PixelCaps no tiene permiso de internet: nada de lo que ve sale de tu teléfono. No guarda el texto de tus notificaciones ni lo que aparece en la pantalla.</string>
     <string name="restringidos_titulo">Si un permiso sale en gris: ajustes restringidos</string>
     <string name="restringidos_texto">Android puede bloquear los permisos de las apps instaladas fuera de una tienda y mostrarlos en gris (\"Ajuste restringido\"). Para desbloquearlos: Info de la app → ⋮ (arriba a la derecha) → Permitir ajustes restringidos. Si el menú ⋮ no muestra esa opción, no hace falta este paso.</string>
     <string name="abrir_info_app">Abrir Info de la app</string>
-    <string name="permisos">Permisos</string>
     <string name="perm_accesibilidad">Servicio de accesibilidad</string>
     <string name="perm_acc_ok">Activo: dibuja la isla</string>
     <string name="perm_acc_no">Falta: sin esto no hay isla</string>
@@ -163,7 +131,6 @@
     <string name="no_guardar">No se pudo guardar el archivo.</string>
     <string name="importado">Configuración importada.</string>
     <string name="no_respaldo">Ese archivo no es un respaldo de PixelCaps.</string>
-    <string name="enc_respaldo">Respaldo</string>
     <string name="exportar">Exportar configuración</string>
     <string name="exportar_det">Colores, tiempos, prioridad, onda… (.json)</string>
     <string name="importar">Importar configuración</string>
@@ -182,38 +149,96 @@
     <string name="antes_ahora">antes · ahora</string>
     <string name="restaurar_color">Restaurar este color</string>
     <string name="aceptar">Aceptar</string>
-    <string name="buscar_app">Buscar app</string>
-    <string name="cargando_apps">Cargando apps…</string>
     <string name="bienvenido">Bienvenido a PixelCaps</string>
-    <string name="bienvenido_texto">Una isla dinámica sobre la cámara: música, mensajes, llamadas, temporizador y carga.</string>
+    <string name="bienvenido_texto">Una isla dinámica sobre la cámara: música, llamadas, temporizador, avisos y accesos rápidos.</string>
     <string name="sin_internet">Sin internet: nada de lo que PixelCaps ve sale de tu teléfono.</string>
-    <string name="paso_acc_texto">Dibuja la isla sobre la cámara y la oculta en juegos y videos. No lee lo que hay en tu pantalla. En la lista, toca PixelCaps (en \"Apps descargadas\") y actívalo.</string>
+    <string name="paso_acc_texto">Dibuja la isla sobre la cámara y la oculta en juegos y videos. Si usas los accesos de Wi‑Fi, Datos o Wallet, toca ese interruptor de los ajustes rápidos por ti. En la lista, toca PixelCaps (en \"Apps descargadas\") y actívalo.</string>
     <string name="activar_acc">Activar accesibilidad</string>
     <string name="aviso_android_titulo">Vas a ver un aviso de Android</string>
-    <string name="aviso_android_texto">Al activar la accesibilidad, Android muestra \"Revisar app con acceso total a dispositivos\". Sale con cualquier app que use la accesibilidad para algo que no es una ayuda para personas con discapacidad (islas, gestos, automatización). PixelCaps la usa solo para dibujar la isla y saber si hay un juego o un video a pantalla completa: no lee lo que escribes, no toca nada por ti y no tiene internet. Puedes cerrar el aviso con la ✕.</string>
-    <string name="paso_noti_texto">Para mostrar la música, tus mensajes, las llamadas y el temporizador. No guarda el texto de tus mensajes.</string>
+    <string name="aviso_android_texto">Al activar la accesibilidad, Android muestra \"Revisar app con acceso total a dispositivos\". Sale con cualquier app que use la accesibilidad para algo que no es una ayuda para personas con discapacidad (islas, gestos, automatización). PixelCaps la usa para dibujar la isla, saber si hay un juego o un video a pantalla completa y, solo cuando tocas Wi‑Fi, Datos o Wallet en la isla, tocar ese interruptor de los ajustes rápidos: no lee lo que escribes y no tiene internet. Puedes cerrar el aviso con la ✕.</string>
+    <string name="paso_noti_texto">Para mostrar la música, las llamadas, el temporizador y la navegación. No guarda el texto de tus notificaciones.</string>
     <string name="activar_noti">Activar notificaciones</string>
     <string name="gris_titulo">¿El interruptor sale en gris?</string>
     <string name="gris_texto">Android bloquea estos permisos en apps instaladas fuera de una tienda (\"Ajuste restringido\"). Toca el interruptor en gris una vez, vuelve aquí y abre Info de la app → ⋮ (arriba a la derecha) → Permitir ajustes restringidos. Luego repite el paso.</string>
     <string name="empezar">Empezar</string>
     <string name="ahora_no">Ahora no</string>
     <string name="activo">Activo</string>
-    <string name="llamada_entrante">Entra</string>
-    <string name="cargando">Cargando</string>
-    <string name="bateria">Batería</string>
     <plurals name="estados_activos">
         <item quantity="one">%d activo</item>
         <item quantity="many">%d activos</item>
         <item quantity="other">%d activos</item>
     </plurals>
-    <plurals name="apps_elegidas">
-        <item quantity="one">%d elegida</item>
-        <item quantity="many">%d elegidas</item>
-        <item quantity="other">%d elegidas</item>
-    </plurals>
-    <plurals name="faltan_permisos">
-        <item quantity="one">Falta %d permiso</item>
-        <item quantity="many">Faltan %d permisos</item>
-        <item quantity="other">Faltan %d permisos</item>
-    </plurals>
+    <string name="estado_sonido">Modo de sonido</string>
+    <string name="det_sonido">Silencio, vibración o timbre</string>
+    <string name="estado_no_molestar">No molestar</string>
+    <string name="det_no_molestar">Al activarlo o desactivarlo</string>
+    <string name="estado_auriculares">Auriculares</string>
+    <string name="det_auriculares">Al conectarlos, con su batería si la informan</string>
+    <string name="estado_archivos">Quick Share</string>
+    <string name="det_archivos">Al recibir archivos</string>
+    <string name="aviso_silencio">Silencio</string>
+    <string name="aviso_vibracion">Vibración</string>
+    <string name="aviso_timbre">Timbre</string>
+    <string name="aviso_activado">Activado</string>
+    <string name="aviso_desactivado">Desactivado</string>
+    <string name="aviso_conectados">Conectados</string>
+    <string name="aviso_cargando">Cargando</string>
+    <string name="tiempo_avisos">Avisos del sistema</string>
+    <string name="perm_cercanos">Dispositivos cercanos</string>
+    <string name="perm_cercanos_ok">Se muestra la batería de los auriculares</string>
+    <string name="perm_cercanos_no">Opcional: para mostrar la batería de los auriculares</string>
+    <string name="estado_navegacion">Navegación</string>
+    <string name="det_navegacion">Próximo giro de Google Maps</string>
+    <string name="estado_grabacion">Grabación de pantalla</string>
+    <string name="det_grabacion">Punto rojo y tiempo de grabación</string>
+    <string name="estado_microfono">Micrófono</string>
+    <string name="det_microfono">Cuando una app graba audio</string>
+    <string name="estado_camara">Cámara</string>
+    <string name="det_camara">Punto verde mientras una app usa la cámara</string>
+    <string name="llamada_en_curso">Llamada en curso</string>
+    <string name="grabando">Grabando</string>
+    <string name="acceso_brillo">Brillo</string>
+    <string name="acceso_brillo_det">Barra y automático</string>
+    <string name="acceso_volumen">Volumen</string>
+    <string name="acceso_volumen_det">Multimedia · botón para silenciar</string>
+    <string name="acceso_wifi">Wi‑Fi</string>
+    <string name="acceso_wifi_det">Desde ajustes rápidos</string>
+    <string name="acceso_datos">Datos móviles</string>
+    <string name="acceso_datos_det">Desde ajustes rápidos</string>
+    <string name="acceso_wallet">Wallet</string>
+    <string name="acceso_wallet_det">Toque: NFC por 5 min · Mantener: abrir Wallet</string>
+    <string name="acceso_linterna">Linterna</string>
+    <string name="acceso_linterna_det">Toque: encender · Mantener: intensidad</string>
+    <string name="etiqueta_wifi">Wi‑Fi</string>
+    <string name="etiqueta_datos">Datos</string>
+    <string name="etiqueta_wallet">Wallet</string>
+    <string name="etiqueta_linterna">Linterna</string>
+    <string name="sec_accesos">Accesos de la isla</string>
+    <string name="accesos_subtitulo">Funcionan con la isla en reposo y sin multimedia.</string>
+    <string name="accesos_barras">Barras</string>
+    <string name="accesos_botones">Botones</string>
+    <string name="accesos_ordenar">Mantén presionado y arrastra para ordenar</string>
+    <string name="accesos_isla_expandida">Isla expandida</string>
+    <string name="accesos_vibracion">Vibración</string>
+    <string name="accesos_vibracion_det">Al tocar y deslizar</string>
+    <string name="vibracion_suave">Suave</string>
+    <string name="vibracion_media">Media</string>
+    <string name="vibracion_fuerte">Fuerte</string>
+    <string name="accesos_texto">Tamaño del texto</string>
+    <string name="accesos_texto_det">Porcentajes %1$s sp · etiquetas %2$s sp</string>
+    <string name="accesos_tam_pct">Porcentajes</string>
+    <string name="accesos_tam_etiq">Etiquetas</string>
+    <string name="accesos_ancho">Ancho de la isla expandida</string>
+    <string name="accesos_permisos">Permisos necesarios</string>
+    <string name="accesos_perm_acc">Accesibilidad</string>
+    <string name="accesos_perm_acc_det">Wi‑Fi, datos y NFC</string>
+    <string name="accesos_perm_ajustes">Modificar ajustes del sistema</string>
+    <string name="accesos_perm_ajustes_det">Brillo automático y manual</string>
+    <string name="conceder">Conceder</string>
+    <string name="accesos_aviso_titulo">Antes de activarla</string>
+    <string name="accesos_aviso_texto">Si instalaste PixelCaps a mano (APK), Android bloquea la accesibilidad. Abre la información de la app, toca ⋮ (arriba a la derecha) y elige «Permitir configuración restringida». Después activa PixelCaps en Accesibilidad.</string>
+    <string name="accesos_abrir_acc">Abrir Accesibilidad</string>
+    <string name="ancho_reposo">Ancho</string>
+    <string name="grosor_reposo">Grosor</string>
+
 </resources>

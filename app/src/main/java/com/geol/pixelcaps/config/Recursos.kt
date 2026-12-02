@@ -24,7 +24,8 @@ class Recursos(ctx: Context, val ajustes: Ajustes) {
     val sobreTonal: Int = Tonos.de(ctx, ajustes).s(90)
 
     val tipoPrincipal: Typeface = fuente(ctx, ajustes, ajustes.grosorPrincipal)
-    val tipoSecundario: Typeface = fuente(ctx, ajustes, ajustes.grosorSecundario)
+    /** El texto secundario (pequeño y en gris) va un escalón más grueso para leerse mejor. */
+    val tipoSecundario: Typeface = fuente(ctx, ajustes, (ajustes.grosorSecundario + 100).coerceAtMost(900))
 
     val barra = EstiloBarra(
         alturaOnda = ajustes.ondaAltura,
@@ -59,7 +60,7 @@ class Recursos(ctx: Context, val ajustes: Ajustes) {
             val acento = t.p(80)
             return base.copy(
                 texto = t.n(95),
-                texto2 = t.s(80),
+                texto2 = t.s(85),
                 acento = acento,
                 pista = (acento and 0x00FFFFFF) or 0x52000000,
                 iconos = Colores.ICONOS_POR_DEFECTO.mapValues { (_, ci) -> ci.copy(fondo = t.p(25), icono = t.p(85)) },

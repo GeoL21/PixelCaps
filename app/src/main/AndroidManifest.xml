@@ -1,12 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Opcional: batería de los auriculares Bluetooth en el aviso de conexión. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Accesos de la isla: brillo (ajuste del sistema), vibración, estado de Wi‑Fi, datos y NFC. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.NFC" />
+
     <!-- Para abrir la app de música cuando la sesión no trae su propia actividad. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Para reconocer la pantalla de inicio como "app al frente" (y mostrar la música al volver). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <!-- Mantener presionado Wallet: abrir Google Wallet. -->
+        <package android:name="com.google.android.apps.walletnfcrel" />
     </queries>
 
     <application
@@ -16,7 +33,7 @@
         android:localeConfig="@xml/locales_config"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="@string/app_nombre"
+        android:label="${etiquetaApp}"
         android:supportsRtl="true"
         android:theme="@style/Tema.PixelCaps">
 
@@ -29,20 +46,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Respuesta rápida desde la isla (cuadro con teclado). -->
-        <activity
-            android:name=".ui.ActividadResponder"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Tema.PixelCaps.Responder" />
-
         <!-- Dibuja la isla con TYPE_ACCESSIBILITY_OVERLAY (sin permiso de superposición). -->
         <service
             android:name=".servicio.ServicioAccesibilidad"
             android:exported="false"
-            android:label="@string/servicio_accesibilidad"
+            android:label="${etiquetaServicio}"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -51,6 +59,11 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accesibilidad" />
         </service>
+
+        <!-- Apaga el NFC 5 minutos después de encenderlo desde la isla (aunque la app esté en segundo plano). -->
+        <receiver
+            android:name=".servicio.ApagarNfc"
+            android:exported="false" />
 
         <!-- Lee notificaciones y da acceso a las sesiones de música. -->
         <service

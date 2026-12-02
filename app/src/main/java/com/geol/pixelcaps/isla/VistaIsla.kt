@@ -1,65 +1,78 @@
 package com.geol.pixelcaps.isla
 
 import android.content.Context
-import android.graphics.Outline
+import android.graphics.RectF
 import android.os.Build
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Vista raíz de la isla.
+ * Motor de la isla, al estilo de la Isla Dinámica: UNA sola forma (pastilla y burbuja) que
+ * cambia de bordes, alto y radio con un morph continuo de resortes.
  *
- * Reglas de fluidez:
- *  - Durante la animación NO hay requestLayout: el tamaño de la vista es fijo y la forma se
- *    anima solo en [FormaPildora] (un drawRoundRect) y en el contorno (invalidateOutline).
- *  - Cada contenido se registra una vez ([registrar]) y queda colocado para siempre en su
- *    lugar final, con alfa 0. Una transición solo cambia alfas: el contenido aparece con un
- *    fundido sobre una capa por hardware temporal (withLayer) y nunca se vuelve a medir.
- *  - No se crean objetos por cuadro: los Runnable, propiedades y oyentes se crean una vez.
+ * Formas: A reposo · B alargada · C dividida (pastilla + burbuja que brota) · D tarjeta.
+ *
+ * Reglas de fluidez (120 Hz):
+ *  - Durante la animación NO hay requestLayout: la vista tiene tamaño fijo y la forma se dibuja
+ *    en [FormaIsla] (un par de drawRoundRect/drawCircle/drawPath).
+ *  - La forma va primero y el contenido después: al abrir, el contenido entra con fundido y
+ *    escala cuando falta poco para llegar; al cerrar, el contenido se va antes de que la forma se mueva.
+ *  - Los contenidos se colocan UNA vez en su lugar final ([registrar]) y solo cambian alfa y escala.
+ *  - No se crean objetos por cuadro.
  */
 class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(ctx) {
 
     private val geo get() = ventana.geo
 
-    /** Centro horizontal de la forma dentro de la ventana; lo fija [VentanaIsla]. */
-    var centroX = 0f
-        set(v) { field = v; actualizarForma() }
+    var izq = 0f; private set
+    var der = 0f; private set
+    var alto = 0f; private set
+    /** 0 = sin burbuja · 1 = burbuja completa y separada (puede pasarse un poco por el rebote). */
+    var burbuja = 0f; private set
+    /** Borde superior de la forma (la isla expandida con accesos baja hasta debajo de la barra de estado). */
+    var sup = 0f; private set
 
-    var ancho = 0f
-        private set
-    var alto = 0f
-        private set
+    /** Compatibilidad: ancho y centro de la pastilla principal. */
+    val ancho get() = der - izq
+    val centroX get() = (izq + der) / 2f
 
     var resortes = Resortes.NORMAL
 
-    /** Los toques llegan desde [VentanaToque], ya en el hilo principal. */
+    /** Los toques llegan desde [VentanaToque], ya en el hilo principal (x, y relativos a la forma). */
     var alTocar: ((Float, Float) -> Unit)? = null
-    var alMantener: (() -> Unit)? = null
+    var alMantener: ((Float, Float) -> Unit)? = null
+    /** Toque fuera de la isla. */
+    var alFuera: (() -> Unit)? = null
+    /**
+     * Zona sobre la cámara que recibe toques aunque la isla esté oculta (para expandir los
+     * accesos). null = con la isla oculta pasan todos los toques.
+     */
+    var zonaReposo: RectF? = null
+    /** Deslizar hacia arriba sobre la isla (compactar). */
+    var alDeslizarArriba: (() -> Unit)? = null
+    /** Deslizar hacia abajo sobre la isla: la cortina de notificaciones. */
+    var alDeslizarAbajo: (() -> Unit)? = null
+    var alArrastrar: ((Float, Float, Boolean) -> Unit)? = null
 
     /** Avisa cuando un contenido empieza a verse (true) o deja de verse (false). */
     var alCambiarVisible: ((View, Boolean) -> Unit)? = null
 
-    private val forma = FormaPildora()
+    private val forma = FormaIsla()
 
-    private var destino: Forma? = null
-    private var actual: View? = null
-    private var siguiente: View? = null
-    private var ocultarAlFinal = false
+    private var destino: Disposicion? = null
+    private var actuales: List<View> = emptyList()
+    private var siguientes: List<View> = emptyList()
     private var fundidoPendiente = false
-    private var inicioAncho = 0f
-    private var inicioAlto = 0f
+    private var iniIzq = 0f; private var iniDer = 0f; private var iniAlto = 0f; private var iniBurbuja = 0f; private var iniSup = 0f
 
     private val iniciarMorph = Runnable { fundiendo = false; morph() }
     private val finFundido = Runnable { fundiendo = false; correrPendiente() }
@@ -69,41 +82,27 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     private var cuadrosCalentar = 0
     private var ultimoCuadro = 0L
 
-    /**
-     * Durante los fundidos se invalida la isla en cada cuadro: un cambio de alfa solo toca
-     * propiedades del RenderNode y no activa el voto de 120 Hz; sin esto, los primeros
-     * cuadros del fundido salen a 60 Hz.
-     */
+    /** Un cambio de alfa no activa el voto de 120 Hz: se invalida la isla en cada cuadro del fundido. */
     private val oyenteFundido = android.animation.ValueAnimator.AnimatorUpdateListener { invalidate() }
-
     private val oyenteCuadro = DynamicAnimation.OnAnimationUpdateListener { _, _, _ -> revisarFundido() }
     private val oyenteFin = DynamicAnimation.OnAnimationEndListener { _, cancelada, _, _ ->
-        if (!cancelada && !resorteAncho.isRunning && !resorteAlto.isRunning) alTerminar()
+        if (!cancelada && !moviendose()) alTerminar()
     }
 
-    private val resorteAncho: SpringAnimation = crearResorte(ANCHO)
+    private val resorteIzq: SpringAnimation = crearResorte(IZQ)
+    private val resorteDer: SpringAnimation = crearResorte(DER)
     private val resorteAlto: SpringAnimation = crearResorte(ALTO)
+    private val resorteSup: SpringAnimation = crearResorte(SUP)
+    private val resorteBurbuja: SpringAnimation = crearResorte(BURBUJA).apply {
+        minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE
+    }
 
     init {
         background = forma
-        clipToOutline = true
-        outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) {
-                // Redondeo hacia afuera para que el borde de 1 px nunca se recorte.
-                val r = forma.rect
-                outline.setRoundRect(
-                    floor(r.left).toInt(), floor(r.top).toInt(),
-                    ceil(r.right).toInt(), ceil(r.bottom).toInt(), forma.radio,
-                )
-            }
-        }
-        // En reposo queda INVISIBLE: no se dibuja nada y, a diferencia de GONE, reaparecer no
-        // obliga a medir ni acomodar de nuevo.
+        clipChildren = false
         visibility = INVISIBLE
         if (Build.VERSION.SDK_INT >= 35) {
-            // Android 15+: la vista vota por 120 Hz solo mientras se redibuja; en reposo la
-            // pantalla puede bajar a 1–10 Hz (LTPO). En este Pixel la categoría "alta" es 90 Hz,
-            // por eso se pide el número exacto.
+            // Vota por 120 Hz solo mientras se redibuja (en este Pixel la categoría "alta" es 90 Hz).
             setRequestedFrameRate(120f)
         }
     }
@@ -115,51 +114,74 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         addEndListener(oyenteFin)
     }
 
-    /**
-     * Agrega [contenido] con el tamaño de [forma], en su lugar final y transparente.
-     * Se mide una sola vez aquí, fuera de cualquier animación.
-     */
-    fun registrar(contenido: View, forma: Forma) {
+    // ---- Contenidos ----
+
+    /** Coloca [contenido] en [r] (coordenadas de la ventana), transparente. Se mide una sola vez. */
+    fun registrar(contenido: View, r: RectF) {
         contenido.alpha = 0f
-        // Los contenidos que no se ven quedan INVISIBLE: no se graban ni se dibujan (con solo
-        // alfa 0 el sistema igual los recorre y sube sus imágenes, y el primer cuadro tardaba).
-        // INVISIBLE, a diferencia de GONE, no pide layout al cambiar.
         contenido.visibility = INVISIBLE
-        // El fundido solo cambia el alfa del contenido (no redibuja la isla), así que el contenido
-        // también vota por 120 Hz; si no, Android usa la categoría "normal" = 60 Hz en este Pixel.
         if (Build.VERSION.SDK_INT >= 35) contenido.setRequestedFrameRate(120f)
-        val lp = LayoutParams(forma.ancho.toInt(), forma.alto.toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-        lp.topMargin = geo.arriba.toInt()
+        val lp = LayoutParams(r.width().toInt(), r.height().toInt(), Gravity.TOP or Gravity.LEFT)
+        lp.leftMargin = r.left.toInt(); lp.topMargin = r.top.toInt()
         addView(contenido, lp)
     }
 
-    /** Empieza en la cámara (forma oculta) la próxima vez que aparezca. */
-    fun reiniciarEnCamara() {
-        ancho = geo.oculta.ancho
-        alto = geo.oculta.alto
-        actualizarForma()
-    }
+    /** Coloca [contenido] centrado sobre la cámara con el tamaño de [f]. */
+    fun registrar(contenido: View, f: Forma) = registrar(contenido, geo.rect(geo.centrada(f)))
 
-    /** Lleva la isla a [destino] mostrando [contenido]. Con contenido null se esconde en la cámara. */
-    fun mostrar(destino: Forma, contenido: View?) {
-        this.destino = destino
-        siguiente = contenido
-        ocultarAlFinal = contenido == null
-        if (calentando) return // arrancar() usará el destino más reciente
+    // ---- Transiciones ----
+
+    /** Lleva la isla a [d] mostrando [contenidos] (pastilla y, si hay, burbuja). */
+    fun mostrar(d: Disposicion, contenidos: List<View>) {
+        destino = d
+        siguientes = contenidos
+        if (calentando) return
         if (visibility != VISIBLE) {
-            reiniciarEnCamara()
+            ponerEnReposo()
             visibility = VISIBLE
         }
         if (animando()) arrancar() else calentar()
     }
 
-    private fun animando() = fundiendo || resorteAncho.isRunning || resorteAlto.isRunning
+    fun mostrar(d: Disposicion, contenido: View?) = mostrar(d, listOfNotNull(contenido))
+
+    /** Compatibilidad: una forma centrada con un contenido (null = reposo). */
+    fun mostrar(f: Forma, contenido: View?) = if (contenido == null) ocultar() else mostrar(geo.centrada(f), contenido)
 
     /**
-     * En reposo la pantalla LTPO baja a 60/40 Hz y tarda ~2 cuadros en volver a 120 Hz.
-     * Antes de mover nada se redibuja la isla sin cambios (eso vota por 120 Hz) y se arranca
-     * en cuanto los cuadros llegan cada ~8,3 ms (o tras [MAX_CUADROS_CALENTAR] cuadros).
+     * Sin actividad la isla no se ve: se encoge hasta la cámara y desaparece (la cámara queda
+     * como siempre). Si ya está oculta, no hace nada.
      */
+    fun ocultar() {
+        if (visibility != VISIBLE && !calentando) return
+        mostrar(geo.enCamara, emptyList())
+    }
+
+    /** Rebote de "recibir" (por ejemplo, cuando una app con actividad pasa a segundo plano). */
+    fun rebote() {
+        if (actuales.isEmpty() || animando()) return
+        val d = destino ?: return
+        val extra = d.ancho * 0.05f
+        val vuelta = d
+        mostrar(Disposicion(d.izq - extra, d.der + extra, d.alto * 1.06f, d.burbuja, elastico = true), actuales)
+        postDelayed({ if (destino !== vuelta) mostrar(vuelta, actuales) }, 120)
+    }
+
+    /** Coloca la forma en la cámara sin animar (al aparecer o reconstruir). */
+    fun ponerEnReposo() {
+        val r = geo.enCamara
+        izq = r.izq; der = r.der; alto = r.alto; burbuja = 0f; sup = geo.arriba
+        actualizarForma()
+    }
+
+    /** Compatibilidad con el nombre anterior. */
+    fun reiniciarEnCamara() = ponerEnReposo()
+
+    private fun moviendose() = resorteIzq.isRunning || resorteDer.isRunning || resorteAlto.isRunning ||
+        resorteBurbuja.isRunning || resorteSup.isRunning
+    private fun animando() = fundiendo || moviendose()
+
+    /** La pantalla LTPO tarda ~2 cuadros en subir a 120 Hz: se espera antes de mover nada. */
     private fun calentar() {
         calentando = true
         cuadrosCalentar = 0
@@ -183,22 +205,112 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     }
 
     private fun arrancar() {
-        siguiente?.animate()?.cancel()
-        val a = actual
-        if (a != null && a.alpha > 0.01f) {
+        for (v in siguientes) v.animate().cancel()
+        val salen = actuales.filter { it.alpha > 0.01f && it !in siguientes }
+        if (salen.isNotEmpty()) {
             // Primero se va el contenido, luego se mueve la forma.
             fundiendo = true
-            alCambiarVisible?.invoke(a, false)
-            a.animate().alpha(0f).setDuration(DURACION_SALIDA).withLayer()
-                .setUpdateListener(oyenteFundido).withEndAction(iniciarMorph).start()
+            for ((i, v) in salen.withIndex()) {
+                alCambiarVisible?.invoke(v, false)
+                val anim = v.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(DURACION_SALIDA).withLayer()
+                    .setUpdateListener(oyenteFundido)
+                if (i == salen.lastIndex) anim.withEndAction(iniciarMorph)
+                anim.start()
+            }
         } else {
             morph()
         }
     }
 
-    fun ocultar() = mostrar(geo.oculta, null)
+    private fun morph() {
+        val d = destino ?: return
+        visibility = VISIBLE
+        ventana.crecer()
 
-    /** Colores de la píldora (fondo y borde). */
+        for (v in actuales) if (v !in siguientes) {
+            v.animate().cancel(); v.alpha = 0f; v.visibility = INVISIBLE
+            alCambiarVisible?.invoke(v, false)
+        }
+        val nuevos = siguientes.filter { it !in actuales || it.alpha < 0.99f }
+        for (v in nuevos) { v.alpha = 0f; v.scaleX = 0.92f; v.scaleY = 0.92f; v.visibility = VISIBLE }
+        actuales = siguientes
+
+        iniIzq = izq; iniDer = der; iniAlto = alto; iniBurbuja = burbuja; iniSup = sup
+        fundidoPendiente = nuevos.isNotEmpty()
+        pendientesDeEntrar = nuevos
+        val elastico = d.elastico
+        for (r in listOf(resorteIzq, resorteDer, resorteAlto, resorteSup)) aplicarResorte(r.spring, elastico)
+        // La burbuja brota con un rebote más elástico que el resto.
+        aplicarResorte(resorteBurbuja.spring, true)
+        resorteIzq.animateToFinalPosition(d.izq)
+        resorteDer.animateToFinalPosition(d.der)
+        resorteAlto.animateToFinalPosition(d.alto)
+        resorteSup.animateToFinalPosition(d.arriba ?: geo.arriba)
+        resorteBurbuja.animateToFinalPosition(if (d.burbuja) 100f else 0f)
+    }
+
+    private var pendientesDeEntrar: List<View> = emptyList()
+
+    private fun aplicarResorte(f: SpringForce, elastico: Boolean) {
+        resortes.aplicar(f)
+        if (elastico) f.dampingRatio = min(f.dampingRatio, 0.52f)
+    }
+
+    private fun revisarFundido() {
+        if (!fundidoPendiente) return
+        val d = destino ?: return
+        val faltaBurbuja = falta(burbuja, iniBurbuja, if (d.burbuja) 1f else 0f)
+        if (falta(izq, iniIzq, d.izq) < UMBRAL_FUNDIDO && falta(der, iniDer, d.der) < UMBRAL_FUNDIDO &&
+            falta(alto, iniAlto, d.alto) < UMBRAL_FUNDIDO && faltaBurbuja < UMBRAL_FUNDIDO &&
+            falta(sup, iniSup, d.arriba ?: geo.arriba) < UMBRAL_FUNDIDO
+        ) fundirEntrada()
+    }
+
+    private fun fundirEntrada() {
+        fundidoPendiente = false
+        val nuevos = pendientesDeEntrar
+        if (nuevos.isEmpty()) return
+        fundiendo = true
+        for ((i, v) in nuevos.withIndex()) {
+            alCambiarVisible?.invoke(v, true)
+            val anim = v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(DURACION_ENTRADA).withLayer()
+                .setUpdateListener(oyenteFundido)
+            if (i == nuevos.lastIndex) anim.withEndAction(finFundido)
+            anim.start()
+        }
+    }
+
+    private fun alTerminar() {
+        if (fundidoPendiente) fundirEntrada()
+        if (actuales.isEmpty()) {
+            // Llegó a la cámara sin contenido: desaparece (y solo la cámara recibe toques, si hay accesos).
+            visibility = INVISIBLE
+            colocarZonaReposo()
+            correrPendiente()
+            return
+        }
+        ventana.ajustar(zonaDeToque())
+        if (!fundidoPendiente) correrPendiente()
+    }
+
+    /** Isla oculta y quieta: la zona de la cámara recibe toques solo si hay accesos. */
+    fun colocarZonaReposo() {
+        val z = zonaReposo
+        if (z != null) ventana.ajustar(z) else ventana.reposo()
+    }
+
+    /** Rectángulo que recibe toques: la pastilla y, si hay, la burbuja. */
+    fun zonaDeToque(): RectF {
+        val r = RectF(forma.rect)
+        if (forma.burbujaR > 0.5f) r.right = max(r.right, forma.burbujaX + forma.burbujaR)
+        return r
+    }
+
+    /** ¿El toque (relativo a la zona de toque) cayó en la burbuja? */
+    fun enBurbuja(x: Float): Boolean = forma.burbujaR > 0.5f && x + zonaDeToque().left > forma.rect.right + geo.separacionBurbuja / 2f
+
+    // ---- Ajustes y suspensión ----
+
     fun colores(c: com.geol.pixelcaps.config.Colores) = forma.colores(c.fondo, c.borde, c.grosorBorde)
 
     /** Quita todos los contenidos (antes de reconstruirlos con otra geometría). */
@@ -209,10 +321,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     private var pendiente: Runnable? = null
 
-    /**
-     * Ejecuta [r] cuando la isla esté quieta (sin resortes, fundidos ni precalentamiento).
-     * Así un cambio de configuración nunca cae en medio de una animación.
-     */
+    /** Ejecuta [r] con la isla quieta: un cambio de ajustes nunca cae en medio de una animación. */
     fun cuandoQuieta(r: Runnable) {
         if (!calentando && !animando()) { pendiente = null; r.run() } else pendiente = r
     }
@@ -224,108 +333,65 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         p.run()
     }
 
-    /**
-     * Oculta al instante, sin animación (pantalla apagada, pantalla completa, juego...).
-     * Corta resortes, fundidos y el precalentamiento, y apaga la onda y los relojes.
-     */
+    /** Oculta al instante, sin animación (pantalla apagada, juego, pantalla completa…). */
     fun ocultarYa() {
         coreografo.removeFrameCallback(esperarFrecuencia)
         calentando = false
-        resorteAncho.cancel(); resorteAlto.cancel()
-        actual?.let {
-            it.animate().cancel()
-            it.alpha = 0f
-            it.visibility = INVISIBLE
-            alCambiarVisible?.invoke(it, false)
+        resorteIzq.cancel(); resorteDer.cancel(); resorteAlto.cancel(); resorteBurbuja.cancel(); resorteSup.cancel()
+        for (v in actuales) {
+            v.animate().cancel(); v.alpha = 0f; v.visibility = INVISIBLE
+            alCambiarVisible?.invoke(v, false)
         }
-        actual = null; siguiente = null; destino = null
+        actuales = emptyList(); siguientes = emptyList(); destino = null
         fundiendo = false; fundidoPendiente = false
         visibility = INVISIBLE
-        reiniciarEnCamara()
+        ponerEnReposo()
         ventana.reposo()
-    }
-
-    private fun morph() {
-        val d = destino ?: return
-        visibility = VISIBLE
-        ventana.crecer(max(ancho, d.ancho), max(alto, d.alto))
-
-        actual?.let {
-            if (it !== siguiente) {
-                it.animate().cancel(); it.alpha = 0f; it.visibility = INVISIBLE
-                alCambiarVisible?.invoke(it, false)
-            }
-        }
-        actual = siguiente
-        actual?.let { it.alpha = 0f; it.visibility = VISIBLE }
-
-        inicioAncho = ancho
-        inicioAlto = alto
-        fundidoPendiente = actual != null
-        resortes.aplicar(resorteAncho.spring)
-        resortes.aplicar(resorteAlto.spring)
-        resorteAncho.animateToFinalPosition(d.ancho)
-        resorteAlto.animateToFinalPosition(d.alto)
-    }
-
-    private fun revisarFundido() {
-        if (!fundidoPendiente) return
-        val d = destino ?: return
-        if (falta(ancho, inicioAncho, d.ancho) < UMBRAL_FUNDIDO && falta(alto, inicioAlto, d.alto) < UMBRAL_FUNDIDO) {
-            fundirEntrada()
-        }
-    }
-
-    private fun fundirEntrada() {
-        fundidoPendiente = false
-        val a = actual ?: return
-        fundiendo = true
-        alCambiarVisible?.invoke(a, true)
-        a.animate().alpha(1f).setDuration(DURACION_ENTRADA).withLayer()
-            .setUpdateListener(oyenteFundido).withEndAction(finFundido).start()
-    }
-
-    private fun alTerminar() {
-        val d = destino ?: return
-        if (fundidoPendiente) fundirEntrada()
-        if (ocultarAlFinal) {
-            visibility = INVISIBLE
-            actual?.visibility = INVISIBLE
-            actual = null
-            ventana.reposo()
-        } else {
-            ventana.ajustar(d.ancho, d.alto)
-        }
-        if (!fundidoPendiente) correrPendiente()
     }
 
     private fun actualizarForma() {
         val r = min(alto * 0.5f, geo.radioTarjeta)
-        forma.fijar(centroX, geo.arriba, ancho, alto, r)
-        invalidateOutline()
+        val b = burbuja.coerceAtLeast(0f)
+        val radioB = geo.diametroBurbuja / 2f * b
+        // La burbuja nace en el borde derecho de la pastilla y se separa mientras crece.
+        val bx = der + (geo.separacionBurbuja + geo.diametroBurbuja / 2f) * b
+        val by = geo.arriba + geo.altoPildora / 2f
+        val union = (1f - b * 1.4f).coerceIn(0f, 1f)
+        forma.fijar(izq, sup, der, alto, r, bx, by, radioB, union)
     }
 
     private companion object {
-        const val DURACION_SALIDA = 90L
-        const val DURACION_ENTRADA = 160L
+        const val DURACION_SALIDA = 100L
+        const val DURACION_ENTRADA = 180L
         /** El contenido empieza a aparecer cuando falta menos del 20 % del recorrido. */
         const val UMBRAL_FUNDIDO = 0.2f
-        /** Un cuadro a 120 Hz dura 8,33 ms; por debajo de 9 ms ya estamos a 120. */
         const val INTERVALO_120 = 9_000_000L
         const val MAX_CUADROS_CALENTAR = 4
 
         fun falta(v: Float, inicio: Float, fin: Float): Float {
             val total = abs(fin - inicio)
-            return if (total < 1f) 0f else abs(v - fin) / total
+            return if (total < 1f && abs(fin - inicio) < 0.01f) 0f else if (total < 1e-3f) 0f else abs(v - fin) / total
         }
 
-        val ANCHO = object : FloatPropertyCompat<VistaIsla>("ancho") {
-            override fun getValue(v: VistaIsla) = v.ancho
-            override fun setValue(v: VistaIsla, valor: Float) { v.ancho = valor; v.actualizarForma() }
+        val IZQ = object : FloatPropertyCompat<VistaIsla>("izq") {
+            override fun getValue(v: VistaIsla) = v.izq
+            override fun setValue(v: VistaIsla, valor: Float) { v.izq = valor; v.actualizarForma() }
+        }
+        val DER = object : FloatPropertyCompat<VistaIsla>("der") {
+            override fun getValue(v: VistaIsla) = v.der
+            override fun setValue(v: VistaIsla, valor: Float) { v.der = valor; v.actualizarForma() }
         }
         val ALTO = object : FloatPropertyCompat<VistaIsla>("alto") {
             override fun getValue(v: VistaIsla) = v.alto
             override fun setValue(v: VistaIsla, valor: Float) { v.alto = valor; v.actualizarForma() }
+        }
+        val SUP = object : FloatPropertyCompat<VistaIsla>("sup") {
+            override fun getValue(v: VistaIsla) = v.sup
+            override fun setValue(v: VistaIsla, valor: Float) { v.sup = valor; v.actualizarForma() }
+        }
+        val BURBUJA = object : FloatPropertyCompat<VistaIsla>("burbuja") {
+            override fun getValue(v: VistaIsla) = v.burbuja * 100f
+            override fun setValue(v: VistaIsla, valor: Float) { v.burbuja = valor / 100f; v.actualizarForma() }
         }
     }
 }

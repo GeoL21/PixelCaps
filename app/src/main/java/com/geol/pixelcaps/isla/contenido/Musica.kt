@@ -1,6 +1,7 @@
 package com.geol.pixelcaps.isla.contenido
 
 import android.content.Context
+import android.os.SystemClock
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.view.View
@@ -103,10 +104,18 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
             pintarArte()
         }
         pausa.setImageResource(if (m.sonando) R.drawable.tb_player_pause else R.drawable.tb_player_play)
-        barra.proveedor = m
         barra.activa = m.sonando
-        transcurrido.mostrar(m)
         duracion.mostrar(m)
+        // Mientras se arrastra, la barra sigue al dedo. Después de soltar, sigue desde el punto
+        // elegido hasta que la app de música confirma el salto (si no, volvería atrás un instante).
+        if (buscando >= 0f) return
+        val pendiente = saltoPendiente
+        if (pendiente >= 0f && SystemClock.elapsedRealtime() - saltoEn < ESPERA_SALTO_MS &&
+            kotlin.math.abs(m.progreso() - progresoSalto()) > 0.02f
+        ) return
+        saltoPendiente = -1f
+        barra.proveedor = m
+        transcurrido.mostrar(m)
     }
 
     private fun pintarArte() {
@@ -138,6 +147,7 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
         when {
             dentro(siguiente, vista, x, y, ctx.dp(3f)) -> acc.siguiente(m)
             dentro(anterior, vista, x, y, ctx.dp(3f)) -> acc.anterior(m)
+            dentro(arte, vista, x, y, ctx.dp(3f)) || dentro(titulo, vista, x, y, ctx.dp(3f)) -> { acc.abrirMusica(m); return }
             else -> acc.pausarOReanudar(m)
         }
         acc.expandirMusica()
@@ -145,43 +155,61 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
 
     override fun mantener() { musica?.let { acc.vibrar(true); acc.abrirMusica(it) } }
 
+    /** Avance que se muestra mientras se arrastra la barra (en vez del real). */
+    private var buscando = -1f
+    private val proveedorBusqueda = com.geol.pixelcaps.isla.barras.ProveedorProgreso { buscando }
+
+    /** Punto elegido al soltar (0..1) y cuándo: la barra sigue desde ahí hasta que llega la posición nueva. */
+    private var saltoPendiente = -1f
+    private var saltoEn = 0L
+    private fun progresoSalto(): Float {
+        val m = musica ?: return saltoPendiente
+        if (m.duracionMs <= 0L || !m.sonando) return saltoPendiente
+        return (saltoPendiente + (SystemClock.elapsedRealtime() - saltoEn).toFloat() / m.duracionMs).coerceIn(0f, 1f)
+    }
+    private val proveedorSalto = com.geol.pixelcaps.isla.barras.ProveedorProgreso { progresoSalto() }
+    /** Último "tic" de vibración (en pasos de 1/[TICS] de la barra). */
+    private var ultimoTic = -1
+
+    /** Arrastrar sobre la barra adelanta o regresa la canción siguiendo al dedo; al soltar, salta a ese punto. */
+    override fun arrastrar(x: Float, y: Float, fin: Boolean): Boolean {
+        val m = musica ?: return false
+        if (m.duracionMs <= 0L) return false
+        if (buscando < 0f && !dentro(barra, vista, x, y, ctx.dp(26f))) return false
+        var l = 0f; var v: View = barra
+        while (v !== vista) { l += v.left; v = v.parent as? View ?: return false }
+        val f = ((x - l) / barra.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val paso = (f * TICS).toInt()
+        if (buscando < 0f) { acc.vibrar(false); ultimoTic = paso }
+        else if (paso != ultimoTic) { ultimoTic = paso; acc.tic() } // recorrido: tics suaves
+        buscando = f
+        barra.proveedor = proveedorBusqueda
+        barra.invalidate()
+        transcurrido.fijar((f * m.duracionMs).toLong())
+        acc.mantenerMusica() // la tarjeta no se cierra, sin redibujarla
+        if (fin) {
+            acc.buscar(m, (f * m.duracionMs).toLong())
+            acc.vibrar(false)
+            buscando = -1f
+            saltoPendiente = f
+            saltoEn = SystemClock.elapsedRealtime()
+            barra.proveedor = proveedorSalto
+            transcurrido.fijar((f * m.duracionMs).toLong())
+        }
+        return true
+    }
+
     override fun visible(si: Boolean) {
         barra.enPantalla = si
         transcurrido.activo = si
         titulo.isSelected = si // el desplazamiento del título solo corre mientras se ve
     }
-}
 
-/** Píldora pequeña: carátula a la izquierda de la cámara y barra mini (quieta) a la derecha. */
-class PildoraMusica(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
-    override val forma: Forma = geo.pildora
-
-    private val arte = imagenRedondeada(ctx, ctx.dp(26f), ctx.dp(8f).toFloat())
-    private val barra = BarraOndulada(ctx, EstiloBarra.MINI).registrar(mini = true)
-    private var musica: Musica? = null
-
-    override val vista: View = fila(ctx).apply {
-        setPadding(ctx.dp(8f), 0, ctx.dp(14f), 0)
-        addView(arte)
-        addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
-        val lado = ((forma.ancho - geo.huecoCamara) / 2f).toInt() - ctx.dp(18f)
-        addView(barra, LinearLayout.LayoutParams(lado, ViewGroup.LayoutParams.WRAP_CONTENT))
+    private companion object {
+        /** Tics de vibración a lo largo de toda la barra. */
+        const val TICS = 40
+        /** Cuánto se espera la confirmación del salto antes de volver a la posición real. */
+        const val ESPERA_SALTO_MS = 2500L
     }
-
-    fun mostrar(m: Musica) {
-        if (musica?.clave != m.clave) arte.portada(ctx, m)
-        musica = m
-        // La onda mini nunca se anima (la isla no está expandida): solo refleja el estado.
-        barra.fijarSinAnimar(m.sonando)
-        barra.progreso = m.progreso()
-    }
-
-    override fun visible(si: Boolean) {
-        if (si) musica?.let { barra.progreso = it.progreso() }
-    }
-
-    override fun tocar(x: Float, y: Float) { acc.vibrar(false); acc.expandirMusica() }
-
-    override fun mantener() { musica?.let { acc.vibrar(true); acc.abrirMusica(it) } }
 }
 

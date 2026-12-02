@@ -57,12 +57,11 @@ class EstadoPrevia(private val ctx: android.content.Context) {
         /** Íconos de Tabler (de línea) y el ejemplo que muestra cada botón. */
         val OPCIONES: List<Pair<Int, (android.content.Context) -> Actividad?>> = listOf(
             R.drawable.tb_music to { c -> Ejemplos.musica(c) },
-            R.drawable.tb_brand_telegram to { c -> Ejemplos.telegram(c) },
-            R.drawable.tb_brand_whatsapp to { c -> Ejemplos.whatsapp(c) },
-            R.drawable.tb_bell to { c -> Ejemplos.otras(c) },
+            R.drawable.tb_hourglass to { c -> Ejemplos.tiempo() },
+            R.drawable.tb_bolt to { c -> Ejemplos.carga() },
             R.drawable.tb_phone to { c -> Ejemplos.llamada(c) },
         )
-        val NOMBRES = listOf(R.string.estado_musica, R.string.estado_telegram, R.string.estado_whatsapp, R.string.estado_otras, R.string.estado_llamadas)
+        val NOMBRES = listOf(R.string.estado_musica, R.string.estado_temporizador, R.string.estado_carga, R.string.estado_llamadas)
     }
 }
 
@@ -91,9 +90,6 @@ fun VistaPreviaCompacta(ajustes: Ajustes, estado: EstadoPrevia) {
                     override fun pausarOReanudar(m: Musica) { estado.actividad = Ejemplos.musica(cx, !m.sonando) }
                     override fun siguiente(m: Musica) = Unit
                     override fun anterior(m: Musica) = Unit
-                    override fun abrirMensaje() { presentador?.abrirMensaje() }
-                    override fun responder(m: com.geol.pixelcaps.estado.Mensaje) = Unit
-                    override fun marcarLeido(m: com.geol.pixelcaps.estado.Mensaje) = Unit
                     override fun abrirMusica(m: Musica) = Unit
                     override fun expandirMusica() { presentador?.expandirMusica() }
                     override fun cerrarTemporal() = Unit
@@ -105,8 +101,8 @@ fun VistaPreviaCompacta(ajustes: Ajustes, estado: EstadoPrevia) {
                 a.vista.setOnTouchListener { v, e ->
                     if (e.action == MotionEvent.ACTION_UP) {
                         v.performClick()
-                        val izq = a.vista.centroX - a.vista.ancho / 2f
-                        a.vista.alTocar?.invoke(e.x - izq, e.y - a.geo.arriba)
+                        val z = a.vista.zonaDeToque()
+                        a.vista.alTocar?.invoke(e.x - z.left, e.y - z.top)
                     }
                     true
                 }

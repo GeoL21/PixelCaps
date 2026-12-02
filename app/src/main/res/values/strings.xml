@@ -2,51 +2,26 @@
 <!-- English: used when the phone's language is not included. Spanish lives in values-es. -->
 <resources>
     <string name="app_nombre" translatable="false">PixelCaps</string>
-    <string name="servicio_accesibilidad" translatable="false">PixelCaps</string>
     <string name="servicio_notificaciones" translatable="false">PixelCaps</string>
     <string name="accesibilidad_resumen">Shows the dynamic island over the camera.</string>
-    <string name="accesibilidad_descripcion">PixelCaps uses this service only to draw the island over the front camera and to know when a game or a full-screen video is on, so it can hide. It does not read or store what is on your screen.</string>
+    <string name="accesibilidad_descripcion">PixelCaps uses this service only to draw the island over the front camera and to know when a game or a full-screen video is on, so it can hide. Only when you tap Wi‑Fi, Data or Wallet in the island, it opens quick settings and taps that switch for you. It does not store what is on your screen.</string>
 
     <!-- Island: message -->
-    <string name="mensaje_responder">Reply</string>
-    <string name="mensaje_leido">Mark as read</string>
-    <string name="mensaje_ahora">now</string>
-    <plurals name="mensaje_hace_min">
-        <item quantity="one">%d min ago</item>
-        <item quantity="other">%d min ago</item>
-    </plurals>
 
     <!-- Quick reply -->
-    <string name="responder_titulo">Reply to %1$s</string>
-    <string name="responder_pista">Message</string>
-    <string name="responder_enviar">Send</string>
-    <string name="responder_error">Couldn\'t send the reply</string>
     <string name="comun_cancelar">Cancel</string>
 
     <!-- Double notifications -->
-    <string name="dobles_titulo">Avoid double notifications</string>
-    <string name="dobles_texto">When a message arrives, Android also shows its own pop-up notification, and the island covers half of it. Open each app\'s notification settings and turn off \"Pop on screen\" (or \"Show on screen\") for its chats.</string>
-    <string name="dobles_whatsapp">WhatsApp notifications</string>
-    <string name="dobles_telegram">Telegram notifications</string>
-    <string name="dobles_no_instalada">Not installed</string>
 
     <!-- Examples (preview and tests) -->
     <string name="ejemplo_cancion">Sample song with a long title</string>
     <string name="ejemplo_artista">Sample artist</string>
     <string name="ejemplo_ana">Anna</string>
-    <string name="ejemplo_familia">Family · Mom</string>
-    <string name="ejemplo_calendario">Calendar</string>
-    <string name="ejemplo_mensaje_telegram">Hi, how are you? I\'m writing about tomorrow</string>
-    <string name="ejemplo_mensaje_whatsapp">Are you coming for lunch on Sunday?</string>
-    <string name="ejemplo_mensaje_otras">Meeting in 10 minutes</string>
 
     <!-- States -->
     <string name="estado_llamadas">Calls</string>
     <string name="estado_temporizador">Timer</string>
     <string name="estado_musica">Music</string>
-    <string name="estado_telegram" translatable="false">Telegram</string>
-    <string name="estado_whatsapp" translatable="false">WhatsApp</string>
-    <string name="estado_otras">Other apps</string>
     <string name="estado_carga">Charging</string>
 
     <!-- UI -->
@@ -57,7 +32,6 @@
     <string name="sec_posicion">Position</string>
     <string name="sec_permisos">Permissions</string>
     <string name="sec_respaldo">Backup</string>
-    <string name="sec_apps">Choose apps</string>
     <string name="titulo_bienvenida">Welcome</string>
     <string name="atras">Back</string>
     <string name="usar_pixelcaps">Use PixelCaps</string>
@@ -70,7 +44,7 @@
     <string name="colores_fondo_pantalla">Wallpaper</string>
     <string name="posicion_centrada">Centered</string>
     <string name="posicion_ajustada">Adjusted</string>
-    <string name="inicio_tiempos_detalle">Messages %1$s · %2$s</string>
+    <string name="inicio_tiempos_detalle">Alerts %1$s · %2$s</string>
     <string name="inicio_prioridad_detalle">%1$s first</string>
     <string name="permisos_todo_listo">All set</string>
     <string name="permisos_falta">Needs setup</string>
@@ -80,19 +54,13 @@
     <string name="velocidad_rapida">Fast</string>
     <string name="modo_claro">Light</string>
     <string name="modo_oscuro">Dark</string>
-    <string name="modo_sistema">System</string>
     <string name="modo_sistema_largo">Follow system</string>
     <string name="formato_porcentaje">%1$d%%</string>
     <string name="estados_encabezado">What shows on the island</string>
     <string name="det_llamada">Ongoing time and a hang-up button</string>
     <string name="det_temporizador">Clock timer and stopwatch</string>
     <string name="det_musica">Any app with music controls</string>
-    <string name="det_telegram">Name and one line of the message</string>
-    <string name="det_whatsapp">WhatsApp and WhatsApp Business</string>
-    <string name="det_otras">Notifications from the apps you choose</string>
     <string name="det_carga">When you plug in the charger</string>
-    <string name="elegir_apps">Choose apps</string>
-    <string name="estilo_fondo">Wallpaper</string>
     <string name="estilo_rosa">Pink</string>
     <string name="estilo_azul">Blue</string>
     <string name="estilo_blanco">White</string>
@@ -148,15 +116,13 @@
     <string name="posicion_encabezado">Fine-tune over the camera</string>
     <string name="horizontal">Horizontal (X)</string>
     <string name="vertical">Vertical (Y)</string>
-    <string name="tam_reposo">Size at rest</string>
     <string name="restaurar_posicion">Restore position and size</string>
     <string name="restaurar_posicion_det" formatted="false">Centered over the camera, 100%</string>
     <string name="privacidad">Privacy</string>
-    <string name="privacidad_texto">PixelCaps has no internet permission: nothing it sees leaves your phone. It does not store the text of your messages or what is on your screen.</string>
+    <string name="privacidad_texto">PixelCaps has no internet permission: nothing it sees leaves your phone. It does not store the text of your notifications or what is on your screen.</string>
     <string name="restringidos_titulo">If a permission is grayed out: restricted settings</string>
     <string name="restringidos_texto">Android may block the permissions of apps installed outside a store and show them grayed out (\"Restricted setting\"). To unblock them: App info → ⋮ (top right) → Allow restricted settings. If the ⋮ menu doesn’t show that option, you don’t need this step.</string>
     <string name="abrir_info_app">Open App info</string>
-    <string name="permisos">Permissions</string>
     <string name="perm_accesibilidad">Accessibility service</string>
     <string name="perm_acc_ok">On: draws the island</string>
     <string name="perm_acc_no">Missing: no island without it</string>
@@ -167,7 +133,6 @@
     <string name="no_guardar">Couldn’t save the file.</string>
     <string name="importado">Settings imported.</string>
     <string name="no_respaldo">That file is not a PixelCaps backup.</string>
-    <string name="enc_respaldo">Backup</string>
     <string name="exportar">Export settings</string>
     <string name="exportar_det">Colors, timing, priority, wave… (.json)</string>
     <string name="importar">Import settings</string>
@@ -186,35 +151,96 @@
     <string name="antes_ahora">before · now</string>
     <string name="restaurar_color">Restore this color</string>
     <string name="aceptar">OK</string>
-    <string name="buscar_app">Search app</string>
-    <string name="cargando_apps">Loading apps…</string>
     <string name="bienvenido">Welcome to PixelCaps</string>
-    <string name="bienvenido_texto">A dynamic island over the camera: music, messages, calls, timer and charging.</string>
+    <string name="bienvenido_texto">A dynamic island over the camera: music, calls, timer, alerts and quick shortcuts.</string>
     <string name="sin_internet">No internet: nothing PixelCaps sees leaves your phone.</string>
-    <string name="paso_acc_texto">Draws the island over the camera and hides it in games and videos. It does not read what is on your screen. In the list, tap PixelCaps (under \"Downloaded apps\") and turn it on.</string>
+    <string name="paso_acc_texto">Draws the island over the camera and hides it in games and videos. If you use the Wi‑Fi, Data or Wallet shortcuts, it taps that quick-settings switch for you. In the list, tap PixelCaps (under \"Downloaded apps\") and turn it on.</string>
     <string name="activar_acc">Turn on accessibility</string>
     <string name="aviso_android_titulo">You’ll see an Android warning</string>
-    <string name="aviso_android_texto">When you turn on accessibility, Android shows \"Review app with full device access\". It appears for any app that uses accessibility for something other than helping people with disabilities (islands, gestures, automation). PixelCaps only uses it to draw the island and to know if a game or a full-screen video is on: it doesn’t read what you type, doesn’t tap anything for you and has no internet. You can close the warning with the ✕.</string>
-    <string name="paso_noti_texto">To show your music, messages, calls and timer. It does not store the text of your messages.</string>
+    <string name="aviso_android_texto">When you turn on accessibility, Android shows \"Review app with full device access\". It appears for any app that uses accessibility for something other than helping people with disabilities (islands, gestures, automation). PixelCaps uses it to draw the island, to know if a game or a full-screen video is on and, only when you tap Wi‑Fi, Data or Wallet in the island, to tap that switch in quick settings: it doesn’t read what you type and has no internet. You can close the warning with the ✕.</string>
+    <string name="paso_noti_texto">To show your music, calls, timer and navigation. It does not store the text of your notifications.</string>
     <string name="activar_noti">Turn on notifications</string>
     <string name="gris_titulo">Is the switch grayed out?</string>
     <string name="gris_texto">Android blocks these permissions for apps installed outside a store (\"Restricted setting\"). Tap the grayed-out switch once, come back here and open App info → ⋮ (top right) → Allow restricted settings. Then repeat the step.</string>
     <string name="empezar">Get started</string>
     <string name="ahora_no">Not now</string>
     <string name="activo">On</string>
-    <string name="llamada_entrante">Incoming</string>
-    <string name="cargando">Charging</string>
-    <string name="bateria">Battery</string>
     <plurals name="estados_activos">
         <item quantity="one">%d on</item>
         <item quantity="other">%d on</item>
     </plurals>
-    <plurals name="apps_elegidas">
-        <item quantity="one">%d chosen</item>
-        <item quantity="other">%d chosen</item>
-    </plurals>
-    <plurals name="faltan_permisos">
-        <item quantity="one">%d permission missing</item>
-        <item quantity="other">%d permissions missing</item>
-    </plurals>
+    <string name="estado_sonido">Sound mode</string>
+    <string name="det_sonido">Silent, vibrate or ring</string>
+    <string name="estado_no_molestar">Do Not Disturb</string>
+    <string name="det_no_molestar">When you turn it on or off</string>
+    <string name="estado_auriculares">Headphones</string>
+    <string name="det_auriculares">When they connect, with battery if they report it</string>
+    <string name="estado_archivos">Quick Share</string>
+    <string name="det_archivos">When you receive files</string>
+    <string name="aviso_silencio">Silent</string>
+    <string name="aviso_vibracion">Vibrate</string>
+    <string name="aviso_timbre">Ring</string>
+    <string name="aviso_activado">On</string>
+    <string name="aviso_desactivado">Off</string>
+    <string name="aviso_conectados">Connected</string>
+    <string name="aviso_cargando">Charging</string>
+    <string name="tiempo_avisos">System alerts</string>
+    <string name="perm_cercanos">Nearby devices</string>
+    <string name="perm_cercanos_ok">Headphone battery is shown</string>
+    <string name="perm_cercanos_no">Optional: to show your headphone battery</string>
+    <string name="estado_navegacion">Navigation</string>
+    <string name="det_navegacion">Next turn from Google Maps</string>
+    <string name="estado_grabacion">Screen recording</string>
+    <string name="det_grabacion">Red dot and recording time</string>
+    <string name="estado_microfono">Microphone</string>
+    <string name="det_microfono">When an app records audio</string>
+    <string name="estado_camara">Camera</string>
+    <string name="det_camara">Green dot while an app uses the camera</string>
+    <string name="llamada_en_curso">Call in progress</string>
+    <string name="grabando">Recording</string>
+    <string name="acceso_brillo">Brightness</string>
+    <string name="acceso_brillo_det">Bar and automatic</string>
+    <string name="acceso_volumen">Volume</string>
+    <string name="acceso_volumen_det">Media · button to mute</string>
+    <string name="acceso_wifi">Wi‑Fi</string>
+    <string name="acceso_wifi_det">From quick settings</string>
+    <string name="acceso_datos">Mobile data</string>
+    <string name="acceso_datos_det">From quick settings</string>
+    <string name="acceso_wallet">Wallet</string>
+    <string name="acceso_wallet_det">Tap: NFC for 5 min · Hold: open Wallet</string>
+    <string name="acceso_linterna">Flashlight</string>
+    <string name="acceso_linterna_det">Tap: turn on · Hold: intensity</string>
+    <string name="etiqueta_wifi">Wi‑Fi</string>
+    <string name="etiqueta_datos">Data</string>
+    <string name="etiqueta_wallet">Wallet</string>
+    <string name="etiqueta_linterna">Flashlight</string>
+    <string name="sec_accesos">Island shortcuts</string>
+    <string name="accesos_subtitulo">They work with the island at rest and no media playing.</string>
+    <string name="accesos_barras">Bars</string>
+    <string name="accesos_botones">Buttons</string>
+    <string name="accesos_ordenar">Press and hold, then drag to reorder</string>
+    <string name="accesos_isla_expandida">Expanded island</string>
+    <string name="accesos_vibracion">Vibration</string>
+    <string name="accesos_vibracion_det">On tap and slide</string>
+    <string name="vibracion_suave">Soft</string>
+    <string name="vibracion_media">Medium</string>
+    <string name="vibracion_fuerte">Strong</string>
+    <string name="accesos_texto">Text size</string>
+    <string name="accesos_texto_det">Percentages %1$s sp · labels %2$s sp</string>
+    <string name="accesos_tam_pct">Percentages</string>
+    <string name="accesos_tam_etiq">Labels</string>
+    <string name="accesos_ancho">Expanded island width</string>
+    <string name="accesos_permisos">Required permissions</string>
+    <string name="accesos_perm_acc">Accessibility</string>
+    <string name="accesos_perm_acc_det">Wi‑Fi, data and NFC</string>
+    <string name="accesos_perm_ajustes">Modify system settings</string>
+    <string name="accesos_perm_ajustes_det">Automatic and manual brightness</string>
+    <string name="conceder">Grant</string>
+    <string name="accesos_aviso_titulo">Before you turn it on</string>
+    <string name="accesos_aviso_texto">If you installed PixelCaps by hand (APK), Android blocks accessibility. Open the app info, tap ⋮ (top right) and choose \"Allow restricted settings\". Then turn on PixelCaps in Accessibility.</string>
+    <string name="accesos_abrir_acc">Open Accessibility</string>
+    <string name="ancho_reposo">Width</string>
+    <string name="grosor_reposo">Thickness</string>
+
+    <string name="servicio_accesibilidad" translatable="false">PixelCaps</string>
 </resources>

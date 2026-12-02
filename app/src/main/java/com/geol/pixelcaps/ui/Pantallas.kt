@@ -64,7 +64,7 @@ typealias Cambiar = ((Ajustes) -> Ajustes) -> Unit
 // ---------------- 1. Estados ----------------
 
 @Composable
-fun PantallaEstados(a: Ajustes, cambiar: Cambiar, alElegirApps: () -> Unit) {
+fun PantallaEstados(a: Ajustes, cambiar: Cambiar) {
     val res = androidx.compose.ui.platform.LocalResources.current
     Encabezado(res.getString(R.string.estados_encabezado))
     Grupo {
@@ -74,8 +74,6 @@ fun PantallaEstados(a: Ajustes, cambiar: Cambiar, alElegirApps: () -> Unit) {
             }
         }
     }
-    Encabezado(res.getString(R.string.estado_otras))
-    Grupo { FilaNavegar(res.getString(R.string.sec_apps), res.getQuantityString(R.plurals.apps_elegidas, a.apps.size, a.apps.size), alPulsar = alElegirApps) }
 }
 
 @androidx.annotation.StringRes
@@ -83,10 +81,15 @@ private fun detalleEstado(t: TipoEstado): Int = when (t) {
     TipoEstado.LLAMADA -> R.string.det_llamada
     TipoEstado.TEMPORIZADOR -> R.string.det_temporizador
     TipoEstado.MUSICA -> R.string.det_musica
-    TipoEstado.TELEGRAM -> R.string.det_telegram
-    TipoEstado.WHATSAPP -> R.string.det_whatsapp
-    TipoEstado.OTRAS -> R.string.det_otras
     TipoEstado.CARGA -> R.string.det_carga
+    TipoEstado.SONIDO -> R.string.det_sonido
+    TipoEstado.NO_MOLESTAR -> R.string.det_no_molestar
+    TipoEstado.AURICULARES -> R.string.det_auriculares
+    TipoEstado.ARCHIVOS -> R.string.det_archivos
+    TipoEstado.NAVEGACION -> R.string.det_navegacion
+    TipoEstado.GRABACION -> R.string.det_grabacion
+    TipoEstado.MICROFONO -> R.string.det_microfono
+    TipoEstado.CAMARA -> R.string.det_camara
 }
 
 // ---------------- 2. Colores ----------------
@@ -197,7 +200,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     Grupo {
         FilaColor(res.getString(R.string.fondo), a.colores.fondo) { fijo(res.getString(R.string.fondo_isla), a.colores.fondo, d.fondo) { cc, v -> cc.copy(fondo = v) } }
         FilaColor(res.getString(R.string.borde), a.colores.borde) { fijo(res.getString(R.string.borde), a.colores.borde, d.borde) { cc, v -> cc.copy(borde = v) } }
-        Deslizador(res.getString(R.string.grosor_borde), a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) res.getString(R.string.sin_borde) else String.format("%.1f px", it) }) { v ->
+        Deslizador(res.getString(R.string.grosor_borde), a.colores.grosorBorde, 0f..3f, 0.5f, { if (it == 0f) res.getString(R.string.sin_borde) else String.format(java.util.Locale.getDefault(), "%.1f px", it) }) { v ->
             cambiar { it.copy(colores = it.colores.copy(grosorBorde = v)) }
         }
     }
@@ -247,7 +250,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     Encabezado(res.getString(R.string.onda_barras))
     Grupo {
         FilaInterruptor(res.getString(R.string.onda_animada), res.getString(R.string.onda_animada_det), a.ondaAnimada) { v -> cambiar { it.copy(ondaAnimada = v) } }
-        Deslizador(res.getString(R.string.altura), a.ondaAltura, 0f..8f, 0.5f, { String.format("%.1f dp", it) }) { v -> cambiar { it.copy(ondaAltura = v) } }
+        Deslizador(res.getString(R.string.altura), a.ondaAltura, 0f..8f, 0.5f, { String.format(java.util.Locale.getDefault(), "%.1f dp", it) }) { v -> cambiar { it.copy(ondaAltura = v) } }
         Deslizador(res.getString(R.string.largo), a.ondaLargo, 8f..80f, 2f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(ondaLargo = v) } }
         Deslizador(res.getString(R.string.velocidad), a.ondaVelocidad, 0f..80f, 2f, { "${it.toInt()}" }) { v -> cambiar { it.copy(ondaVelocidad = v) } }
     }
@@ -308,10 +311,8 @@ fun PantallaTiempos(a: Ajustes, cambiar: Cambiar) {
     val res = androidx.compose.ui.platform.LocalResources.current
     Encabezado(res.getString(R.string.tiempos_encabezado))
     Grupo {
-        Deslizador(res.getString(R.string.estado_telegram), a.telegramMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(telegramMs = v.toLong()) } }
-        Deslizador(res.getString(R.string.estado_whatsapp), a.whatsappMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(whatsappMs = v.toLong()) } }
-        Deslizador(res.getString(R.string.estado_otras), a.otrasMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(otrasMs = v.toLong()) } }
         Deslizador(res.getString(R.string.estado_carga), a.cargaMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(cargaMs = v.toLong()) } }
+        Deslizador(res.getString(R.string.tiempo_avisos), a.avisosMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v -> cambiar { it.copy(avisosMs = v.toLong()) } }
     }
     Encabezado(res.getString(R.string.enc_musica))
     Grupo {
@@ -351,9 +352,12 @@ fun PantallaPosicion(a: Ajustes, cambiar: Cambiar) {
     Grupo {
         Deslizador(res.getString(R.string.horizontal), a.desplazX, -40f..40f, 1f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(desplazX = v) } }
         Deslizador(res.getString(R.string.vertical), a.desplazY, -20f..40f, 1f, { "${it.toInt()} dp" }) { v -> cambiar { it.copy(desplazY = v) } }
-        Deslizador(res.getString(R.string.tam_reposo), a.escalaReposo, 0.7f..1.4f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(escalaReposo = v) } }
+        // Ancho y grosor por separado. La isla nunca baja de lo que necesita su contenido (lo
+        // asegura la geometría), así que en el teléfono puede quedar algo más grande que el %.
+        Deslizador(res.getString(R.string.ancho_reposo), a.anchoReposo, 0.4f..1f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(anchoReposo = v) } }
+        Deslizador(res.getString(R.string.grosor_reposo), a.grosorReposo, 0.7f..1f, 0.05f, { res.getString(R.string.formato_porcentaje, (it * 100).roundToInt()) }) { v -> cambiar { it.copy(grosorReposo = v) } }
         FilaNavegar(res.getString(R.string.restaurar_posicion), res.getString(R.string.restaurar_posicion_det)) {
-            cambiar { it.copy(desplazX = 0f, desplazY = 0f, escalaReposo = 1f) }
+            cambiar { it.copy(desplazX = 0f, desplazY = 0f, anchoReposo = Ajustes.POR_DEFECTO.anchoReposo, grosorReposo = Ajustes.POR_DEFECTO.grosorReposo) }
         }
     }
 }
@@ -390,46 +394,6 @@ fun abrirNotificaciones(ctx: Context) = abrir(
     ),
     Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
 )
-
-/** Un clic: los ajustes de notificaciones de otra app (para quitar su ventana emergente). */
-fun abrirNotificacionesDe(ctx: Context, paquete: String) = abrir(
-    ctx,
-    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, paquete)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$paquete")),
-)
-
-private fun instalada(ctx: Context, paquete: String) =
-    runCatching { ctx.packageManager.getApplicationInfo(paquete, 0) }.isSuccess
-
-/**
- * "Evitar notificaciones dobles": la notificación emergente de Android sale a la vez que la isla
- * y queda medio tapada. Lleva a los ajustes de WhatsApp y Telegram para quitar la emergente.
- */
-@Composable
-fun GrupoNotificacionesDobles() {
-    val res = androidx.compose.ui.platform.LocalResources.current
-    val ctx = LocalContext.current
-    Grupo {
-        // El título va en el encabezado de la sección; aquí solo la explicación.
-        Text(
-            stringResource(R.string.dobles_texto), color = LocalColores.current.texto2, fontSize = 15.sp,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        )
-        for ((paquete, titulo, icono) in listOf(
-            Triple("com.whatsapp", R.string.dobles_whatsapp, R.drawable.tb_brand_whatsapp),
-            Triple("org.telegram.messenger", R.string.dobles_telegram, R.drawable.tb_brand_telegram),
-        )) {
-            val hay = instalada(ctx, paquete)
-            Fila(
-                stringResource(titulo),
-                if (hay) null else stringResource(R.string.dobles_no_instalada),
-                alPulsar = if (hay) ({ abrirNotificacionesDe(ctx, paquete) }) else null,
-                icono = icono,
-            )
-        }
-    }
-}
 
 /** Un clic: Info de la app (para "Permitir ajustes restringidos"). */
 fun abrirInfoApp(ctx: Context) =
@@ -474,9 +438,21 @@ fun PantallaPermisos(revision: Int) {
             alPulsar = { abrirNotificaciones(ctx) },
             derecha = { Text(if (noti) "✓" else "!", color = if (noti) c.acento else c.aviso, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
         )
+        // Opcional: sin este permiso los auriculares igual se avisan, solo que sin batería.
+        var cercanos by remember(revision) {
+            mutableStateOf(ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        }
+        val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { si ->
+            cercanos = si
+            if (!si) abrirInfoApp(ctx) // si Android ya no muestra el diálogo, se activa desde Info de la app
+        }
+        Fila(
+            res.getString(R.string.perm_cercanos),
+            res.getString(if (cercanos) R.string.perm_cercanos_ok else R.string.perm_cercanos_no),
+            alPulsar = { if (!cercanos) pedir.launch(android.Manifest.permission.BLUETOOTH_CONNECT) else abrirInfoApp(ctx) },
+            derecha = { Text(if (cercanos) "✓" else "+", color = c.acento, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+        )
     }
-    Encabezado(stringResource(R.string.dobles_titulo))
-    GrupoNotificacionesDobles()
 }
 
 // ---------------- 8. Respaldo ----------------

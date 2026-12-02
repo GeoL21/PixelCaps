@@ -29,10 +29,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import com.geol.pixelcaps.estado.Arbitro
+import com.geol.pixelcaps.estado.Avisos
 import com.geol.pixelcaps.estado.Carga
 import com.geol.pixelcaps.estado.Ejemplos
 import com.geol.pixelcaps.estado.Llamada
-import com.geol.pixelcaps.estado.Mensaje
 import com.geol.pixelcaps.estado.Musica
 import com.geol.pixelcaps.estado.Tiempo
 import com.geol.pixelcaps.estado.TipoEstado
@@ -52,9 +52,22 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     private var presentador: Presentador? = null
     private var arbitro: Arbitro? = null
     private var musica: FuenteMusica? = null
+    private var avisos: FuenteAvisos? = null
+    private var sensores: FuenteSensores? = null
+    private var control: ControlAccesos? = null
+    private var automata: AutomataAjustes? = null
+
+    /** El NFC cambió (por ejemplo, el usuario lo apagó antes de los 5 minutos). */
+    private val receptorNfc = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val estado = i.getIntExtra(android.nfc.NfcAdapter.EXTRA_ADAPTER_STATE, 0)
+            if (estado == android.nfc.NfcAdapter.STATE_OFF) { TemporizadorNfc.cancelar(c); Pendientes.nfc = false }
+        }
+    }
     private var ahorro: Ahorro? = null
     private val alcance = MainScope()
     private var ultimaHuella: Int? = null
+    private var ultimaHorizontal = false
 
     private val receptorCarga = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -85,7 +98,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         ventana = v
         val p = Presentador(this, v, this)
         presentador = p
-        val arb = Arbitro(manejador) { p.mostrar(it) }.apply {
+        val arb = Arbitro(manejador) { a, b -> p.mostrar(a, b) }.apply {
             duracion = { Config.actual.duracion(it) }
         }
         arbitro = arb
@@ -93,12 +106,26 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         val m = FuenteMusica(this, arb, manejador)
         musica = m
         registerReceiver(receptorCarga, IntentFilter(Intent.ACTION_POWER_CONNECTED))
-        val ah = Ahorro(this, manejador) { p.suspender(it) }
+        avisos = FuenteAvisos(this, arb, manejador).also { it.iniciar() }
+        sensores = FuenteSensores(this, arb, manejador).also { it.iniciar() }
+        val au = AutomataAjustes(this, manejador)
+        automata = au
+        control = ControlAccesos(this, manejador, au) { e -> presentador?.estadoAccesos(e) }.also { it.iniciar() }
+        registerReceiver(receptorNfc, IntentFilter(android.nfc.NfcAdapter.ACTION_ADAPTER_STATE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
+        instancia = java.lang.ref.WeakReference(this)
+        val ah = Ahorro(this, manejador) { s ->
+            p.suspender(s)
+            if (!s) revisarFrente()
+            if (!s && Pendientes.nfc) apagarNfc()
+        }
+        ah.alCambiarLlamadas = { p.soloLlamadas = it }
         ahorro = ah
-        ah.horizontal(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        ultimaHorizontal = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        ah.horizontal(ultimaHorizontal)
         ah.apagadaPorUsuario(!a.activa)
         ah.iniciar()
         Centro.conectarIsla(arb, m)
+        revisarFrente()
     }
 
     /** Llega una configuración nueva: se prepara todo una vez y se aplica sin reiniciar nada. */
@@ -116,13 +143,42 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) revisarBarra()
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let {
-                if (it != packageName) Centro.paqueteFrente = it
+                // Solo una pantalla de verdad (actividad) cambia la app al frente: algunas apps
+                // (Mornye) mandan eventos de ventanas sueltas estando en segundo plano.
+                if (BuildConfig.DEBUG && it != Centro.paqueteFrente) Log.d(TAG, "Ventana: $it ${event.className} actividad=${esActividad(it, event.className)}")
+                if (it != packageName && it != Centro.paqueteFrente && esActividad(it, event.className)) {
+                    Centro.paqueteFrente = it
+                    musica?.reevaluar() // la música de la app que está al frente no se muestra
+                }
                 ahorro?.appAlFrente(it)
             }
         }
     }
 
     private val rect = android.graphics.Rect()
+
+    /**
+     * App que está al frente ahora mismo (la de la ventana activa). Al arrancar el servicio o al
+     * volver la isla no hay ningún evento todavía: sin esto, la música de YouTube abierto salía.
+     */
+    private fun revisarFrente() {
+        val p = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() ?: return
+        if (p == packageName || p == "com.android.systemui" || p == Centro.paqueteFrente) return
+        Centro.paqueteFrente = p
+        musica?.reevaluar()
+    }
+
+    /** Cache: ¿esta clase es una actividad? (se pregunta una vez por clase). */
+    private val actividades = HashMap<String, Boolean>()
+
+    private fun esActividad(paquete: String, clase: CharSequence?): Boolean {
+        val c = clase?.toString() ?: return false
+        return actividades.getOrPut("$paquete/$c") {
+            // Si Android no deja ver esa app, vale cualquier clase que no sea una vista suelta (android.widget…).
+            runCatching { packageManager.getActivityInfo(android.content.ComponentName(paquete, c), 0) }.isSuccess ||
+                !c.startsWith("android.")
+        }
+    }
 
     /** Segunda mirada a las ventanas: confirma que la barra sigue sin estar. */
     private val confirmarSinBarra = Runnable { ahorro?.barraDeEstado(hayBarraDeEstado()) }
@@ -158,7 +214,13 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     override fun onConfigurationChanged(nueva: Configuration) {
         super.onConfigurationChanged(nueva)
         // En horizontal la cámara queda a un costado: la isla se oculta.
-        ahorro?.horizontal(nueva.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        val horizontal = nueva.orientation == Configuration.ORIENTATION_LANDSCAPE
+        ahorro?.horizontal(horizontal)
+        // Al girar se mide de nuevo la isla (en horizontal flota arriba al centro, solo para llamadas).
+        if (horizontal != ultimaHorizontal) {
+            ultimaHorizontal = horizontal
+            if (ventana != null) presentador?.aplicar(Recursos(this, Config.actual), Geometria.medir(this, Config.actual))
+        }
         // Cambió el fondo de pantalla (el sistema avisa con un cambio de configuración): la
         // paleta Material You es otra, así que se prepara todo una vez con los colores nuevos.
         val huella = Recursos.huellaDelFondo(this)
@@ -176,6 +238,11 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     override fun onDestroy() {
         Log.i(TAG, "Servicio destruido (${System.identityHashCode(this)})")
         runCatching { unregisterReceiver(receptorCarga) }
+        avisos?.detener()
+        sensores?.detener()
+        control?.detener()
+        runCatching { unregisterReceiver(receptorNfc) }
+        if (instancia?.get() === this) instancia = null
         ahorro?.detener()
         quitarPruebas?.invoke()
         Centro.desconectarIsla()
@@ -199,6 +266,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         }
         return try {
             pi.send(this, 0, null, null, null, null, op.toBundle())
+            if (BuildConfig.DEBUG) Log.d(TAG, "Enviado: $pi")
             true
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo abrir", e)
@@ -238,29 +306,39 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun expandirMusica() { presentador?.expandirMusica() }
 
-    override fun abrirMensaje() {
-        presentador?.abrirMensaje()
-        // Tiempo para leer y decidir antes de que el aviso se cierre solo.
-        arbitro?.extenderTemporal(MENSAJE_ABIERTO_MS)
-    }
+    override fun expandir(t: TipoEstado) { presentador?.expandirActividad(t) }
 
-    /** Respuesta rápida: un cuadro pequeño para escribir (la isla no puede recibir el teclado). */
-    override fun responder(m: Mensaje) {
-        val accion = m.responder ?: return
-        arbitro?.cerrarTemporal()
-        val i = Intent(this, com.geol.pixelcaps.ui.ActividadResponder::class.java)
-            .putExtra(com.geol.pixelcaps.ui.ActividadResponder.ACCION, accion)
-            .putExtra(com.geol.pixelcaps.ui.ActividadResponder.NOMBRE, m.nombre)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY)
-        runCatching { startActivity(i) }
-    }
-
-    override fun marcarLeido(m: Mensaje) {
-        m.leido?.actionIntent?.let { pi -> runCatching { pi.send() } }
-        arbitro?.cerrarTemporal()
-    }
+    override fun buscar(m: Musica, ms: Long) { m.controlador?.transportControls?.seekTo(ms) }
 
     override fun cerrarTemporal() { arbitro?.cerrarTemporal() }
+
+    override fun tic() {
+        ventana?.vista?.performHapticFeedback(
+            if (android.os.Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.CLOCK_TICK,
+        )
+    }
+
+    override fun mantenerMusica() { presentador?.mantenerMusica() }
+
+    override fun abrirCortina() { performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS) }
+
+    override val accesos: com.geol.pixelcaps.isla.contenido.AccionesAccesos? get() = control
+
+    /**
+     * Pasaron los 5 minutos del NFC encendido desde la isla: se apaga desde los ajustes rápidos.
+     * Con la pantalla apagada o bloqueada no se puede: se deja pendiente hasta que vuelva.
+     */
+    fun apagarNfc() {
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        if (!pm.isInteractive || km.isKeyguardLocked) { Pendientes.nfc = true; return }
+        Pendientes.nfc = false
+        val encendido = runCatching { android.nfc.NfcAdapter.getDefaultAdapter(this)?.isEnabled == true }.getOrDefault(false)
+        if (!encendido) { TemporizadorNfc.cancelar(this); return }
+        automata?.alternar(AutomataAjustes.Interruptor.NFC) { TemporizadorNfc.cancelar(this) }
+    }
+
+    override fun grabacionDetenida(inicio: Long) { arbitro?.let { LectorNotificaciones.olvidarGrabacion(inicio, it) } }
 
     override fun vibrar(largo: Boolean) {
         ventana?.vista?.performHapticFeedback(
@@ -285,25 +363,48 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     internal fun probar(estado: String) {
         val a = arbitro ?: return
+        if (presentador?.probarForma(estado) == true) return
         when (estado) {
             "musica" -> musicaFalsa(true)
             "fin_musica" -> a.quitar(TipoEstado.MUSICA)
-            "telegram" -> a.temporal(Ejemplos.telegram(this))
-            "whatsapp" -> a.temporal(Ejemplos.whatsapp(this))
-            "otras" -> a.temporal(Ejemplos.otras(this))
             "carga" -> a.temporal(Ejemplos.carga())
             "llamada" -> a.fijar(Ejemplos.llamada(this))
             "fin_llamada" -> a.quitar(TipoEstado.LLAMADA)
             "tiempo" -> a.fijar(Ejemplos.tiempo())
             "fin_tiempo" -> a.quitar(TipoEstado.TEMPORIZADOR)
             "nada" -> a.quitarTodo()
+            "aviso_silencio" -> a.temporal(Avisos.sonido(this, 0))
+            "aviso_vibracion" -> a.temporal(Avisos.sonido(this, 1))
+            "aviso_timbre" -> a.temporal(Avisos.sonido(this, 2))
+            "aviso_dnd" -> a.temporal(Avisos.noMolestar(this, true))
+            "aviso_dnd_off" -> a.temporal(Avisos.noMolestar(this, false))
+            "aviso_auriculares" -> a.temporal(Avisos.auriculares(this, 85))
+            "aviso_auriculares_sin" -> a.temporal(Avisos.auriculares(this, -1))
+            "aviso_archivo" -> a.temporal(Avisos.archivo("Foto.jpg"))
+            "entrante" -> {
+                // Acciones de mentira (no hacen nada) para ver los botones de colgar y contestar.
+                val nada = android.app.PendingIntent.getBroadcast(this, 0, Intent("com.geol.pixelcaps.NADA").setPackage(packageName),
+                    android.app.PendingIntent.FLAG_IMMUTABLE)
+                a.fijar(com.geol.pixelcaps.estado.Llamada("e3", "Ana", 0L, true, nada, null, aceptar = nada))
+            }
+            "navegacion" -> a.fijar(com.geol.pixelcaps.estado.Navegacion("e6", null, "250 m", "Calle 10", null))
+            "fin_navegacion" -> a.quitar(TipoEstado.NAVEGACION)
+            "grabacion" -> a.fijar(com.geol.pixelcaps.estado.Grabacion("e7", System.currentTimeMillis() - 12_000L, null, null))
+            "fin_grabacion" -> a.quitar(TipoEstado.GRABACION)
+            "microfono" -> a.fijar(com.geol.pixelcaps.estado.Microfono(0L))
+            "fin_microfono" -> a.quitar(TipoEstado.MICROFONO)
+            "camara" -> a.fijar(com.geol.pixelcaps.estado.Camara)
+            "fin_camara" -> a.quitar(TipoEstado.CAMARA)
+            "expandir_llamada" -> presentador?.expandirActividad(TipoEstado.LLAMADA)
+            "compactar" -> presentador?.compactar()
         }
     }
 
     companion object {
         private const val TAG = "PixelCaps"
+        /** El servicio en marcha (para el temporizador del NFC). */
+        @Volatile var instancia: java.lang.ref.WeakReference<ServicioAccesibilidad>? = null
         private const val CONFIRMAR_SIN_BARRA_MS = 400L
         private const val REINICIAR_SI_PASO_MS = 3000L
-        private const val MENSAJE_ABIERTO_MS = 10_000L
     }
 }

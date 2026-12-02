@@ -17,21 +17,34 @@ class Geometria(
     val diametroCamara: Float,
     val anchoPantalla: Int,
     val densidad: Float,
-    /** Ajuste fino del usuario (dp) y escala de la píldora en reposo. */
+    /** Ajuste fino del usuario (dp) y tamaño de la isla: ancho (0,4–1) y grosor (0,7–1). */
     desplazX: Float = 0f,
     desplazY: Float = 0f,
-    escala: Float = 1f,
+    anchoEscala: Float = 1f,
+    grosorEscala: Float = 1f,
+    /** Pantalla girada: no hay cámara en medio de la isla. */
+    val horizontal: Boolean = false,
+    /** Alto de la barra de estado (px): la isla expandida con accesos empieza debajo, sin tapar los íconos. */
+    val barraEstado: Float = 0f,
 ) {
     private fun dp(v: Float) = v * densidad
 
     /** Centro horizontal de la isla (la cámara, más el ajuste fino). */
     val centroX = camaraX + dp(desplazX)
-    /** Píldora en reposo: rodea la cámara con un margen (crece con la escala). */
-    val altoPildora = diametroCamara + dp(8f) * escala
+    /** Alto normal (100 %): la cámara con un margen. */
+    private val altoNormal = diametroCamara + dp(8f)
+    /**
+     * Alto de la isla: el grosor elegido, pero nunca menos que la cámara más 4 dp (no puede
+     * dejar la cámara al descubierto ni verse como "solo la cámara").
+     */
+    val altoPildora = max(altoNormal * grosorEscala, diametroCamara + dp(4f))
+    /** Ancho mínimo útil: la cámara y 26 dp a cada lado (ícono a la izquierda, indicador a la derecha). */
+    val anchoMinimo = diametroCamara + dp(26f) * 2
+    private val anchoEscala = anchoEscala
     /** Borde superior fijo: la isla crece hacia abajo desde aquí. */
     val arriba = camaraY - altoPildora * 0.5f + dp(desplazY)
-    /** Radio máximo de las esquinas de las tarjetas. */
-    val radioTarjeta = dp(28f)
+    /** Radio máximo de las esquinas de las tarjetas (forma D), muy redondeadas como en iOS. */
+    val radioTarjeta = dp(40f)
     /** Margen extra de la ventana para que el rebote del resorte no se recorte. */
     val margen = dp(16f)
 
@@ -41,29 +54,58 @@ class Geometria(
      */
     val despejeCamara = (camaraY + diametroCamara / 2f) - arriba + dp(8f)
     /** Espacio libre a cada lado de la cámara en las píldoras. */
-    val huecoCamara = diametroCamara + dp(10f)
+    val huecoCamara = if (horizontal) dp(10f) else diametroCamara + dp(10f)
 
     private val anchoTarjeta = anchoPantalla - dp(20f)
 
     val oculta = Forma(altoPildora, altoPildora)
-    val pildora = Forma(dp(196f) * escala, altoPildora)
+    val pildora = Forma(max(dp(196f) * anchoEscala, anchoMinimo), altoPildora)
     /** Píldora de llamada: cabe el botón de colgar. */
-    val pildoraAncha = Forma(dp(244f) * escala, altoPildora)
-    /** Mensaje: una isla, no un banner (máximo 88 % del ancho), centrada. */
-    val anchoMensaje = minOf(anchoTarjeta, anchoPantalla * 0.88f)
-    /**
-     * La primera fila (foto, nombre y hora) va a la altura de la cámara, a sus lados; debajo,
-     * una línea con el mensaje. Así no queda espacio negro sobrante arriba.
-     */
-    val mensaje = Forma(anchoMensaje, altoPildora + dp(30f))
-    /** Mensaje abierto al tocarlo: hasta 3 líneas y los botones Responder / Marcar como leído. */
-    val mensajeAbierto = Forma(anchoMensaje, altoPildora + dp(88f))
+    val pildoraAncha = Forma(max(dp(244f) * anchoEscala, anchoMinimo), altoPildora)
     val carga = Forma(anchoTarjeta, despejeCamara + dp(74f))
     val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(104f))
 
-    /** La ventana de dibujo tiene siempre este tamaño (la forma más grande posible). */
-    val anchoMaximo = anchoTarjeta
-    val altoMaximo = maxOf(tarjeta.alto, carga.alto, mensajeAbierto.alto)
+    // ---- Formas de la isla (catálogo): A reposo, B alargada, C dividida, D tarjeta ----
+
+    /** A. Reposo: pastilla negra que cubre la cámara, sin contenido. */
+    val anchoReposo = altoNormal * 2.4f
+    val reposo = Disposicion(centroX - anchoReposo / 2f, centroX + anchoReposo / 2f, altoPildora)
+    /** Sin nada que mostrar: la isla se encoge al tamaño de la cámara y desaparece. */
+    val enCamara = Disposicion(centroX - altoPildora / 2f, centroX + altoPildora / 2f, altoPildora)
+
+    /** B. Alargada a lo ancho, mismo alto: [factor] veces el ancho en reposo (2,5–3,5 en iOS). */
+    fun larga(factor: Float, elastico: Boolean = false): Disposicion {
+        val w = minOf(max(anchoReposo * factor * anchoEscala, anchoMinimo), anchoPantalla - dp(24f))
+        return Disposicion(centroX - w / 2f, centroX + w / 2f, altoPildora, elastico = elastico)
+    }
+
+    /** Una forma centrada de un tamaño dado (para los contenidos que ya tienen su medida). */
+    fun centrada(f: Forma) = Disposicion(centroX - f.ancho / 2f, centroX + f.ancho / 2f, f.alto)
+
+    /** C. Dividida: la pastilla cubre la cámara y se alarga a la izquierda; la burbuja va a la derecha. */
+    val diametroBurbuja = altoPildora
+    val separacionBurbuja = dp(7f)
+    fun dividida(): Disposicion {
+        val der = centroX + anchoReposo * 0.5f
+        val w = max(anchoReposo * 1.9f * anchoEscala, anchoMinimo)
+        return Disposicion(der - w, der, altoPildora, burbuja = true, elastico = true)
+    }
+
+    /** D. Tarjeta: crece hacia abajo hasta una tarjeta casi del ancho de la pantalla. */
+    fun tarjetaDe(alto: Float) = Disposicion(dp(10f), anchoPantalla - dp(10f), alto)
+
+    /** La ventana de dibujo ocupa todo el ancho de la pantalla (las formas C y D no van centradas). */
+    val anchoMaximo = anchoPantalla.toFloat()
+    /** Alto de las tarjetas (lo que muestra la vista previa normal). */
+    val altoTarjetas = maxOf(tarjeta.alto, carga.alto)
+    /** Lo más alto que puede ser la isla: las tarjetas o la isla expandida con accesos. */
+    val altoMaximo = maxOf(altoTarjetas, despejeCamara + dp(170f), arribaAccesos - arriba + dp(180f))
+
+    /** Borde superior de la isla expandida con accesos: justo debajo de la barra de estado. */
+    val arribaAccesos get() = maxOf(arriba, barraEstado + dp(4f))
+
+    /** Ancho de la isla expandida con accesos (dp elegidos, sin pasarse de la pantalla). */
+    fun anchoAccesos(anchoDp: Float) = minOf(dp(anchoDp), anchoPantalla - dp(8f))
 
     companion object {
         fun medir(ctx: Context, a: com.geol.pixelcaps.config.Ajustes = com.geol.pixelcaps.config.Ajustes.POR_DEFECTO): Geometria {
@@ -77,6 +119,15 @@ class Geometria(
             var cy = 24f * densidad
             var diametro = 30f * densidad
 
+            val horizontal = metricas.bounds.width() > metricas.bounds.height()
+            if (horizontal) {
+                // En horizontal la cámara queda a un costado: la isla (solo llamadas entrantes)
+                // flota arriba al centro.
+                val b = RectF()
+                cutout?.cutoutPath?.takeIf { !it.isEmpty }?.computeBounds(b, true)
+                if (!b.isEmpty) diametro = minOf(b.width(), b.height())
+                return Geometria(ancho / 2f, 14f * densidad + diametro / 2f, diametro, ancho, densidad, 0f, 0f, a.anchoReposo, a.grosorReposo, horizontal = true)
+            }
             if (cutout != null) {
                 val ruta = cutout.cutoutPath
                 val rect = cutout.boundingRectTop
@@ -90,7 +141,12 @@ class Geometria(
                 }
                 Log.i("PixelCaps", "Cámara: centro=($cx, $cy) diámetro=$diametro rect=$rect")
             }
-            return Geometria(cx, cy, diametro, ancho, densidad, a.desplazX, a.desplazY, a.escalaReposo)
+            // Barra de estado: la de las inserciones del sistema, o al menos lo que ocupa el recorte.
+            val barra = maxOf(
+                metricas.windowInsets.getInsets(android.view.WindowInsets.Type.statusBars()).top,
+                cutout?.boundingRectTop?.takeIf { !it.isEmpty }?.bottom ?: 0,
+            ).toFloat()
+            return Geometria(cx, cy, diametro, ancho, densidad, a.desplazX, a.desplazY, a.anchoReposo, a.grosorReposo, barraEstado = barra)
         }
     }
 }

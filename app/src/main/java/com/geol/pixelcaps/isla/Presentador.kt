@@ -85,6 +85,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             }
         }
         vista.alFuera = { if (accesosAbiertos) cerrarAccesos() }
+        vista.alDeslizarAbajo = { cerrarAccesos(); acc.abrirCortina() }
         vista.alMantener = { x, y ->
             val c = actual
             if (c === dividida) {

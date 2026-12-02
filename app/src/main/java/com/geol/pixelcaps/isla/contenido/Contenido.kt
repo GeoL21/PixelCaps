@@ -34,6 +34,8 @@ interface Acciones {
     val accesos: AccionesAccesos? get() = null
     /** Se pulsó detener en la grabación que empezó en [inicio]: se quita ya y no vuelve. */
     fun grabacionDetenida(inicio: Long) {}
+    /** Abre la cortina de notificaciones (el gesto de bajarla empezó sobre la isla). */
+    fun abrirCortina() {}
     /** Mantiene abierta la tarjeta de música sin redibujarla (mientras se arrastra la barra). */
     fun mantenerMusica() {}
 }

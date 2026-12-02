@@ -320,6 +320,8 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun mantenerMusica() { presentador?.mantenerMusica() }
 
+    override fun abrirCortina() { performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS) }
+
     override val accesos: com.geol.pixelcaps.isla.contenido.AccionesAccesos? get() = control
 
     /**

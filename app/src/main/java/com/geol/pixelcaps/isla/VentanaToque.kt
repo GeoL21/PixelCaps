@@ -32,8 +32,13 @@ class VentanaToque(
     private val alArrastrar: (Float, Float, Boolean) -> Unit = { _, _, _ -> },
     /** Toque fuera de la isla (para contraer la isla expandida). */
     private val alFuera: Runnable = Runnable {},
+    /** Deslizar hacia abajo: abrir la cortina de notificaciones (la isla tapa ese gesto del sistema). */
+    private val alDeslizarAbajo: Runnable = Runnable {},
 ) {
+    private var cortinaAbierta = false
     private var arrastrando = false
+    /** Unos 24 dp hacia abajo bastan para abrir la cortina. */
+    private val umbralCortina = 24f * ctx.resources.displayMetrics.density
     /** Mantener presionado propio (450 ms, como la referencia) con las coordenadas del dedo. */
     private var bajoX = 0f
     private var bajoY = 0f
@@ -82,6 +87,14 @@ class VentanaToque(
                 // o con cualquier movimiento si el dedo ya estaba apoyado (mantenido). Una vez
                 // empezado, sigue aunque el dedo se salga de la barra o de la isla.
                 val mx = kotlin.math.abs(e2.x - (e1?.x ?: e2.x)); val my = kotlin.math.abs(e2.y - (e1?.y ?: e2.y))
+                // Hacia abajo y sobre todo vertical (y no arrastrando una barra): la cortina, como en la barra de estado.
+                val bajada = e2.y - (e1?.y ?: e2.y)
+                if (!arrastrando && !cortinaAbierta && bajada > umbralCortina && my > mx * 1.5f) {
+                    cortinaAbierta = true
+                    principal.post(alDeslizarAbajo)
+                    return true
+                }
+                if (cortinaAbierta) return true
                 if (!arrastrando && !mantenido && mx < my * 0.6f) return false
                 arrastrando = true
                 val x = e2.x; val y = e2.y
@@ -90,6 +103,10 @@ class VentanaToque(
             }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
                 if (arrastrando) return false
+                if (vy > 900f && kotlin.math.abs(vy) > kotlin.math.abs(vx) && !cortinaAbierta) {
+                    cortinaAbierta = true
+                    principal.post(alDeslizarAbajo); return true
+                }
                 if (vy < -600f && kotlin.math.abs(vy) > kotlin.math.abs(vx)) { principal.post(alDeslizarArriba); return true }
                 return false
             }
@@ -98,7 +115,7 @@ class VentanaToque(
             setOnTouchListener { _, e ->
                 if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { principal.post(alFuera); return@setOnTouchListener false }
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) {
-                    mantenido = false; bajoX = e.x; bajoY = e.y
+                    mantenido = false; cortinaAbierta = false; bajoX = e.x; bajoY = e.y
                     manejador.postDelayed(mantener, MANTENER_MS)
                 }
                 if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) manejador.removeCallbacks(mantener)

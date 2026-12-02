@@ -57,6 +57,11 @@ android {
             manifestPlaceholders["etiquetaApp"] = "PixelCaps prueba"
             manifestPlaceholders["etiquetaServicio"] = "PixelCaps prueba"
             matchingFallbacks += listOf("debug")
+            // Optimizada como la versión final (la de depuración va mucho más lenta en la interfaz).
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 

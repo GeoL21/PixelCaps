@@ -165,6 +165,7 @@ class ControlAccesos(
             datos = runCatching { ctx.getSystemService(TelephonyManager::class.java).isDataEnabled }
                 .getOrElse { Settings.Global.getInt(cr, "mobile_data", 0) == 1 },
             nfc = runCatching { NfcAdapter.getDefaultAdapter(ctx)?.isEnabled == true }.getOrDefault(false),
+            bloqueado = ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked,
         )
     }
 
@@ -267,6 +268,8 @@ class ControlAccesos(
             Acceso.WIFI -> automata.alternar(AutomataAjustes.Interruptor.WIFI) { alCambiar(leer()) }
             Acceso.DATOS -> automata.alternar(AutomataAjustes.Interruptor.DATOS) { alCambiar(leer()) }
             Acceso.WALLET -> {
+                // Segunda barrera: con el teléfono bloqueado el NFC (pagos) nunca se toca.
+                if (ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return
                 val antes = leer().nfc
                 automata.alternar(AutomataAjustes.Interruptor.NFC) {
                     // Encendido desde la isla: se apaga solo a los 5 minutos. Apagado: sin temporizador.
@@ -280,6 +283,7 @@ class ControlAccesos(
     }
 
     override fun abrirWallet() {
+        if (ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return
         val i = ctx.packageManager.getLaunchIntentForPackage(WALLET)
             ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://pay.google.com"))
         runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

@@ -318,8 +318,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     }
 
     private fun ejecutar(s: com.geol.pixelcaps.isla.contenido.AccionesAccesos, a: com.geol.pixelcaps.config.Acceso) {
-        s.vibrar(com.geol.pixelcaps.isla.contenido.Vibra.TOQUE)
         val e = s.leer()
+        if (a == com.geol.pixelcaps.config.Acceso.WALLET && e.bloqueado) { s.vibrar(com.geol.pixelcaps.isla.contenido.Vibra.MANTENER); return }
+        s.vibrar(com.geol.pixelcaps.isla.contenido.Vibra.TOQUE)
         when (a) {
             com.geol.pixelcaps.config.Acceso.BRILLO -> s.brilloAutomatico(!e.brilloAuto)
             com.geol.pixelcaps.config.Acceso.VOLUMEN -> s.silenciar(!e.silencio)

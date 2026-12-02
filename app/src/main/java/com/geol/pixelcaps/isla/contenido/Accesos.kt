@@ -45,6 +45,8 @@ data class EstadoAccesos(
     val wifi: Boolean = false,
     val datos: Boolean = false,
     val nfc: Boolean = false,
+    /** Teléfono bloqueado: Wallet (NFC, pagos) no se puede usar hasta desbloquear. */
+    val bloqueado: Boolean = false,
 )
 
 /** Vibraciones de la isla expandida (la intensidad la elige el usuario). */
@@ -339,7 +341,10 @@ class ContenidoAccesos(
 
     private fun pintar(animado: Boolean) {
         pintarFilas()
-        for (s in segs) s.pintar(activoDe(s.tipo), animado)
+        for (s in segs) {
+            s.pintar(activoDe(s.tipo), animado)
+            s.vista.alpha = if (s.tipo == Acceso.WALLET && estado.bloqueado) 0.4f else 1f
+        }
     }
 
     /** Las filas de barras (brillo/linterna y volumen). Barato: solo cambia lo que cambió. */
@@ -363,6 +368,13 @@ class ContenidoAccesos(
                 }
             }
         }
+    }
+
+    /** Se pregunta al sistema en el momento del toque (puede haberse bloqueado con la isla abierta). */
+    private fun bloqueadoAhora(s: AccionesAccesos): Boolean {
+        val b = s.leer().bloqueado
+        if (b != estado.bloqueado) { estado = estado.copy(bloqueado = b); pintar(true) }
+        return b
     }
 
     private fun activoDe(t: Acceso) = when (t) {
@@ -429,6 +441,8 @@ class ContenidoAccesos(
             if (dentro(f.barra, vista, x, y, dp(3f).toInt())) { arrastrar(x, y, true); return }
         }
         for (g in segs) if (dentro(g.vista, vista, x, y, dp(2f).toInt())) {
+            // Bloqueado: Wallet no hace nada (el NFC sirve para pagar). Una vibración avisa.
+            if (g.tipo == Acceso.WALLET && bloqueadoAhora(s)) { s.vibrar(Vibra.MANTENER); return }
             s.vibrar(Vibra.TOQUE)
             when (g.tipo) {
                 Acceso.LINTERNA -> {
@@ -457,7 +471,11 @@ class ContenidoAccesos(
         val s = sist ?: return
         val g = segs.firstOrNull { dentro(it.vista, vista, x, y, dp(2f).toInt()) } ?: return
         when (g.tipo) {
-            Acceso.WALLET -> { s.vibrar(Vibra.MANTENER); alCerrar(); s.abrirWallet() }
+            Acceso.WALLET -> {
+                s.vibrar(Vibra.MANTENER)
+                if (bloqueadoAhora(s)) return // abrir Wallet también espera al desbloqueo
+                alCerrar(); s.abrirWallet()
+            }
             Acceso.LINTERNA -> {
                 s.vibrar(Vibra.MANTENER)
                 if (!estado.linterna) { s.linterna(true, estado.linternaPct); estado = estado.copy(linterna = true) }

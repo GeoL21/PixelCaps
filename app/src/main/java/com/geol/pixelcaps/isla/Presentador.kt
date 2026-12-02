@@ -144,7 +144,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         vista.registrar(dividida.burbuja, dividida.rectBurbuja)
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
         // Con accesos, la cámara recibe el toque aunque la isla esté oculta.
-        vista.zonaReposo = if (accesos.vacio) null else geo.rect(geo.enCamara)
+        vista.zonaReposo = if (accesos.vacio) null else zonaCamara(geo)
         if (actual == null && !suspendida) vista.colocarZonaReposo()
         // Vista previa de Ajustes: la isla expandida queda abierta para ver los cambios en vivo.
         if (previa && !accesos.vacio) { accesos.refrescar(); accesosAbiertos = true }
@@ -307,6 +307,15 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             com.geol.pixelcaps.config.Acceso.LINTERNA -> s.linterna(!e.linterna, e.linternaPct)
             else -> s.alternar(a)
         }
+    }
+
+    /** Zona que recibe el toque con la isla oculta: la cámara con margen (más fácil de acertar). */
+    private fun zonaCamara(geo: Geometria): android.graphics.RectF {
+        val r = geo.rect(geo.enCamara)
+        val d = ctx.resources.displayMetrics.density
+        r.inset(-22f * d, -10f * d)
+        if (r.top < 0f) r.top = 0f
+        return r
     }
 
     /** 4 s sin tocar la isla expandida: se contrae. */

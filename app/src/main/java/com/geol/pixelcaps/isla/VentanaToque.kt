@@ -78,9 +78,11 @@ class VentanaToque(
             }
             override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
                 manejador.removeCallbacks(mantener)
-                if (mantenido) return true
-                // Solo arrastres más horizontales que verticales (los verticales son "compactar").
-                if (!arrastrando && kotlin.math.abs(e2.x - (e1?.x ?: e2.x)) < kotlin.math.abs(e2.y - (e1?.y ?: e2.y))) return false
+                // Empieza a arrastrar con un movimiento algo horizontal (los verticales son "compactar"),
+                // o con cualquier movimiento si el dedo ya estaba apoyado (mantenido). Una vez
+                // empezado, sigue aunque el dedo se salga de la barra o de la isla.
+                val mx = kotlin.math.abs(e2.x - (e1?.x ?: e2.x)); val my = kotlin.math.abs(e2.y - (e1?.y ?: e2.y))
+                if (!arrastrando && !mantenido && mx < my * 0.6f) return false
                 arrastrando = true
                 val x = e2.x; val y = e2.y
                 principal.post { alArrastrar(x, y, false) }

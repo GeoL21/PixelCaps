@@ -313,7 +313,12 @@ class ContenidoAccesos(
     }
 
     /** Estado nuevo que llega del sistema mientras la isla está abierta (por ejemplo, la linterna). */
-    fun actualizar(e: EstadoAccesos) { estado = e; pintar(true) }
+    fun actualizar(e: EstadoAccesos) {
+        if (filaArrastre >= 0) return
+        // En modo linterna se conserva su intensidad elegida; lo demás llega tal cual del sistema.
+        estado = e
+        pintar(true)
+    }
 
     private fun pintar(animado: Boolean) {
         for ((i, f) in filas.withIndex()) {
@@ -441,6 +446,20 @@ class ContenidoAccesos(
         vista.postDelayed(volverABrillo, 3000)
     }
 
+    /**
+     * La barra más cercana al dedo en vertical (con margen): el dedo puede haberse movido un poco
+     * fuera de la barra antes de que empiece el arrastre. Fuera de la zona de barras, ninguna.
+     */
+    private fun filaCercana(y: Float): Int {
+        var mejor = -1; var dist = dp(18f)
+        for ((i, f) in filas.withIndex()) {
+            val arriba = f.vista.top.toFloat(); val abajo = f.vista.bottom.toFloat()
+            val d = if (y < arriba) arriba - y else if (y > abajo) y - abajo else 0f
+            if (d <= dist) { dist = d; mejor = i }
+        }
+        return mejor
+    }
+
     /** Fila que se está arrastrando (se fija al empezar). */
     private var filaArrastre = -1
     private var ultimoPaso = -1
@@ -449,7 +468,7 @@ class ContenidoAccesos(
         alInteractuar()
         val s = sist
         if (filaArrastre < 0) {
-            filaArrastre = filas.indexOfFirst { dentro(it.barra, vista, x, y, dp(8f).toInt()) }
+            filaArrastre = filaCercana(y)
             if (filaArrastre < 0) return false
             ultimoPaso = -1
         }

@@ -66,8 +66,30 @@ class ControlAccesos(
         }
     }
 
-    fun iniciar() { runCatching { camaras.registerTorchCallback(oyenteLinterna, h) } }
-    fun detener() { runCatching { camaras.unregisterTorchCallback(oyenteLinterna) } }
+    /**
+     * Brillo y volumen cambiados por el sistema (por ejemplo, el brillo automático ajustándose):
+     * la isla abierta se repinta al momento, sin cerrarla y abrirla.
+     */
+    private val oyenteAjustes = object : android.database.ContentObserver(h) {
+        override fun onChange(propio: Boolean) = alCambiar(leer())
+    }
+
+    fun iniciar() {
+        runCatching { camaras.registerTorchCallback(oyenteLinterna, h) }
+        val cr = ctx.contentResolver
+        for (u in listOf(Settings.System.SCREEN_BRIGHTNESS, Settings.System.SCREEN_BRIGHTNESS_MODE, "volume_music_speaker")) {
+            runCatching { cr.registerContentObserver(Settings.System.getUriFor(u), false, oyenteAjustes) }
+        }
+    }
+
+    fun detener() {
+        runCatching { camaras.unregisterTorchCallback(oyenteLinterna) }
+        runCatching { ctx.contentResolver.unregisterContentObserver(oyenteAjustes) }
+        h.removeCallbacks(releer)
+    }
+
+    /** Tras pasar a automático, Android ajusta el brillo con una transición: se vuelve a leer unas veces. */
+    private val releer = Runnable { alCambiar(leer()) }
 
     // ---- Estado ----
 
@@ -111,6 +133,8 @@ class ControlAccesos(
             ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
             if (si) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
         )
+        h.removeCallbacks(releer)
+        for (ms in longArrayOf(150, 450, 900, 1600)) h.postDelayed(releer, ms)
     }
 
     private var avisoPermiso = false

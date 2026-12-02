@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.isla.contenido
 
+import com.geol.pixelcaps.isla.rect
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
@@ -43,9 +44,14 @@ class AnilloBateria(ctx: Context) : View(ctx) {
  */
 class ContenidoAviso(ctx: Context, private val geo: Geometria, private val factor: Float, private val elastico: Boolean) : Contenido() {
 
-    private val disp = geo.larga(factor, elastico)
-    override val forma = Forma(disp.ancho, disp.alto)
-    override fun disposicion(g: Geometria): Disposicion = disp
+    private val izquierda = fila(ctx)
+    private val derecha: LinearLayout = fila(ctx).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END }
+    private val borde = (geo.altoPildora * 0.34f).toInt()
+    /** Crece lo justo para que la palabra se lea entera ("Silencio", "Cargando"), sin pasar del 100 %. */
+    private val elastica = AnchoElastico(geo, factor, elastico, izquierda, derecha, borde)
+    override val forma = Forma(elastica.maximo, elastica.alto)
+    override fun disposicion(g: Geometria): Disposicion = elastica.actual
+    override fun registro(g: Geometria) = g.rect(g.centrada(forma))
 
     /** Los íconos escalan con el grosor de la isla, con un mínimo de 12 dp. */
     private val lado = maxOf(geo.altoPildora * 0.52f, ctx.dp(12f).toFloat()).toInt()
@@ -54,25 +60,23 @@ class ContenidoAviso(ctx: Context, private val geo: Geometria, private val facto
     private val textoDer = texto(ctx, 14f, 0xFFFFFFFF.toInt(), true)
     private val iconoDer = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
     private val anillo = AnilloBateria(ctx)
-    private val derecha: LinearLayout
-
-    private val borde = (geo.altoPildora * 0.34f).toInt()
 
     override val vista: View = FrameLayout(ctx).apply {
-        addView(fila(ctx).apply {
-            addView(icono, LinearLayout.LayoutParams(lado, lado))
-            addView(textoIzq, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ctx.dp(6f) })
-        }, FrameLayout.LayoutParams(-2, -1, Gravity.START).apply { marginStart = borde })
-        derecha = fila(ctx).apply {
-            addView(textoDer, LinearLayout.LayoutParams(-2, -2))
-            val chico = (lado * 0.82f).toInt()
-            addView(anillo, LinearLayout.LayoutParams(chico, chico).apply { marginStart = ctx.dp(7f) })
-            addView(iconoDer, LinearLayout.LayoutParams(lado, lado).apply { marginStart = ctx.dp(4f) })
-        }
-        addView(derecha, FrameLayout.LayoutParams(-2, -1, Gravity.END).apply { marginEnd = borde })
+        izquierda.addView(icono, LinearLayout.LayoutParams(lado, lado))
+        izquierda.addView(textoIzq, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ctx.dp(6f) })
+        addView(izquierda, elastica.parametros(izq = true))
+        derecha.addView(textoDer, LinearLayout.LayoutParams(-2, -2))
+        val chico = (lado * 0.82f).toInt()
+        derecha.addView(anillo, LinearLayout.LayoutParams(chico, chico).apply { marginStart = ctx.dp(7f) })
+        derecha.addView(iconoDer, LinearLayout.LayoutParams(lado, lado).apply { marginStart = ctx.dp(4f) })
+        addView(derecha, elastica.parametros(izq = false))
     }
 
+    /** Último aviso mostrado: al cambiar la fuente o el tamaño se vuelve a medir. */
+    private var ultimo: Aviso? = null
+
     fun mostrar(a: Aviso) {
+        ultimo = a
         poner(icono, a.icono, a.colorIcono)
         poner(iconoDer, a.iconoDer, a.colorIconoDer)
         textoIzq.text = a.textoIzq; textoIzq.visibility = if (a.textoIzq != null) View.VISIBLE else View.GONE
@@ -81,11 +85,12 @@ class ContenidoAviso(ctx: Context, private val geo: Geometria, private val facto
         textoDer.setTextColor(a.colorTexto)
         anillo.visibility = if (a.nivel >= 0) View.VISIBLE else View.GONE
         if (a.nivel >= 0) anillo.fijar(a.nivel, a.colorTexto)
-        // Ancho del texto de la izquierda: que nunca tape la cámara.
+        // Ancho justo para que se lea entero; si ni al 100 % cabe, el texto se achica u oculta.
+        // (El nombre de un archivo largo, además, se corta con "…" como último recurso.)
+        textoIzq.maxWidth = Int.MAX_VALUE
+        elastica.ajustar((recursos?.ajustes?.tamPrincipal ?: 16f) - 1f)
         val conIcono = if (a.icono != 0) lado + vista.context.dp(6f) else 0
-        textoIzq.maxWidth = ((forma.ancho - geo.huecoCamara) / 2f - borde - conIcono).toInt().coerceAtLeast(0)
-        // Isla angosta: el texto de la derecha se achica hasta 9 sp o se oculta (queda el ícono/anillo).
-        encajarFila(derecha, ((forma.ancho - geo.huecoCamara) / 2f - borde).toInt(), (recursos?.ajustes?.tamPrincipal ?: 16f) - 1f)
+        textoIzq.maxWidth = (elastica.lado - conIcono).coerceAtLeast(0)
     }
 
     private fun poner(v: ImageView, res: Int, color: Int) {
@@ -99,6 +104,8 @@ class ContenidoAviso(ctx: Context, private val geo: Geometria, private val facto
         super.aplicar(r)
         textoIzq.typeface = r.tipoPrincipal; textoDer.typeface = r.tipoPrincipal
         textoIzq.textSize = r.ajustes.tamPrincipal - 1f; textoDer.textSize = r.ajustes.tamPrincipal - 1f
+        // Con la fuente nueva el texto mide distinto: se recalcula el ancho de la isla.
+        ultimo?.let { mostrar(it) }
     }
 
     override fun visible(si: Boolean) {

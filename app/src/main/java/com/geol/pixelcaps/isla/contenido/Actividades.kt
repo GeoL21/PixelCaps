@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.isla.contenido
 
+import com.geol.pixelcaps.isla.rect
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
@@ -88,21 +89,20 @@ class BarrasVivas(ctx: Context, private val n: Int, private val simetricas: Bool
  * la derecha, centradas en el alto de la pastilla.
  */
 abstract class PildoraB(protected val ctx: Context, protected val geo: Geometria, factor: Float) : Contenido() {
-    private val disp = geo.larga(factor)
-    override val forma = Forma(disp.ancho, disp.alto)
-    override fun disposicion(g: Geometria): Disposicion = disp
+    protected val izquierda = fila(ctx)
+    protected val derecha = fila(ctx).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END }
+    protected val borde = (geo.altoPildora * 0.3f).toInt()
+    /** Crece lo justo para que el texto se lea entero (sin pasar del 100 %). */
+    private val elastica = AnchoElastico(geo, factor, false, izquierda, derecha, borde)
+    override val forma = Forma(elastica.maximo, elastica.alto)
+    override fun disposicion(g: Geometria): Disposicion = elastica.actual
+    override fun registro(g: Geometria) = g.rect(g.centrada(forma))
 
     /** Los íconos escalan con el grosor de la isla, con un mínimo de 12 dp. */
     protected val lado = maxOf(geo.altoPildora * 0.56f, ctx.dp(12f).toFloat()).toInt()
-    protected val borde = (geo.altoPildora * 0.3f).toInt()
-    /** Ancho máximo de cada lado sin tapar la cámara. */
-    protected val anchoLado = ((forma.ancho - geo.huecoCamara) / 2f - borde).toInt()
-    protected val izquierda = fila(ctx)
-    protected val derecha = fila(ctx).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END }
-
     override val vista: View = FrameLayout(ctx).apply {
-        addView(izquierda, FrameLayout.LayoutParams(anchoLado, -1, Gravity.START).apply { marginStart = borde })
-        addView(derecha, FrameLayout.LayoutParams(anchoLado, -1, Gravity.END).apply { marginEnd = borde })
+        addView(izquierda, elastica.parametros(izq = true))
+        addView(derecha, elastica.parametros(izq = false))
     }
 
     protected fun icono(res: Int, color: Int) = ImageView(ctx).apply {
@@ -113,11 +113,9 @@ abstract class PildoraB(protected val ctx: Context, protected val geo: Geometria
 
     protected fun reloj(color: Int) = TextoTiempo(ctx, 15f, color, alFinal = true)
 
-    /** Achica (o, si no cabe, oculta) el texto de cada lado. Tras mostrar datos nuevos o cambiar ajustes. */
+    /** Ancho justo para el contenido y, si no cabe ni al 100 %, achica u oculta el texto. Tras mostrar o cambiar ajustes. */
     protected fun encajar() {
-        val base = (recursos?.ajustes?.tamPrincipal ?: 16f) - 1f
-        encajarFila(izquierda, anchoLado, base)
-        encajarFila(derecha, anchoLado, base)
+        elastica.ajustar((recursos?.ajustes?.tamPrincipal ?: 16f) - 1f)
     }
 }
 
@@ -307,7 +305,7 @@ class PildoraTiempo(ctx: Context, geo: Geometria, private val acc: Acciones) : P
 
     init {
         izquierda.addView(icono(R.drawable.tb_hourglass, Avisos.NARANJA))
-        derecha.addView(reloj, LinearLayout.LayoutParams(anchoLado, -2))
+        derecha.addView(reloj, LinearLayout.LayoutParams(-2, -2))
     }
 
     fun mostrar(t: Tiempo) {
@@ -330,7 +328,7 @@ class PildoraNavegacion(ctx: Context, geo: Geometria, private val acc: Acciones)
 
     init {
         izquierda.addView(flecha)
-        derecha.addView(distancia, LinearLayout.LayoutParams(anchoLado, -2))
+        derecha.addView(distancia, LinearLayout.LayoutParams(-2, -2))
     }
 
     fun mostrar(n: Navegacion) {
@@ -359,7 +357,7 @@ class PildoraGrabacion(ctx: Context, geo: Geometria, private val acc: Acciones) 
 
     init {
         izquierda.addView(pulso)
-        derecha.addView(tiempo, LinearLayout.LayoutParams(anchoLado, -2))
+        derecha.addView(tiempo, LinearLayout.LayoutParams(-2, -2))
     }
 
     fun mostrar(g: Grabacion) { tiempo.cronometro(g.inicio, regresiva = false); encajar() }

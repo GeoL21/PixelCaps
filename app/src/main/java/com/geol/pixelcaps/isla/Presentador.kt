@@ -151,7 +151,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             tarjeta, pildoraMusica, llamada, llamadaEntrante, tarjetaLlamada, tiempo,
             navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, dividida, accesos,
         )
-        for (c in todos) vista.registrar(c.vista, geo.rect(c.disposicion(geo)))
+        for (c in todos) vista.registrar(c.vista, c.registro(geo))
         vista.registrar(dividida.burbuja, dividida.rectBurbuja)
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
         // Con accesos, la cámara recibe el toque aunque la isla esté oculta.
@@ -220,6 +220,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
 
     /** Segunda actividad fija (para la isla dividida). */
     private var segunda: Actividad? = null
+    /** Ancho con el que se mostró el contenido actual (para ajustarlo si cambia su texto). */
+    private var anchoMostrado = 0f
     /** Parte de la isla dividida que el usuario tocó: se ve sola (alargada) un momento. */
     private var enfocada: TipoEstado? = null
     private val desenfocar = Runnable { enfocada = null; refrescar() }
@@ -279,14 +281,20 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         }
 
         if (c === actual && !forzar) {
-            // Otro aviso del mismo tipo (por ejemplo, de silencio a vibración): un rebote.
-            if (vis is Aviso || vis is Carga) vista.rebote()
+            // Mismo contenido con otro texto: si necesita otro ancho, la isla se ajusta con resorte;
+            // si no (por ejemplo, otro aviso del mismo tipo), un rebote.
+            val d = c?.disposicion(ventana.geo)
+            if (c != null && d != null && kotlin.math.abs(d.ancho - anchoMostrado) > 0.5f && c !== dividida && !accesosAbiertos) {
+                anchoMostrado = d.ancho
+                vista.mostrar(d, c.vista)
+            } else if (vis is Aviso || vis is Carga) vista.rebote()
             return
         }
         // Por si aún no le tocó en la cola de "hilo libre": se pone al día antes de mostrarse.
         val r = recursos
         if (c != null && r != null && c.recursos !== r) { porAplicar.remove(c); c.aplicar(r) }
         actual = c
+        anchoMostrado = c?.disposicion(ventana.geo)?.ancho ?: 0f
         when {
             c == null -> vista.ocultar()
             c === dividida -> vista.mostrar(c.disposicion(ventana.geo), listOf(dividida.vista, dividida.burbuja))

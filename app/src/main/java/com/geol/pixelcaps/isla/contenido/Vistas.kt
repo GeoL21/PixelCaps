@@ -110,3 +110,68 @@ private fun anchoTexto(v: View, sp: Float): Float = when (v) {
     is TextoTiempo -> v.anchoCon(sp)
     else -> 0f
 }
+
+/** Ancho natural de una fila con el texto a [spBase] (incluye lo que se ocultó por no caber). */
+internal fun anchoNatural(fila: LinearLayout, spBase: Float): Int {
+    var total = 0f
+    for (i in 0 until fila.childCount) {
+        val v = fila.getChildAt(i)
+        if (v.visibility == View.GONE && ocultosPorEncajar[v] != true) continue
+        val lp = v.layoutParams as LinearLayout.LayoutParams
+        total += lp.marginStart + lp.marginEnd
+        total += if (v is TextView || v is TextoTiempo) anchoTexto(v, spBase)
+        else (if (lp.width > 0) lp.width else v.measuredWidth).toFloat()
+    }
+    return kotlin.math.ceil(total).toInt()
+}
+
+/**
+ * Isla que crece lo justo para que el texto se lea entero, como en el iPhone: parte del ancho
+ * elegido en Posición y se ensancha solo lo necesario, sin pasar del ancho normal (100 %). Si
+ * aun así no cabe, el texto se achica (hasta 9 sp) o se oculta.
+ *
+ * La vista del contenido mide siempre el máximo (se coloca una sola vez); lo que cambia son los
+ * márgenes de los dos grupos, solo cuando cambia el contenido (nunca durante una animación).
+ */
+internal class AnchoElastico(
+    private val geo: com.geol.pixelcaps.isla.Geometria,
+    factor: Float,
+    elastico: Boolean,
+    private val izquierda: LinearLayout,
+    private val derecha: LinearLayout,
+    private val borde: Int,
+) {
+    private val base = geo.larga(factor, elastico)
+    val maximo: Float = maxOf(base.ancho, geo.anchoNormal(factor))
+    val alto get() = base.alto
+    /** Destino actual de la isla (centrado en la cámara). */
+    var actual: com.geol.pixelcaps.isla.Disposicion = base; private set
+    /** Ancho disponible a cada lado de la cámara con el ancho actual. */
+    var lado: Int = ((base.ancho - geo.huecoCamara) / 2f - borde).toInt(); private set
+
+    /** Coloca los grupos para el ancho elegido (al crear la vista). */
+    // Márgenes absolutos (izquierdo/derecho), no relativos: Android traduce marginStart/End una
+    // sola vez y luego ignora los cambios. La isla va siempre de izquierda a derecha.
+    @android.annotation.SuppressLint("RtlHardcoded")
+    fun parametros(izq: Boolean) = android.widget.FrameLayout.LayoutParams(
+        lado, -1, if (izq) Gravity.LEFT or Gravity.CENTER_VERTICAL else Gravity.RIGHT or Gravity.CENTER_VERTICAL,
+    ).apply { val m = ((maximo - base.ancho) / 2f).toInt() + borde; if (izq) leftMargin = m else rightMargin = m }
+
+    /** Recalcula el ancho para el contenido actual y encaja el texto. Devuelve si el ancho cambió. */
+    fun ajustar(spBase: Float): Boolean {
+        val necesario = geo.huecoCamara + 2f * (borde + maxOf(anchoNatural(izquierda, spBase), anchoNatural(derecha, spBase)))
+        val ancho = necesario.coerceIn(base.ancho, maximo)
+        val cambio = kotlin.math.abs(ancho - actual.ancho) > 0.5f
+        if (cambio) {
+            actual = com.geol.pixelcaps.isla.Disposicion(geo.centroX - ancho / 2f, geo.centroX + ancho / 2f, base.alto, elastico = base.elastico)
+            lado = ((ancho - geo.huecoCamara) / 2f - borde).toInt()
+            val m = ((maximo - ancho) / 2f).toInt() + borde
+            (izquierda.layoutParams as? android.widget.FrameLayout.LayoutParams)?.apply { width = lado; leftMargin = m }
+            (derecha.layoutParams as? android.widget.FrameLayout.LayoutParams)?.apply { width = lado; rightMargin = m }
+            izquierda.requestLayout(); derecha.requestLayout()
+        }
+        encajarFila(izquierda, lado, spBase)
+        encajarFila(derecha, lado, spBase)
+        return cambio
+    }
+}

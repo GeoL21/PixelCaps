@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.isla.contenido
 
+import com.geol.pixelcaps.isla.rect
 import android.app.PendingIntent
 import android.content.res.ColorStateList
 import android.view.View
@@ -46,6 +47,11 @@ abstract class Contenido {
     abstract val forma: Forma
     /** Destino de la isla para este contenido (por defecto, centrado sobre la cámara). */
     open fun disposicion(g: com.geol.pixelcaps.isla.Geometria): com.geol.pixelcaps.isla.Disposicion = g.centrada(forma)
+    /**
+     * Dónde se coloca la vista (una sola vez). Normalmente, la misma disposición; las islas que
+     * crecen con su texto se colocan con su ancho máximo y la forma recorta lo que no se usa.
+     */
+    open fun registro(g: com.geol.pixelcaps.isla.Geometria): android.graphics.RectF = g.rect(disposicion(g))
 
     /** Papel de un texto: decide su fuente, tamaño y color según la configuración. */
     enum class Rol { PRINCIPAL, SECUNDARIO, ACENTO }

@@ -79,6 +79,9 @@ class Geometria(
         return Disposicion(centroX - w / 2f, centroX + w / 2f, altoPildora, elastico = elastico)
     }
 
+    /** Ancho de la forma B al 100 % (el máximo al que puede crecer para mostrar su texto). */
+    fun anchoNormal(factor: Float) = minOf(max(anchoReposo * factor, anchoMinimo), anchoPantalla - dp(24f))
+
     /** Una forma centrada de un tamaño dado (para los contenidos que ya tienen su medida). */
     fun centrada(f: Forma) = Disposicion(centroX - f.ancho / 2f, centroX + f.ancho / 2f, f.alto)
 

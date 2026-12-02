@@ -318,7 +318,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         return r
     }
 
-    /** 4 s sin tocar la isla expandida: se contrae. */
+    /** 3 s sin tocar la isla expandida: se contrae. */
     private fun reiniciarContraer() {
         manejador.removeCallbacks(contraer)
         if (!previa && accesosAbiertos) manejador.postDelayed(contraer, CONTRAER_MS)
@@ -411,6 +411,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private companion object {
         /** Cuánto se ve sola la parte tocada de la isla dividida antes de volver a dividirse. */
         const val ENFOQUE_MS = 5000L
-        const val CONTRAER_MS = 4000L
+        const val CONTRAER_MS = 3000L
     }
 }

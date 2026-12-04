@@ -113,6 +113,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         control = ControlAccesos(this, manejador, au) { e -> presentador?.estadoAccesos(e) }.also { it.iniciar() }
         registerReceiver(receptorNfc, IntentFilter(android.nfc.NfcAdapter.ACTION_ADAPTER_STATE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
         instancia = java.lang.ref.WeakReference(this)
+        AppsVideo.consultar = { estadoVideo(it) }
         val ah = Ahorro(this, manejador) { s ->
             p.suspender(s)
             if (!s) revisarFrente()
@@ -140,7 +141,11 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) revisarBarra()
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            revisarBarra()
+            // Una app de video entró o salió de la ventana flotante, o volvió al frente.
+            musica?.revisarVideo()
+        }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let {
                 // Solo una pantalla de verdad (actividad) cambia la app al frente: algunas apps
@@ -209,6 +214,25 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         return false
     }
 
+    /**
+     * Estado de una app de video según las ventanas en pantalla: ventana normal (al frente),
+     * solo ventana flotante (PiP) o fuera. Solo se mira el tipo de ventana y a qué app pertenece.
+     */
+    private fun estadoVideo(paquete: String): AppsVideo.Estado {
+        var normal = false
+        var flotante = false
+        for (w in runCatching { windows }.getOrDefault(emptyList())) {
+            if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            if (runCatching { w.root?.packageName?.toString() }.getOrNull() != paquete) continue
+            if (w.isInPictureInPictureMode) flotante = true else normal = true
+        }
+        return when {
+            normal -> AppsVideo.Estado.AL_FRENTE
+            flotante -> AppsVideo.Estado.FLOTANTE
+            else -> AppsVideo.Estado.FUERA
+        }
+    }
+
     override fun onInterrupt() = Unit
 
     override fun onConfigurationChanged(nueva: Configuration) {
@@ -243,6 +267,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         control?.detener()
         runCatching { unregisterReceiver(receptorNfc) }
         if (instancia?.get() === this) instancia = null
+        AppsVideo.consultar = null
         ahorro?.detener()
         quitarPruebas?.invoke()
         Centro.desconectarIsla()

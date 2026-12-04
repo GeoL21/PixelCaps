@@ -16,6 +16,8 @@ class Disposicion(
     val elastico: Boolean = false,
     /** Borde superior (px); null = el de siempre, a la altura de la cámara. */
     val arriba: Float? = null,
+    /** Sin rebote (amortiguación crítica): para el final al ocultarse sobre la cámara. */
+    val sinRebote: Boolean = false,
 ) {
     val ancho get() = der - izq
 }

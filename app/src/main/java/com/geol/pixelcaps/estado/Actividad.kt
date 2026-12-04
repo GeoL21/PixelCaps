@@ -27,13 +27,17 @@ class Musica(
     val controlador: MediaController?,
     /** Color dominante de la carátula (para el ecualizador); 0 = usar el acento. */
     val colorArte: Int = 0,
+    /** Identidad de la canción (mediaId, o título + artista + álbum); null = título + artista. */
+    private val idCancion: String? = null,
+    /** Cambia cada vez que cambia la carátula (aunque sea la misma canción): para repintarla. */
+    val arteVersion: Int = 0,
 ) : Actividad, ProveedorProgreso {
     override val tipo get() = TipoEstado.MUSICA
 
     fun progreso(): Float = progreso(SystemClock.elapsedRealtime())
 
     /** Identifica la canción para saber si cambió. */
-    val clave: String get() = "$paquete|$titulo|$artista"
+    val clave: String get() = idCancion ?: "$paquete|$titulo|$artista"
 
     /** Progreso 0..1 extrapolado a [ahora] (elapsedRealtime). Sin crear objetos. */
     override fun progreso(ahora: Long): Float {

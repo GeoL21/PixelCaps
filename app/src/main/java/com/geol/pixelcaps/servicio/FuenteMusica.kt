@@ -3,6 +3,9 @@ package com.geol.pixelcaps.servicio
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -30,9 +33,47 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
     private var actual: MediaController? = null
     private var iniciada = false
 
-    private var arteClave: String? = null
+    /** Canción actual (mediaId, o título + artista + álbum): al cambiar se borra la carátula. */
+    private var cancion: String? = null
     private var arte: Bitmap? = null
     private var colorArte = 0
+    /** De dónde salió la carátula actual (el Bitmap, la URI o la notificación), para no repetir. */
+    private var arteFuente: Any? = null
+    /** Sube con cada carátula nueva: la isla la repinta aunque sea la misma canción. */
+    private var arteVersion = 0
+    /** Lee URIs e íconos de notificación fuera del hilo de la isla. */
+    private val trabajo = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val ladoArte get() = (56 * ctx.resources.displayMetrics.density).toInt()
+
+    /** Copia pequeña: la isla nunca escala imágenes grandes al dibujar. */
+    private fun achicar(b: Bitmap): Bitmap {
+        val lado = ladoArte
+        return if (b.width > lado * 2) b.scale(lado, (lado * b.height / b.width).coerceAtLeast(1)) else b
+    }
+
+    private fun ponerArte(b: Bitmap?, fuente: Any?) {
+        arteFuente = fuente
+        arte = b?.let { achicar(it) }
+        colorArte = arte?.let { colorDominante(it) } ?: 0
+        arteVersion++
+    }
+
+    /**
+     * Carga en segundo plano (URI o ícono de la notificación). Si al terminar la canción ya es
+     * otra, o ya llegó otra carátula, el resultado se descarta: nunca aparece la carátula vieja.
+     */
+    private fun cargarAparte(fuente: Any, cargar: () -> Bitmap?) {
+        val paraCancion = cancion
+        arteFuente = fuente
+        trabajo.execute {
+            val b = runCatching { cargar() }.getOrNull() ?: return@execute
+            manejador.post {
+                if (cancion != paraCancion || arteFuente != fuente) return@post
+                ponerArte(b, fuente)
+                reevaluar()
+            }
+        }
+    }
 
     /** Color más vivo de la carátula (una vez por canción, sobre una copia de 12×12). */
     private fun colorDominante(b: Bitmap): Int {
@@ -76,6 +117,7 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
         escuchados.clear()
         iniciada = false
         manejador.removeCallbacks(quitarPausada)
+        manejador.removeCallbacks(reevaluarVideo)
     }
 
     private fun escuchar(lista: List<MediaController>) {
@@ -109,16 +151,27 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
             s == PlaybackState.STATE_SKIPPING_TO_PREVIOUS || s == PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM
     }
 
+    /** Cambiaron las ventanas: si suena una app de video, se decide de nuevo (agrupado, sin saturar). */
+    fun revisarVideo() {
+        if (!AppsVideo.esVideo(actual?.packageName)) return
+        manejador.removeCallbacks(reevaluarVideo)
+        manejador.postDelayed(reevaluarVideo, 150)
+    }
+    private val reevaluarVideo = Runnable { reevaluar() }
+
     fun reevaluar() {
         val controladores = escuchados.values.map { it.first }
         // La que suena gana; si ninguna suena, se mantiene la última (en pausa).
         val elegido = controladores.firstOrNull { sonando(it) }
             ?: actual?.takeIf { a -> controladores.any { it.sessionToken == a.sessionToken } }
         actual = elegido
-        // Como en iOS: si la app que reproduce está abierta al frente (YouTube, Facebook, la
-        // propia app de música), ya la estás viendo; la isla aparece al salir de ella.
-        val alFrente = elegido != null && elegido.packageName == Centro.paqueteFrente
-        if (com.geol.pixelcaps.BuildConfig.DEBUG) Log.d("PixelCaps", "Música: suena=${elegido?.packageName} alFrente=${Centro.paqueteFrente} oculta=$alFrente")
+        // Como en iOS: si la app que reproduce está abierta al frente, ya la estás viendo y la isla
+        // aparece al salir de ella. Las apps de video (YouTube) se deciden con las ventanas reales:
+        // solo en ventana flotante o fuera de la pantalla (ver AppsVideo).
+        val paquete = elegido?.packageName
+        val alFrente = paquete != null &&
+            if (AppsVideo.esVideo(paquete)) !AppsVideo.puedeMostrar(paquete) else paquete == Centro.paqueteFrente
+        if (com.geol.pixelcaps.BuildConfig.DEBUG) Log.d("PixelCaps", "Música: suena=$paquete alFrente=${Centro.paqueteFrente} oculta=$alFrente")
         if (elegido == null || elegido.metadata == null || alFrente) {
             manejador.removeCallbacks(quitarPausada)
             arbitro.quitar(TipoEstado.MUSICA)
@@ -128,6 +181,9 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
         manejador.removeCallbacks(quitarPausada)
         if (m.sonando) {
             arbitro.fijar(m)
+        } else if (AppsVideo.esVideo(m.paquete)) {
+            // Video detenido o en pausa (por ejemplo, al cerrar la ventana flotante): se va ya.
+            arbitro.quitar(TipoEstado.MUSICA)
         } else {
             // En pausa: sigue visible un momento (para poder reanudar) y luego se va.
             val ya = arbitro.fijo(TipoEstado.MUSICA)
@@ -146,16 +202,43 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
         val artista = md?.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
             ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: ""
-        val clave = "${c.packageName}|$titulo|$artista"
-        if (clave != arteClave) {
-            arteClave = clave
-            val b = md?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-                ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-                ?: md?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-            // Copia pequeña una vez por canción: la isla nunca escala imágenes grandes al dibujar.
-            val lado = (56 * ctx.resources.displayMetrics.density).toInt()
-            arte = b?.let { if (it.width > lado * 2) Bitmap.createScaledBitmap(it, lado, lado * it.height / it.width, true) else it }
-            colorArte = arte?.let { colorDominante(it) } ?: 0
+        val album = md?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
+        val id = md?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)
+        val clave = "${c.packageName}|" + (id?.takeIf { it.isNotBlank() } ?: "$titulo|$artista|$album")
+        if (clave != cancion) {
+            // Canción nueva: la carátula anterior se borra ya (sale la nota neutra hasta que llegue la nueva).
+            cancion = clave
+            ponerArte(null, null)
+        }
+        // La carátula puede llegar en un aviso posterior: se busca en cada cambio de datos.
+        val b = md?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: md?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        if (b != null) {
+            if (b !== arteFuente) ponerArte(b, b)
+        } else if (arte == null) {
+            val uri = (md?.getString(MediaMetadata.METADATA_KEY_ART_URI)
+                ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
+                ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI))?.takeIf { it.isNotBlank() }
+            val u = uri?.toUri()
+            if (u != null && u.scheme in ESQUEMAS_LOCALES) {
+                if (arteFuente != uri) cargarAparte(uri) {
+                    val l = ladoArte * 2
+                    ctx.contentResolver.loadThumbnail(u, android.util.Size(l, l), null)
+                }
+            } else {
+                // Último recurso: la imagen grande de la notificación del reproductor (si es de esta canción).
+                val icono = Centro.iconoDeMusica(c.packageName, titulo)
+                val fuente = "noti|$clave"
+                if (icono != null && arteFuente != fuente) cargarAparte(fuente) {
+                    icono.loadDrawable(ctx)?.let { d ->
+                        val l = ladoArte * 2
+                        createBitmap(l, l).also { bm ->
+                            val cv = android.graphics.Canvas(bm); d.setBounds(0, 0, l, l); d.draw(cv)
+                        }
+                    }
+                }
+            }
         }
         return Musica(
             paquete = c.packageName,
@@ -169,12 +252,16 @@ class FuenteMusica(contexto: Context, private val arbitro: Arbitro, private val 
             actualizadoEn = ps?.lastPositionUpdateTime?.takeIf { it > 0 } ?: SystemClock.elapsedRealtime(),
             controlador = c,
             colorArte = colorArte,
+            idCancion = clave,
+            arteVersion = arteVersion,
         )
     }
 
     private companion object {
         /** Con la música en pausa, cuánto sigue visible antes de irse. */
         const val PAUSA_MS = 8000L
+        /** Solo URIs del teléfono (la app no tiene internet). */
+        val ESQUEMAS_LOCALES = setOf("content", "file", "android.resource")
     }
 
     private data class MediaSession2Clave(val token: Int, val paquete: String)

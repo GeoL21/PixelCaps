@@ -247,6 +247,13 @@ private fun Inicio(
             FilaNavegar(res.getString(R.string.sec_permisos), if (permisosOk) res.getString(R.string.permisos_todo_listo) else res.getString(R.string.permisos_falta), R.drawable.tb_shield_check) { ir(Seccion.PERMISOS) }
             FilaNavegar(res.getString(R.string.sec_respaldo), res.getString(R.string.respaldo_detalle), R.drawable.tb_cloud_upload) { ir(Seccion.RESPALDO) }
         }
+        // Versión instalada, discreta al final (sirve para saber si hay que actualizar).
+        Text(
+            res.getString(R.string.version_app, com.geol.pixelcaps.BuildConfig.VERSION_NAME),
+            Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
+            color = esq.onSurfaceVariant, fontSize = 13.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
     }
 }
 

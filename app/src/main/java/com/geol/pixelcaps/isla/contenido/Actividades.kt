@@ -126,6 +126,15 @@ class PildoraMusica(ctx: Context, geo: Geometria, private val acc: Acciones) : P
     private val arte = imagenRedondeada(ctx, lado, ctx.dp(7f).toFloat())
     private val eq = BarrasVivas(ctx, 4, simetricas = false)
     private var musica: Musica? = null
+    private val cambioArte = CambioCaratula(
+        arte,
+        ponerNota = {
+            arte.setImageResource(R.drawable.tb_music)
+            val p = ctx.dp(5f); arte.setPadding(p, p, p, p)
+            arte.imageTintList = ColorStateList.valueOf(recursos?.sobreTonal ?: Avisos.BLANCO)
+        },
+        ponerImagen = { b -> arte.setImageBitmap(b); arte.imageTintList = null; arte.setPadding(0, 0, 0, 0) },
+    )
 
     init {
         izquierda.addView(arte)
@@ -133,14 +142,9 @@ class PildoraMusica(ctx: Context, geo: Geometria, private val acc: Acciones) : P
     }
 
     fun mostrar(m: Musica) {
-        if (musica?.clave != m.clave) {
-            if (m.arte != null) { arte.setImageBitmap(m.arte); arte.imageTintList = null; arte.setPadding(0, 0, 0, 0) }
-            else {
-                arte.setImageResource(R.drawable.tb_music)
-                val p = ctx.dp(5f); arte.setPadding(p, p, p, p)
-                arte.imageTintList = ColorStateList.valueOf(recursos?.sobreTonal ?: Avisos.BLANCO)
-            }
-        }
+        val antes = musica
+        // Carátula nueva (o llegó más tarde): sin parpadeo, solo se desvanece la imagen.
+        if (antes?.clave != m.clave || antes.arteVersion != m.arteVersion) cambioArte.cambiar(m.arte, inicial = antes == null)
         musica = m
         eq.color = if (m.colorArte != 0) m.colorArte else (recursos?.colores?.acento ?: Avisos.VERDE)
         eq.activo = m.sonando

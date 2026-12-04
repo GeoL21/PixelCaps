@@ -45,6 +45,21 @@ object Centro {
 
     fun publicada(sbn: StatusBarNotification) {
         arbitro?.let { seguro { LectorNotificaciones.procesar(sbn, it, inicial = false, paqueteFrente) } }
+        // El reproductor actualizó su notificación (a veces trae la carátula antes que la sesión).
+        if (sbn.notification.extras.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION)) musica?.reevaluar()
+    }
+
+    /**
+     * Imagen grande de la notificación del reproductor [paquete], solo si es de la canción
+     * [titulo] (si no, podría ser la carátula de la canción anterior).
+     */
+    fun iconoDeMusica(paquete: String, titulo: String): android.graphics.drawable.Icon? {
+        val activas = runCatching { lector?.activeNotifications }.getOrNull() ?: return null
+        return activas.firstOrNull { s ->
+            val x = s.notification.extras
+            s.packageName == paquete && x.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION) &&
+                x.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() == titulo
+        }?.notification?.getLargeIcon()
     }
 
     fun quitada(sbn: StatusBarNotification) {

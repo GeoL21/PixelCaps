@@ -91,18 +91,10 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
         if (antes?.clave != m.clave) {
             titulo.text = m.titulo
             artista.text = m.artista
-            sinArte = m.arte == null
-            if (m.arte != null) {
-                arte.setImageBitmap(m.arte); arte.imageTintList = null
-                arte.scaleType = ImageView.ScaleType.CENTER_CROP; arte.setPadding(0, 0, 0, 0)
-            } else {
-                // Sin carátula: cuadro tonal con una nota musical (no el ícono de la app).
-                arte.setImageResource(R.drawable.tb_music)
-                arte.scaleType = ImageView.ScaleType.FIT_CENTER
-                val p = ctx.dp(15f); arte.setPadding(p, p, p, p)
-            }
-            pintarArte()
         }
+        // La carátula cambia con la canción o cuando llega más tarde (misma canción, versión nueva),
+        // sin parpadeo: solo se desvanece la imagen.
+        if (antes?.clave != m.clave || antes.arteVersion != m.arteVersion) cambioArte.cambiar(m.arte, inicial = antes == null)
         pausa.setImageResource(if (m.sonando) R.drawable.tb_player_pause else R.drawable.tb_player_play)
         barra.activa = m.sonando
         duracion.mostrar(m)
@@ -118,12 +110,29 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
         transcurrido.mostrar(m)
     }
 
+    /** Cambia la carátula sin parpadeo (ver [CambioCaratula]). */
+    private val cambioArte = CambioCaratula(
+        arte,
+        ponerNota = {
+            // Sin carátula (o mientras llega la nueva): cuadro tonal con una nota musical.
+            sinArte = true
+            arte.setImageResource(R.drawable.tb_music)
+            arte.scaleType = ImageView.ScaleType.FIT_CENTER
+            val p = ctx.dp(15f); arte.setPadding(p, p, p, p)
+            pintarArte()
+        },
+        ponerImagen = { b ->
+            sinArte = false
+            arte.setImageBitmap(b); arte.imageTintList = null
+            arte.scaleType = ImageView.ScaleType.CENTER_CROP; arte.setPadding(0, 0, 0, 0)
+        },
+    )
+
+    /** El cuadro de fondo es siempre tonal (no cambia al cambiar la imagen); la nota va en su color. */
     private fun pintarArte() {
         val r = recursos ?: return
-        if (sinArte) {
-            (arte.background as? GradientDrawable)?.setColor(r.tonal)
-            arte.imageTintList = ColorStateList.valueOf(r.sobreTonal)
-        }
+        (arte.background as? GradientDrawable)?.setColor(r.tonal)
+        if (sinArte) arte.imageTintList = ColorStateList.valueOf(r.sobreTonal)
     }
 
     override fun aplicar(r: Recursos) {

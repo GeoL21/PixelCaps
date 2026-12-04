@@ -30,6 +30,7 @@
     <string name="sec_posicion">Posición</string>
     <string name="sec_permisos">Permisos</string>
     <string name="sec_respaldo">Respaldo</string>
+    <string name="version_app">PixelCaps %1$s</string>
     <string name="titulo_bienvenida">Bienvenida</string>
     <string name="atras">Atrás</string>
     <string name="usar_pixelcaps">Usar PixelCaps</string>

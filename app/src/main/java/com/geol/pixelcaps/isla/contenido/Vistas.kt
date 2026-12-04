@@ -175,3 +175,56 @@ internal class AnchoElastico(
         return cambio
     }
 }
+
+/**
+ * Cambio de carátula sin parpadeo. Solo se desvanece la imagen (el cuadro de fondo queda quieto):
+ * la anterior sale rápido y la nueva entra con un fundido. Si la nueva tarda (más de medio
+ * segundo), recién entonces aparece la nota musical neutra. Nunca se ve la carátula vieja.
+ */
+internal class CambioCaratula(
+    private val img: ImageView,
+    private val ponerNota: () -> Unit,
+    private val ponerImagen: (android.graphics.Bitmap) -> Unit,
+) {
+    private var anim: android.animation.ValueAnimator? = null
+    private var pedido = 0
+    private val mostrarNota = Runnable { ponerNota(); fundir(0, 255, ENTRA_MS) {} }
+
+    /** [inicial]: primera vez (sin animación). */
+    fun cambiar(arte: android.graphics.Bitmap?, inicial: Boolean) {
+        val este = ++pedido
+        img.removeCallbacks(mostrarNota)
+        anim?.cancel()
+        if (inicial) {
+            if (arte != null) ponerImagen(arte) else ponerNota()
+            img.imageAlpha = 255
+            return
+        }
+        val desde = img.imageAlpha
+        fundir(desde, 0, if (desde == 0) 0 else SALE_MS) {
+            if (este != pedido) return@fundir
+            if (arte != null) { ponerImagen(arte); fundir(0, 255, ENTRA_MS) {} }
+            else img.postDelayed(mostrarNota, ESPERA_NOTA_MS)
+        }
+    }
+
+    private fun fundir(de: Int, a: Int, ms: Long, fin: () -> Unit) {
+        if (ms <= 0L || de == a) { img.imageAlpha = a; fin(); return }
+        anim = android.animation.ValueAnimator.ofInt(de, a).apply {
+            duration = ms
+            addUpdateListener { img.imageAlpha = it.animatedValue as Int }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                private var cancelada = false
+                override fun onAnimationCancel(animation: android.animation.Animator) { cancelada = true }
+                override fun onAnimationEnd(animation: android.animation.Animator) { if (!cancelada) fin() }
+            })
+            start()
+        }
+    }
+
+    private companion object {
+        const val SALE_MS = 110L
+        const val ENTRA_MS = 180L
+        const val ESPERA_NOTA_MS = 500L
+    }
+}

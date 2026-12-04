@@ -154,7 +154,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
      */
     fun ocultar() {
         if (visibility != VISIBLE && !calentando) return
-        mostrar(geo.enCamara, emptyList())
+        mostrar(geo.ocultaEnCamara, emptyList())
     }
 
     /** Rebote de "recibir" (por ejemplo, cuando una app con actividad pasa a segundo plano). */
@@ -239,9 +239,9 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         fundidoPendiente = nuevos.isNotEmpty()
         pendientesDeEntrar = nuevos
         val elastico = d.elastico
-        for (r in listOf(resorteIzq, resorteDer, resorteAlto, resorteSup)) aplicarResorte(r.spring, elastico)
-        // La burbuja brota con un rebote más elástico que el resto.
-        aplicarResorte(resorteBurbuja.spring, true)
+        for (r in listOf(resorteIzq, resorteDer, resorteAlto, resorteSup)) aplicarResorte(r.spring, elastico, d.sinRebote)
+        // La burbuja brota con un rebote más elástico que el resto (al ocultarse, sin rebote).
+        aplicarResorte(resorteBurbuja.spring, true, d.sinRebote)
         resorteIzq.animateToFinalPosition(d.izq)
         resorteDer.animateToFinalPosition(d.der)
         resorteAlto.animateToFinalPosition(d.alto)
@@ -251,9 +251,11 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     private var pendientesDeEntrar: List<View> = emptyList()
 
-    private fun aplicarResorte(f: SpringForce, elastico: Boolean) {
+    private fun aplicarResorte(f: SpringForce, elastico: Boolean, sinRebote: Boolean = false) {
         resortes.aplicar(f)
         if (elastico) f.dampingRatio = min(f.dampingRatio, 0.52f)
+        // Al ocultarse: misma rigidez (mismo ritmo), pero sin pasarse del tamaño final.
+        if (sinRebote) f.dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY
     }
 
     private fun revisarFundido() {

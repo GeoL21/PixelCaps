@@ -72,6 +72,14 @@ class Geometria(
     val reposo = Disposicion(centroX - anchoReposo / 2f, centroX + anchoReposo / 2f, altoPildora)
     /** Sin nada que mostrar: la isla se encoge al tamaño de la cámara y desaparece. */
     val enCamara = Disposicion(centroX - altoPildora / 2f, centroX + altoPildora / 2f, altoPildora)
+    /**
+     * Destino al ocultarse: un círculo del tamaño exacto del agujero de la cámara, sin rebote.
+     * Así, al desaparecer en el último cuadro no queda ningún anillo negro que "parpadee".
+     */
+    val ocultaEnCamara = Disposicion(
+        centroX - diametroCamara / 2f, centroX + diametroCamara / 2f, diametroCamara,
+        arriba = arriba + (altoPildora - diametroCamara) / 2f, sinRebote = true,
+    )
 
     /** B. Alargada a lo ancho, mismo alto: [factor] veces el ancho en reposo (2,5–3,5 en iOS). */
     fun larga(factor: Float, elastico: Boolean = false): Disposicion {

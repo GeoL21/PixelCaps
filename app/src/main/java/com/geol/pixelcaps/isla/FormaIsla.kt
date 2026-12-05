@@ -31,6 +31,9 @@ class FormaIsla : Drawable() {
         private set
     private var union = 0f
 
+    /** Color de relleno de la isla (los puntitos del carrusel van sobre una cápsula de este color). */
+    val colorFondo: Int get() = relleno.color
+
     fun colores(fondo: Int, colorBorde: Int, grosorBorde: Float) {
         relleno.color = fondo
         borde.color = colorBorde

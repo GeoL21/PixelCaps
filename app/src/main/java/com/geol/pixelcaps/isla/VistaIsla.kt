@@ -62,6 +62,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     /** Deslizar hacia abajo sobre la isla: la cortina de notificaciones. */
     var alDeslizarAbajo: (() -> Unit)? = null
     var alArrastrar: ((Float, Float, Boolean) -> Unit)? = null
+    /** Deslizar de lado sobre la isla o la cámara (+1 siguiente, -1 anterior): el carrusel. */
+    var alDeslizarLado: ((Int) -> Unit)? = null
 
     /** Avisa cuando un contenido empieza a verse (true) o deja de verse (false). */
     var alCambiarVisible: ((View, Boolean) -> Unit)? = null
@@ -132,9 +134,10 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     // ---- Transiciones ----
 
     /** Lleva la isla a [d] mostrando [contenidos] (pastilla y, si hay, burbuja). */
-    fun mostrar(d: Disposicion, contenidos: List<View>) {
+    fun mostrar(d: Disposicion, contenidos: List<View>, lado: Int = 0) {
         destino = d
         siguientes = contenidos
+        ladoPendiente = lado
         if (calentando) return
         if (visibility != VISIBLE) {
             ponerEnReposo()
@@ -143,7 +146,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         if (animando()) arrancar() else calentar()
     }
 
-    fun mostrar(d: Disposicion, contenido: View?) = mostrar(d, listOfNotNull(contenido))
+    fun mostrar(d: Disposicion, contenido: View?, lado: Int = 0) = mostrar(d, listOfNotNull(contenido), lado)
 
     /** Compatibilidad: una forma centrada con un contenido (null = reposo). */
     fun mostrar(f: Forma, contenido: View?) = if (contenido == null) ocultar() else mostrar(geo.centrada(f), contenido)
@@ -205,14 +208,30 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     }
 
     private fun arrancar() {
-        for (v in siguientes) v.animate().cancel()
+        for (v in siguientes) { v.animate().cancel(); if (saliendo.remove(v)) limpiar(v) }
         val salen = actuales.filter { it.alpha > 0.01f && it !in siguientes }
+        ladoActual = ladoPendiente
+        ladoPendiente = 0
+        if (ladoActual != 0 && salen.isNotEmpty()) {
+            // Carrusel: lo que se va sale de lado, desenfocándose, mientras la forma ya cambia de ancho.
+            for (v in salen) {
+                alCambiarVisible?.invoke(v, false)
+                saliendo.add(v)
+                v.setRenderEffect(desenfoque)
+                v.animate().alpha(0f).translationX(-ladoActual * desplazamiento).scaleX(1f).scaleY(1f)
+                    .setDuration(DURACION_SALIDA_LADO).setInterpolator(null).setUpdateListener(oyenteFundido)
+                    .withEndAction { saliendo.remove(v); v.visibility = INVISIBLE; limpiar(v) }
+                    .start()
+            }
+            morph()
+            return
+        }
         if (salen.isNotEmpty()) {
             // Primero se va el contenido, luego se mueve la forma.
             fundiendo = true
             for ((i, v) in salen.withIndex()) {
                 alCambiarVisible?.invoke(v, false)
-                val anim = v.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(DURACION_SALIDA).withLayer()
+                val anim = v.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(DURACION_SALIDA).withLayer().setInterpolator(null)
                     .setUpdateListener(oyenteFundido)
                 if (i == salen.lastIndex) anim.withEndAction(iniciarMorph)
                 anim.start()
@@ -227,12 +246,20 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         visibility = VISIBLE
         ventana.crecer()
 
-        for (v in actuales) if (v !in siguientes) {
+        for (v in actuales) if (v !in siguientes && v !in saliendo) {
             v.animate().cancel(); v.alpha = 0f; v.visibility = INVISIBLE
             alCambiarVisible?.invoke(v, false)
         }
         val nuevos = siguientes.filter { it !in actuales || it.alpha < 0.99f }
-        for (v in nuevos) { v.alpha = 0f; v.scaleX = 0.92f; v.scaleY = 0.92f; v.visibility = VISIBLE }
+        for (v in nuevos) {
+            v.alpha = 0f; v.visibility = VISIBLE
+            if (ladoActual != 0) {
+                // Entra por el otro lado, desenfocada, y se aclara al llegar.
+                v.scaleX = 1f; v.scaleY = 1f
+                v.translationX = ladoActual * desplazamiento
+                v.setRenderEffect(desenfoque)
+            } else { limpiar(v); v.scaleX = 0.92f; v.scaleY = 0.92f }
+        }
         actuales = siguientes
 
         iniIzq = izq; iniDer = der; iniAlto = alto; iniBurbuja = burbuja; iniSup = sup
@@ -250,6 +277,25 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     }
 
     private var pendientesDeEntrar: List<View> = emptyList()
+
+    // ---- Carrusel: el contenido sale y entra de lado con un leve desenfoque ----
+
+    /** Lado de la próxima transición (+1 el nuevo entra por la derecha, -1 por la izquierda, 0 fundido normal). */
+    private var ladoPendiente = 0
+    /** Lado de la transición en curso (para la entrada). */
+    private var ladoActual = 0
+    /** Contenidos que se están yendo de lado (siguen visibles mientras la forma ya cambia). */
+    private val saliendo = ArrayList<View>()
+    private val desplazamiento = 22f * resources.displayMetrics.density
+    /** Un solo efecto, creado una vez (no se crean objetos por cuadro). */
+    private val desenfoque = android.graphics.RenderEffect.createBlurEffect(
+        3.5f * resources.displayMetrics.density, 0f, android.graphics.Shader.TileMode.DECAL,
+    )
+
+    private fun limpiar(v: View) {
+        v.translationX = 0f
+        v.setRenderEffect(null)
+    }
 
     private fun aplicarResorte(f: SpringForce, elastico: Boolean, sinRebote: Boolean = false) {
         resortes.aplicar(f)
@@ -273,11 +319,19 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         val nuevos = pendientesDeEntrar
         if (nuevos.isEmpty()) return
         fundiendo = true
+        val deLado = ladoActual != 0
         for ((i, v) in nuevos.withIndex()) {
             alCambiarVisible?.invoke(v, true)
-            val anim = v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(DURACION_ENTRADA).withLayer()
-                .setUpdateListener(oyenteFundido)
-            if (i == nuevos.lastIndex) anim.withEndAction(finFundido)
+            val anim = if (deLado) {
+                v.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(DURACION_ENTRADA_LADO)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+            } else {
+                v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(DURACION_ENTRADA).withLayer().setInterpolator(null)
+            }
+            anim.setUpdateListener(oyenteFundido)
+            if (i == nuevos.lastIndex) {
+                anim.withEndAction(if (deLado) Runnable { for (n in nuevos) n.setRenderEffect(null); finFundido.run() } else finFundido)
+            }
             anim.start()
         }
     }
@@ -291,7 +345,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
             correrPendiente()
             return
         }
-        ventana.ajustar(zonaDeToque())
+        ventana.ajustar(zonaVentanaToque())
         if (!fundidoPendiente) correrPendiente()
     }
 
@@ -299,6 +353,27 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     fun colocarZonaReposo() {
         val z = zonaReposo
         if (z != null) ventana.ajustar(z) else ventana.reposo()
+    }
+
+    /**
+     * Corrimiento entre la ventana de toque y la forma: los toques llegan relativos a la ventana
+     * y los contenidos los esperan relativos a la forma (x forma = x ventana + toqueDx).
+     */
+    var toqueDx = 0f; private set
+    var toqueDy = 0f; private set
+
+    /**
+     * Zona de la ventana de toque al terminar una transición. Con la isla compacta incluye además
+     * la zona amplia de la cámara (desde el borde superior): así deslizar de lado se toma a la
+     * primera aunque el dedo empiece un poco más arriba o al costado de la píldora.
+     */
+    private fun zonaVentanaToque(): RectF {
+        val z = zonaDeToque()
+        val camara = zonaReposo
+        if (camara != null && alto <= geo.altoPildora * 1.3f) z.union(camara)
+        toqueDx = z.left - forma.rect.left
+        toqueDy = z.top - forma.rect.top
+        return z
     }
 
     /** Rectángulo que recibe toques: la pastilla y, si hay, la burbuja. */
@@ -313,7 +388,10 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     // ---- Ajustes y suspensión ----
 
-    fun colores(c: com.geol.pixelcaps.config.Colores) = forma.colores(c.fondo, c.borde, c.grosorBorde)
+    fun colores(c: com.geol.pixelcaps.config.Colores) {
+        forma.colores(c.fondo, c.borde, c.grosorBorde)
+        colorPuntos = c.texto
+    }
 
     /** Quita todos los contenidos (antes de reconstruirlos con otra geometría). */
     fun quitarContenidos() {
@@ -340,16 +418,72 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         coreografo.removeFrameCallback(esperarFrecuencia)
         calentando = false
         resorteIzq.cancel(); resorteDer.cancel(); resorteAlto.cancel(); resorteBurbuja.cancel(); resorteSup.cancel()
-        for (v in actuales) {
-            v.animate().cancel(); v.alpha = 0f; v.visibility = INVISIBLE
+        for (v in actuales + saliendo) {
+            v.animate().cancel(); v.alpha = 0f; v.visibility = INVISIBLE; limpiar(v)
             alCambiarVisible?.invoke(v, false)
         }
+        saliendo.clear(); ladoPendiente = 0; ladoActual = 0
+        esconderPuntos(inmediato = true)
         actuales = emptyList(); siguientes = emptyList(); destino = null
         fundiendo = false; fundidoPendiente = false
         visibility = INVISIBLE
         ponerEnReposo()
         ventana.reposo()
     }
+
+    // ---- Puntitos de posición del carrusel (debajo de la isla, 1,5 s tras cada cambio) ----
+
+    private var nPuntos = 0
+    private var iPunto = 0
+    private var alfaPuntos = 0f
+    private val pinturaPunto = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val pinturaFondoPuntos = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val rectPuntos = RectF()
+    private val animPuntos = android.animation.ValueAnimator().apply {
+        addUpdateListener { alfaPuntos = it.animatedValue as Float; invalidate() }
+    }
+    private val apagarPuntos = Runnable { esconderPuntos(inmediato = false) }
+
+    /** Muestra [n] puntitos con el [i] resaltado y los esconde a los [ms]. */
+    fun puntos(n: Int, i: Int, ms: Long) {
+        nPuntos = n; iPunto = i
+        removeCallbacks(apagarPuntos)
+        animPuntos.cancel()
+        animPuntos.setFloatValues(alfaPuntos, 1f); animPuntos.duration = 140; animPuntos.start()
+        postDelayed(apagarPuntos, ms)
+    }
+
+    private fun esconderPuntos(inmediato: Boolean) {
+        removeCallbacks(apagarPuntos)
+        animPuntos.cancel()
+        if (inmediato || alfaPuntos <= 0f) { alfaPuntos = 0f; invalidate(); return }
+        animPuntos.setFloatValues(alfaPuntos, 0f); animPuntos.duration = 220; animPuntos.start()
+    }
+
+    override fun dispatchDraw(c: android.graphics.Canvas) {
+        super.dispatchDraw(c)
+        if (alfaPuntos <= 0.01f || nPuntos < 2) return
+        val d = resources.displayMetrics.density
+        val radio = 2.6f * d
+        val paso = 9f * d
+        val ancho = paso * (nPuntos - 1) + radio * 2 + 12f * d
+        val cy = sup + alto + 9f * d
+        val cx = (izq + der) / 2f
+        // Cápsula del color de la isla: los puntitos se leen sobre cualquier fondo.
+        rectPuntos.set(cx - ancho / 2f, cy - radio - 4f * d, cx + ancho / 2f, cy + radio + 4f * d)
+        pinturaFondoPuntos.color = forma.colorFondo
+        pinturaFondoPuntos.alpha = (255 * alfaPuntos).toInt()
+        c.drawRoundRect(rectPuntos, rectPuntos.height() / 2f, rectPuntos.height() / 2f, pinturaFondoPuntos)
+        var x = cx - paso * (nPuntos - 1) / 2f
+        for (k in 0 until nPuntos) {
+            pinturaPunto.color = colorPuntos
+            pinturaPunto.alpha = ((if (k == iPunto) 255 else 90) * alfaPuntos).toInt()
+            c.drawCircle(x, cy, radio, pinturaPunto)
+            x += paso
+        }
+    }
+
+    private var colorPuntos = 0xFFFFFFFF.toInt()
 
     private fun actualizarForma() {
         val r = min(alto * 0.5f, geo.radioTarjeta)
@@ -365,6 +499,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     private companion object {
         const val DURACION_SALIDA = 100L
         const val DURACION_ENTRADA = 180L
+        const val DURACION_SALIDA_LADO = 130L
+        const val DURACION_ENTRADA_LADO = 220L
         /** El contenido empieza a aparecer cuando falta menos del 20 % del recorrido. */
         const val UMBRAL_FUNDIDO = 0.2f
         const val INTERVALO_120 = 9_000_000L

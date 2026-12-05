@@ -42,7 +42,11 @@ class AnilloBateria(ctx: Context) : View(ctx) {
  * Aviso breve en forma B (alargada): contenido a la izquierda y a la derecha de la cámara.
  * El texto de la derecha entra deslizándose desde la derecha, como en el catálogo.
  */
-class ContenidoAviso(ctx: Context, private val geo: Geometria, private val factor: Float, private val elastico: Boolean) : Contenido() {
+class ContenidoAviso(
+    ctx: Context, private val geo: Geometria, private val factor: Float, private val elastico: Boolean,
+    /** El texto de la derecha entra deslizándose (avisos). En el carrusel entra todo junto, de lado. */
+    private val deslizarTexto: Boolean = true,
+) : Contenido() {
 
     private val izquierda = fila(ctx)
     private val derecha: LinearLayout = fila(ctx).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END }
@@ -72,24 +76,39 @@ class ContenidoAviso(ctx: Context, private val geo: Geometria, private val facto
         addView(derecha, elastica.parametros(izq = false))
     }
 
-    /** Último aviso mostrado: al cambiar la fuente o el tamaño se vuelve a medir. */
-    private var ultimo: Aviso? = null
+    /** Último aviso o dato mostrado: al cambiar la fuente o el tamaño se vuelve a medir. */
+    private var ultimo: (() -> Unit)? = null
 
     fun mostrar(a: Aviso) {
-        ultimo = a
-        poner(icono, a.icono, a.colorIcono)
-        poner(iconoDer, a.iconoDer, a.colorIconoDer)
-        textoIzq.text = a.textoIzq; textoIzq.visibility = if (a.textoIzq != null) View.VISIBLE else View.GONE
-        (textoIzq.layoutParams as LinearLayout.LayoutParams).marginStart = if (a.icono != 0) vista.context.dp(6f) else 0
-        textoDer.text = a.textoDer; textoDer.visibility = if (a.textoDer != null) View.VISIBLE else View.GONE
-        textoDer.setTextColor(a.colorTexto)
-        anillo.visibility = if (a.nivel >= 0) View.VISIBLE else View.GONE
-        if (a.nivel >= 0) anillo.fijar(a.nivel, a.colorTexto)
+        ultimo = { mostrar(a) }
+        pintar(a.icono, a.colorIcono, a.textoIzq, a.textoDer, a.colorTexto, a.iconoDer, a.colorIconoDer, a.nivel)
+    }
+
+    /** Dato del carrusel (compacto): ícono a la izquierda de la cámara y el valor a la derecha. */
+    fun mostrarDato(v: com.geol.pixelcaps.estado.ValorDato) {
+        ultimo = { mostrarDato(v) }
+        val c = recursos?.colores
+        val color = if (v.color != 0) v.color else c?.acento ?: com.geol.pixelcaps.estado.Avisos.BLANCO
+        pintar(v.icono, color, null, v.corto, c?.texto ?: com.geol.pixelcaps.estado.Avisos.BLANCO, 0, 0, v.nivel, colorAnillo = color)
+    }
+
+    private fun pintar(
+        iconoRes: Int, colorIcono: Int, izq: String?, der: String?, colorTexto: Int, iconoDerRes: Int, colorIconoDer: Int,
+        nivel: Int, colorAnillo: Int = colorTexto,
+    ) {
+        poner(icono, iconoRes, colorIcono)
+        poner(iconoDer, iconoDerRes, colorIconoDer)
+        textoIzq.text = izq; textoIzq.visibility = if (izq != null) View.VISIBLE else View.GONE
+        (textoIzq.layoutParams as LinearLayout.LayoutParams).marginStart = if (iconoRes != 0) vista.context.dp(6f) else 0
+        textoDer.text = der; textoDer.visibility = if (der != null) View.VISIBLE else View.GONE
+        textoDer.setTextColor(colorTexto)
+        anillo.visibility = if (nivel >= 0) View.VISIBLE else View.GONE
+        if (nivel >= 0) anillo.fijar(nivel, colorAnillo)
         // Ancho justo para que se lea entero; si ni al 100 % cabe, el texto se achica u oculta.
         // (El nombre de un archivo largo, además, se corta con "…" como último recurso.)
         textoIzq.maxWidth = Int.MAX_VALUE
         elastica.ajustar((recursos?.ajustes?.tamPrincipal ?: 16f) - 1f)
-        val conIcono = if (a.icono != 0) lado + vista.context.dp(6f) else 0
+        val conIcono = if (iconoRes != 0) lado + vista.context.dp(6f) else 0
         textoIzq.maxWidth = (elastica.lado - conIcono).coerceAtLeast(0)
     }
 
@@ -105,11 +124,11 @@ class ContenidoAviso(ctx: Context, private val geo: Geometria, private val facto
         textoIzq.typeface = r.tipoPrincipal; textoDer.typeface = r.tipoPrincipal
         textoIzq.textSize = r.ajustes.tamPrincipal - 1f; textoDer.textSize = r.ajustes.tamPrincipal - 1f
         // Con la fuente nueva el texto mide distinto: se recalcula el ancho de la isla.
-        ultimo?.let { mostrar(it) }
+        ultimo?.invoke()
     }
 
     override fun visible(si: Boolean) {
-        if (!si) { derecha.animate().cancel(); derecha.translationX = 0f; return }
+        if (!si || !deslizarTexto) { derecha.animate().cancel(); derecha.translationX = 0f; return }
         derecha.translationX = vista.context.dp(16f).toFloat()
         derecha.animate().translationX(0f).setDuration(260).setInterpolator(OvershootInterpolator(1.2f)).start()
     }

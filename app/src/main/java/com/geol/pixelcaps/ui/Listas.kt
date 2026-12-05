@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,6 +106,100 @@ fun ListaPrioridad(orden: List<TipoEstado>, alCambiar: (List<TipoEstado>) -> Uni
                     Text(androidx.compose.ui.res.stringResource(t.nombre), color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text("≡", color = c.texto2, fontSize = 24.sp)
                 }
+            }
+        }
+    }
+}
+
+/** Una fila de [ListaOrdenable]. */
+class FilaOrden(
+    val titulo: String,
+    val detalle: String,
+    @androidx.annotation.DrawableRes val icono: Int,
+    val activo: Boolean,
+    /** Número de puesto (los encendidos); null = sin número. */
+    val numero: Int? = null,
+    /** Se puede arrastrar para ordenar. */
+    val arrastrable: Boolean = true,
+    /** Atenuada (por ejemplo, no cabe porque ya hay 4 botones). */
+    val atenuada: Boolean = false,
+)
+
+/**
+ * Lista con filas redondeadas, como la de botones de los accesos: mantener presionada una fila
+ * y moverla para ordenar (vibra al cruzar cada vecina); cada fila con su interruptor.
+ */
+@Composable
+fun <T : Any> ListaOrdenable(
+    elementos: List<T>,
+    fila: (T) -> FilaOrden,
+    alOrdenar: (List<T>) -> Unit,
+    alActivar: (T, Boolean) -> Unit,
+) {
+    val c = LocalColores.current
+    val vista = LocalView.current
+    val lista = remember(elementos) { elementos.toMutableStateList() }
+    var arrastrado by remember { mutableStateOf<T?>(null) }
+    var desplaz by remember { mutableFloatStateOf(0f) }
+    val altoFila = with(LocalDensity.current) { 82.dp.toPx() }
+    val ordenar by rememberUpdatedState(alOrdenar)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+        lista.forEachIndexed { i, e ->
+            androidx.compose.runtime.key(e) {
+                val f = fila(e)
+                val activo = e == arrastrado
+                val forma = when {
+                    lista.size == 1 -> RoundedCornerShape(20.dp)
+                    i == 0 -> RoundedCornerShape(20.dp, 20.dp, 5.dp, 5.dp)
+                    i == lista.lastIndex -> RoundedCornerShape(5.dp, 5.dp, 20.dp, 20.dp)
+                    else -> RoundedCornerShape(5.dp)
+                }
+                var m = Modifier.fillMaxWidth().height(80.dp).zIndex(if (activo) 1f else 0f)
+                    .graphicsLayer { translationY = if (activo) desplaz else 0f; scaleX = if (activo) 1.02f else 1f; scaleY = scaleX }
+                    .clip(forma)
+                    .background(if (activo) c.contenedor else c.tarjeta)
+                if (f.arrastrable) m = m.pointerInput(e) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { arrastrado = e; desplaz = 0f; vista.tic() },
+                        onDragEnd = { arrastrado = null; desplaz = 0f; ordenar(lista.toList()) },
+                        onDragCancel = { arrastrado = null; desplaz = 0f },
+                        onDrag = { ch, d ->
+                            ch.consume()
+                            desplaz += d.y
+                            val idx = lista.indexOf(e)
+                            if (desplaz > altoFila / 2 && idx < lista.lastIndex) {
+                                lista.removeAt(idx); lista.add(idx + 1, e); desplaz -= altoFila; vista.tic()
+                            } else if (desplaz < -altoFila / 2 && idx > 0) {
+                                lista.removeAt(idx); lista.add(idx - 1, e); desplaz += altoFila; vista.tic()
+                            }
+                        },
+                    )
+                }
+                Row(
+                    m.clickable { alActivar(e, !f.activo) }.padding(start = 10.dp, end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(R.drawable.tb_grip_vertical), contentDescription = null,
+                        tint = if (f.arrastrable) c.texto2 else Color.Transparent, modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {
+                        if (f.numero != null) Text("${f.numero}", color = c.acento, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Box(Modifier.graphicsLayer { alpha = if (f.atenuada) 0.45f else 1f }) { IconoTonal(f.icono) }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f).graphicsLayer { alpha = if (f.atenuada) 0.6f else 1f }) {
+                        Text(f.titulo, color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(f.detalle, color = c.texto2, fontSize = 14.sp, lineHeight = 17.sp)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.graphicsLayer { alpha = if (f.atenuada) 0.45f else 1f }) {
+                        Interruptor(f.activo) { si -> alActivar(e, si) }
+                    }
+                }
+                if (i < lista.lastIndex) Spacer(Modifier.height(2.dp))
             }
         }
     }

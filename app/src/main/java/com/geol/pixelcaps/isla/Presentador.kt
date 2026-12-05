@@ -81,6 +81,31 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         }
     /** En la vista previa de Ajustes la isla expandida no se contrae sola. */
     var previa = false
+    /** La vista previa abre los accesos (pantalla de accesos); la del carrusel, no. */
+    var previaAccesos = true
+
+    // ---- Carrusel (deslizar ← → sobre la cámara o la isla) ----
+
+    /** Actividades en curso de mayor a menor prioridad (las da el árbitro). */
+    var actividades: () -> List<Actividad> = { listOfNotNull(ultima, segunda) }
+    /** Datos encendidos, en el orden del usuario. */
+    var datosCarrusel: () -> List<com.geol.pixelcaps.estado.Dato> = { (recursos?.ajustes ?: Config.actual).datosCarrusel.filter { com.geol.pixelcaps.config.PermisosDatos.listo(ctx, it) } }
+    private val fuenteDatos = com.geol.pixelcaps.servicio.FuenteDatos(ctx) { if (pagina != null) refrescar() }
+    private var paginas: List<Pagina> = emptyList()
+    /** Página que se ve; null = fuera del carrusel (se ve lo de siempre). */
+    private var pagina: Int? = null
+    /** La página se ve expandida (tarjeta). */
+    private var grande = false
+    /** Lado de la próxima transición (0 = fundido normal). */
+    private var lado = 0
+    private var claveMostrada: String? = null
+    private lateinit var datoA: com.geol.pixelcaps.isla.contenido.ContenidoAviso
+    private lateinit var datoB: com.geol.pixelcaps.isla.contenido.ContenidoAviso
+    private lateinit var grandeA: com.geol.pixelcaps.isla.contenido.ContenidoDatoGrande
+    private lateinit var grandeB: com.geol.pixelcaps.isla.contenido.ContenidoDatoGrande
+    private val salirCarrusel = Runnable { cerrarCarrusel() }
+    /** El arrastre en curso lo usó un contenido (la barra de la música): no cuenta como deslizar. */
+    private var arrastreUsado = false
     private val contraer = Runnable { cerrarAccesos() }
 
     init {
@@ -89,6 +114,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         vista.alTocar = { x, y ->
             val c = actual
             when {
+                pagina != null -> tocarCarrusel(x, y)
+                listaBluetooth -> { listaBluetooth = false; acc.vibrar(false); accesos.refrescar(); reiniciarContraer(); refrescar() } // vuelve a los accesos
                 c == null -> abrirAccesos() // toque en la cámara con la isla en reposo
                 c === dividida -> enfocar(if (vista.enBurbuja(x)) dividida.segunda?.tipo else dividida.principal?.tipo)
                 else -> c.tocar(x, y)
@@ -98,7 +125,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         vista.alDeslizarAbajo = { cerrarAccesos(); acc.abrirCortina() }
         vista.alMantener = { x, y ->
             val c = actual
-            if (c === dividida) {
+            if (pagina != null) tocarCarrusel(x, y)
+            else if (c === dividida) {
                 // Mantener en la isla dividida: la principal abre su tarjeta.
                 when (val a = dividida.principal) {
                     is Musica -> { acc.vibrar(true); expandirMusica() }
@@ -107,8 +135,22 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 }
             } else c?.mantenerEn(x, y)
         }
-        vista.alDeslizarArriba = { if (prueba) { prueba = false; mostrar(ultima, forzar = true) } else compactar() }
-        vista.alArrastrar = { x, y, fin -> actual?.arrastrar(x, y, fin) }
+        vista.alDeslizarArriba = {
+            when {
+                prueba -> { prueba = false; mostrar(ultima, forzar = true) }
+                pagina != null -> arribaCarrusel()
+                else -> compactar()
+            }
+        }
+        vista.alArrastrar = { x, y, fin ->
+            if (actual?.arrastrar(x, y, fin) == true) {
+                arrastreUsado = true
+                if (pagina != null) reiniciarCarrusel()
+            }
+            if (fin) arrastreUsado = false
+        }
+        // El deslizar llega en pleno gesto: se ignora si este arrastre lo usa una barra (la de la música).
+        vista.alDeslizarLado = { dir -> if (!arrastreUsado) deslizar(dir) }
     }
 
     private var pruebas: PruebaFormas? = null
@@ -145,20 +187,27 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         accesos = com.geol.pixelcaps.isla.contenido.ContenidoAccesos(
             ctx, geo, acc, recursos?.ajustes ?: com.geol.pixelcaps.config.Config.actual,
             alInteractuar = { reiniciarContraer() }, alCerrar = { cerrarAccesos() },
+            alVerBluetooth = { verBluetooth() },
         )
         accesosAbiertos = false
+        datoA = com.geol.pixelcaps.isla.contenido.ContenidoAviso(ctx, geo, 2.4f, elastico = false, deslizarTexto = false)
+        datoB = com.geol.pixelcaps.isla.contenido.ContenidoAviso(ctx, geo, 2.4f, elastico = false, deslizarTexto = false)
+        grandeA = com.geol.pixelcaps.isla.contenido.ContenidoDatoGrande(ctx, geo)
+        grandeB = com.geol.pixelcaps.isla.contenido.ContenidoDatoGrande(ctx, geo)
+        pagina = null; grande = false; claveMostrada = null
         todos = listOf(
             tarjeta, pildoraMusica, llamada, llamadaEntrante, tarjetaLlamada, tiempo,
             navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, dividida, accesos,
+            datoA, datoB, grandeA, grandeB,
         )
         for (c in todos) vista.registrar(c.vista, c.registro(geo))
         vista.registrar(dividida.burbuja, dividida.rectBurbuja)
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
-        // Con accesos, la cámara recibe el toque aunque la isla esté oculta.
-        vista.zonaReposo = if (accesos.vacio) null else zonaCamara(geo)
+        // La cámara recibe el toque (accesos) y el deslizar de lado (carrusel) aunque la isla esté oculta.
+        vista.zonaReposo = zonaCamara(geo)
         if (actual == null && !suspendida) vista.colocarZonaReposo()
         // Vista previa de Ajustes: la isla expandida queda abierta para ver los cambios en vivo.
-        if (previa && !accesos.vacio) { accesos.refrescar(); accesosAbiertos = true }
+        if (previa && previaAccesos && !accesos.vacio) { accesos.refrescar(); accesosAbiertos = true }
     }
 
     /**
@@ -207,6 +256,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (si) {
             accesosAbiertos = false
             manejador.removeCallbacks(contraer)
+            salirDelCarrusel()
             vista.ocultarYa()
             actual = null
         }
@@ -274,11 +324,19 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         val dividir = a != null && b != null && !a.tipo.temporal && enfocada == null && expandida == null &&
             !musicaExpandida && !(a is Llamada && a.entrante)
 
+        // Un aviso breve (mensaje, carga…) interrumpe el carrusel.
+        if (pagina != null && a?.tipo?.temporal == true) salirDelCarrusel()
+        val enCarrusel = if (pagina != null && !accesosAbiertos) contenidoCarrusel() else null
+        if (!accesosAbiertos) listaBluetooth = false
         val c: Contenido? = when {
+            enCarrusel != null -> enCarrusel
+            accesosAbiertos && listaBluetooth -> (if (actual === grandeB) grandeB else grandeA).also { it.mostrar(fuenteDatos.listaBluetooth()) }
             accesosAbiertos -> accesos
             dividir -> dividida.also { it.mostrar(a!!, b!!) }
             else -> contenidoDe(vis)
         }
+        val ladoAhora = lado
+        lado = 0
 
         if (c === actual && !forzar) {
             // Mismo contenido con otro texto: si necesita otro ancho, la isla se ajusta con resorte;
@@ -297,9 +355,152 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         anchoMostrado = c?.disposicion(ventana.geo)?.ancho ?: 0f
         when {
             c == null -> vista.ocultar()
-            c === dividida -> vista.mostrar(c.disposicion(ventana.geo), listOf(dividida.vista, dividida.burbuja))
-            else -> vista.mostrar(c.disposicion(ventana.geo), c.vista)
+            c === dividida -> vista.mostrar(c.disposicion(ventana.geo), listOf(dividida.vista, dividida.burbuja), ladoAhora)
+            else -> vista.mostrar(c.disposicion(ventana.geo), c.vista, ladoAhora)
         }
+    }
+
+    // ---- Carrusel ----
+
+    private fun construirPaginas(): List<Pagina> =
+        actividades().filter { !it.tipo.temporal }.map { Pagina.Act(it) } + datosCarrusel().map { Pagina.Dat(it) }
+
+    /** ¿Se ve ahora una tarjeta grande fuera del carrusel (música, llamada, grabación)? */
+    private fun expandidaAhora(): Boolean = musicaExpandida || expandida != null
+
+    /** Deslizar de lado: entra al carrusel o pasa a la página siguiente o anterior. */
+    fun deslizar(dir: Int) {
+        if (suspendida || accesosAbiertos || prueba) return
+        val nuevas = construirPaginas()
+        if (nuevas.isEmpty()) return
+        // Vibración suave en cada deslizamiento (con la intensidad elegida): el gesto se tomó.
+        acc.accesos?.vibrar(com.geol.pixelcaps.isla.contenido.Vibra.DESLIZAR) ?: acc.vibrar(false)
+        val p = pagina
+        val destino: Int
+        if (p == null) {
+            val conActividad = nuevas.first() is Pagina.Act
+            if (expandidaAhora() && conActividad) {
+                // Isla expandida: cambia de elemento sin cerrarse.
+                val visible = (if (musicaExpandida) TipoEstado.MUSICA else expandida) ?: ultima?.tipo
+                val i = nuevas.indexOfFirst { it is Pagina.Act && it.a.tipo == visible }.coerceAtLeast(0)
+                destino = Math.floorMod(i + dir, nuevas.size)
+                grande = true
+            } else {
+                // Desde el reposo, el primer gesto siempre muestra el n.º 1 de los datos
+                // (con una actividad, el elemento que sigue a la que se ve).
+                destino = if (conActividad && nuevas.size > 1) 1 else 0
+                grande = false
+            }
+            manejador.removeCallbacks(colapsarMusica); musicaExpandida = false
+            manejador.removeCallbacks(desenfocar); enfocada = null
+            expandida = null
+            fuenteDatos.preparar(datosCarrusel())
+        } else {
+            destino = Math.floorMod(p + dir, nuevas.size)
+        }
+        paginas = nuevas
+        vista.puntos(nuevas.size, destino, Carrusel.PUNTOS_MS)
+        reiniciarCarrusel()
+        if (destino == p) return
+        pagina = destino
+        lado = dir
+        refrescar()
+    }
+
+    /** Contenido de la página actual del carrusel (null = no hay nada que mostrar y se sale). */
+    private fun contenidoCarrusel(): Contenido? {
+        val nuevas = construirPaginas()
+        if (nuevas.isEmpty()) { salirDelCarrusel(); return null }
+        // Si cambió la lista (terminó una actividad), se sigue en la misma página si existe.
+        val antes = paginas.getOrNull(pagina ?: 0)?.clave
+        paginas = nuevas
+        val i = nuevas.indexOfFirst { it.clave == antes }.takeIf { it >= 0 } ?: (pagina ?: 0).coerceIn(0, nuevas.size - 1)
+        pagina = i
+        val pg = nuevas[i]
+        val clave = pg.clave + if (grande) "|g" else "|c"
+        val misma = clave == claveMostrada
+        claveMostrada = clave
+        return when (pg) {
+            is Pagina.Act -> contenidoActividad(pg.a, grande)
+            is Pagina.Dat -> {
+                val v = fuenteDatos.leer(pg.d)
+                if (grande) {
+                    // Dos vistas que se turnan: así la anterior puede salir de lado mientras entra la nueva.
+                    val g = if (misma && (actual === grandeA || actual === grandeB)) actual as com.geol.pixelcaps.isla.contenido.ContenidoDatoGrande
+                    else if (actual === grandeA) grandeB else grandeA
+                    g.also { it.mostrar(v) }
+                } else {
+                    val d = if (misma && (actual === datoA || actual === datoB)) actual as com.geol.pixelcaps.isla.contenido.ContenidoAviso
+                    else if (actual === datoA) datoB else datoA
+                    d.also { it.mostrarDato(v) }
+                }
+            }
+        }
+    }
+
+    /**
+     * Vista previa de Ajustes: muestra el dato [i] de los encendidos, como en el carrusel (sin
+     * gestos ni tiempo de espera). La pantalla de Ajustes lo va avanzando sola.
+     */
+    fun previaCarrusel(i: Int) {
+        val nuevas = datosCarrusel().map { Pagina.Dat(it) }
+        if (nuevas.isEmpty()) { if (pagina != null) cerrarCarrusel(); return }
+        if (pagina == null) fuenteDatos.preparar(datosCarrusel())
+        lado = if (pagina == null) 0 else 1
+        paginas = nuevas
+        val destino = Math.floorMod(i, nuevas.size)
+        pagina = destino; grande = false
+        vista.puntos(nuevas.size, destino, Carrusel.PUNTOS_MS)
+        refrescar()
+    }
+
+    /** Una actividad dentro del carrusel: compacta o expandida (si tiene tarjeta). */
+    private fun contenidoActividad(a: Actividad, grande: Boolean): Contenido? = when {
+        a is Musica -> if (grande) tarjeta else pildoraMusica
+        a is Llamada && !a.entrante && grande -> tarjetaLlamada.also {
+            it.mostrar(a.nombre.ifEmpty { ctx.getString(com.geol.pixelcaps.R.string.llamada_en_curso) }, a.inicio, a.colgar, a.abrir)
+        }
+        a is Llamada -> if (a.entrante) llamadaEntrante.also { it.mostrar(a) } else llamada.also { it.mostrar(a) }
+        a is Grabacion && grande -> tarjetaGrabacion.also { it.mostrar(ctx.getString(com.geol.pixelcaps.R.string.grabando), a.inicio, a.detener, a.abrir) }
+        a is Grabacion -> grabacion.also { it.mostrar(a) }
+        else -> contenidoDe(a)
+    }
+
+    private fun tieneGrande(a: Actividad) = a is Musica || (a is Llamada && !a.entrante) || a is Grabacion
+
+    /** Toque en el carrusel: expande lo que se ve; un dato expandido se compacta al tocarlo otra vez. */
+    private fun tocarCarrusel(x: Float, y: Float) {
+        reiniciarCarrusel()
+        when (val pg = paginas.getOrNull(pagina ?: return)) {
+            is Pagina.Dat -> { acc.vibrar(false); grande = !grande; refrescar() }
+            is Pagina.Act -> if (!grande && tieneGrande(pg.a)) { acc.vibrar(false); grande = true; refrescar() } else actual?.tocar(x, y)
+            null -> Unit
+        }
+    }
+
+    /** Deslizar hacia arriba en el carrusel: la tarjeta se compacta; compacto, se cierra. */
+    private fun arribaCarrusel() {
+        acc.vibrar(false)
+        if (grande) { grande = false; reiniciarCarrusel(); refrescar() } else cerrarCarrusel()
+    }
+
+    private fun reiniciarCarrusel() {
+        manejador.removeCallbacks(salirCarrusel)
+        manejador.postDelayed(salirCarrusel, Carrusel.ESPERA_MS)
+    }
+
+    /** Fin del carrusel: vuelve el reposo o la actividad de mayor prioridad. */
+    fun cerrarCarrusel() {
+        if (pagina == null) return
+        salirDelCarrusel()
+        refrescar()
+    }
+
+    /** Sale del carrusel sin redibujar (quien llama decide qué se ve). */
+    private fun salirDelCarrusel() {
+        manejador.removeCallbacks(salirCarrusel)
+        fuenteDatos.soltarRed()
+        pagina = null; grande = false; claveMostrada = null; lado = 0
     }
 
     /**
@@ -329,11 +530,17 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         }
     }
 
-    /** Zona que recibe el toque con la isla oculta: la cámara con margen (más fácil de acertar). */
+    /**
+     * Zona que recibe el toque y el deslizar con la isla oculta: la cámara con un margen amplio
+     * (más fácil de acertar a la primera), sin llegar al reloj ni a los íconos de la barra.
+     */
     private fun zonaCamara(geo: Geometria): android.graphics.RectF {
         val r = geo.rect(geo.enCamara)
         val d = ctx.resources.displayMetrics.density
-        r.inset(-22f * d, -10f * d)
+        r.inset(-44f * d, -14f * d)
+        // Más margen hacia abajo: un dedo que empieza un poco debajo de la cámara también cuenta
+        // (si no, el gesto cae en la barra de estado y baja la cortina).
+        r.bottom += 18f * d
         if (r.top < 0f) r.top = 0f
         return r
     }
@@ -341,11 +548,23 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     /** 3 s sin tocar la isla expandida: se contrae. */
     private fun reiniciarContraer() {
         manejador.removeCallbacks(contraer)
-        if (!previa && accesosAbiertos) manejador.postDelayed(contraer, CONTRAER_MS)
+        // La lista de Bluetooth tiene más que leer: se queda un poco más.
+        if (!previa && accesosAbiertos) manejador.postDelayed(contraer, if (listaBluetooth) Carrusel.ESPERA_MS else CONTRAER_MS)
+    }
+
+    /** Mantener Bluetooth en los accesos: la isla muestra los dispositivos (un toque vuelve). */
+    private var listaBluetooth = false
+
+    private fun verBluetooth() {
+        if (!accesosAbiertos) return
+        listaBluetooth = true
+        reiniciarContraer()
+        refrescar()
     }
 
     fun cerrarAccesos() {
         if (!accesosAbiertos) return
+        listaBluetooth = false
         accesosAbiertos = false
         manejador.removeCallbacks(contraer)
         refrescar()

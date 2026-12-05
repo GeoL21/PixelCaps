@@ -17,7 +17,12 @@ system alerts, in the style of the Dynamic Island: a single shape that morphs wi
   screen recording, microphone and camera in use. With two at once, the island splits.
 - **Brief alerts**: charging, sound mode, Do Not Disturb, headphones (with their battery) and Quick Share.
 - **Quick shortcuts**: tap the camera while the island is at rest and it expands with brightness,
-  volume, Wi‑Fi, mobile data, Wallet (NFC for 5 minutes) and a flashlight with intensity. Choose and order them in Settings.
+  volume and up to 4 buttons of your choice: Wi‑Fi, mobile data, Wallet (NFC for 5 minutes), a flashlight
+  with intensity, Bluetooth (hold it to see what's connected and its battery), location and airplane mode.
+  Choose and order them in Settings.
+- **Info carousel**: swipe ← → over the camera to glance at your next alarm, next event, battery,
+  steps today, mobile data used today, screen time, Bluetooth devices, network and storage. A tap shows
+  the details. You choose which ones and in what order; music and calls join on their own while active.
 - **Messages don't go to the island**: WhatsApp, Telegram and others show as the normal Android notification.
 - **Light and dark mode** for the settings app (light by default; dark is pure black).
 - **In your language**: English and Spanish, following the phone (or the language you choose for the app).
@@ -60,10 +65,14 @@ when they don't come from the Play Store, even though PixelCaps **has no interne
 
 | Permission | What for | What it does NOT do |
 |---|---|---|
-| Accessibility service | Draw the island over the camera without the "display over other apps" permission, know which app is in front (games, music of the open app) and whether the status bar is visible (full screen). **Only when you tap Wi‑Fi, Data or Wallet in the island**, it opens the Android panel and taps that switch for you. | It does not read what you type or the content of your apps. In the Android panels it only looks for the name of the switch you asked for. |
+| Accessibility service | Draw the island over the camera without the "display over other apps" permission, know which app is in front (games, music of the open app) and whether the status bar is visible (full screen). **Only when you tap Wi‑Fi, Data, Wallet, Bluetooth, Location or Airplane mode in the island**, it opens the Android panel or Quick Settings and taps that switch for you (if it can't find it, it leaves the screen open for you to tap). | It does not read what you type or the content of your apps. In the Android panels it only looks for the name of the switch you asked for. |
 | Notification access | Read music (MediaSession), calls, the Clock timer, Maps navigation, screen recording and Quick Share. | It does not store notification text and never sends it anywhere. |
 | Modify system settings (optional) | The brightness bar and the auto-brightness button of the shortcuts. | It only changes brightness. |
 | Nearby devices (optional) | The battery of Bluetooth headphones when they connect. | It does not scan for or connect to devices. |
+| Calendar (optional) | The "Next event" carousel item: the next event in the coming 7 days. | It doesn't change your calendar or store events. |
+| Physical activity (optional) | The "Steps today" item: reads the phone's step counter when you open the carousel and once at midnight. | It doesn't use GPS or record your routes. |
+| Usage access (optional, granted in Settings) | The "Mobile data used today" and "Screen time" items. | It doesn't store your app history; it only adds up today's time when you open the carousel. |
+| Location (optional) | Showing your Wi‑Fi **name** in "Connected network" (Android requires it for that). Without it you only see the network type. | It doesn't read or store your location. |
 | Vibration, NFC and Wi‑Fi/network state | Soft vibration when you touch the island; knowing whether Wi‑Fi, data and NFC are on to paint the buttons. | They don't use the internet. |
 
 **"Review app with full device access" warning**: Android shows it for any app that uses the

@@ -35,6 +35,10 @@ class Arbitro(
 
     fun fijo(tipo: TipoEstado): Actividad? = fijos[tipo]
 
+    /** Actividades en curso (no los avisos breves), de mayor a menor prioridad: el inicio del carrusel. */
+    fun activas(): List<Actividad> =
+        fijos.entries.filter { it.key in habilitados && !it.key.temporal }.sortedBy { indice(it.key) }.map { it.value }
+
     fun fijar(a: Actividad) {
         fijos[a.tipo] = a
         decidir()

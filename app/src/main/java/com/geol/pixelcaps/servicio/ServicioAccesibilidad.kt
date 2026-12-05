@@ -81,6 +81,8 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.i(TAG, "Servicio de accesibilidad conectado (${System.identityHashCode(this)})")
+        // Las alarmas se borran al reiniciar: la de los pasos de medianoche se vuelve a poner aquí.
+        Pasos.programar(this)
         // La configuración se lee una vez al arrancar y luego solo cuando cambia (Flow).
         alcance.launch {
             Almacen.flujo(this@ServicioAccesibilidad).collect { a ->
@@ -102,6 +104,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             duracion = { Config.actual.duracion(it) }
         }
         arbitro = arb
+        p.actividades = { arb.activas() }
         aplicarAjustes(a, primera = true)
         val m = FuenteMusica(this, arb, manejador)
         musica = m

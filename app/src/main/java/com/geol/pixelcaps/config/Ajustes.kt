@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.config
 
+import com.geol.pixelcaps.estado.Dato
 import com.geol.pixelcaps.estado.TipoEstado
 import com.geol.pixelcaps.isla.Resortes
 import org.json.JSONArray
@@ -105,13 +106,17 @@ data class Ajustes(
     val anchoReposo: Float = 0.6f,
     val grosorReposo: Float = 1f,
     // Accesos de la isla expandida
-    val accesosActivos: Set<Acceso> = Acceso.entries.toSet(),
-    val ordenBotones: List<Acceso> = Acceso.BOTONES_POR_DEFECTO,
+    val accesosActivos: Set<Acceso> = (Acceso.BARRAS + Acceso.BOTONES_POR_DEFECTO).toSet(),
+    /** Todos los botones: los activos se ven en la isla en este orden (máximo [Acceso.MAX_BOTONES]). */
+    val ordenBotones: List<Acceso> = Acceso.BOTONES,
     val vibracionAccesos: VibracionAccesos = VibracionAccesos.SUAVE,
     val tamPorcentaje: Float = 8f,
     val tamEtiqueta: Float = 9f,
     /** Ancho de la isla expandida (dp). */
     val anchoAccesos: Float = 330f,
+    // Carrusel de la isla (deslizar ← → sobre la cámara)
+    val ordenDatos: List<Dato> = Dato.entries,
+    val datosActivos: Set<Dato> = Dato.POR_DEFECTO,
     val paletas: List<PaletaGuardada> = emptyList(),
 ) {
     fun duracion(t: TipoEstado): Long = when (t) {
@@ -130,7 +135,9 @@ data class Ajustes(
 
     /** Accesos visibles en la isla: barras (brillo, volumen) y botones en el orden elegido. */
     val barrasActivas get() = Acceso.BARRAS.filter { it in accesosActivos }
-    val botonesActivos get() = ordenBotones.filter { it in accesosActivos }
+    val botonesActivos get() = ordenBotones.filter { it in accesosActivos }.take(Acceso.MAX_BOTONES)
+    /** Datos del carrusel que se ven, en el orden elegido (solo los que esta versión sabe leer). */
+    val datosCarrusel get() = ordenDatos.filter { it in datosActivos && it in Dato.DISPONIBLES }
 
     // ---- JSON ----
 
@@ -155,6 +162,7 @@ data class Ajustes(
         put("accesosActivos", JSONArray(accesosActivos.map { it.name })); put("ordenBotones", JSONArray(ordenBotones.map { it.name }))
         put("vibracionAccesos", vibracionAccesos.name)
         put("tamPorcentaje", tamPorcentaje.toDouble()); put("tamEtiqueta", tamEtiqueta.toDouble()); put("anchoAccesos", anchoAccesos.toDouble())
+        put("ordenDatos", JSONArray(ordenDatos.map { it.name })); put("datosActivos", JSONArray(datosActivos.map { it.name }))
         put("paletas", JSONArray(paletas.map { JSONObject().put("nombre", it.nombre).put("colores", it.colores.aJson()) }))
     }
 
@@ -196,14 +204,23 @@ data class Ajustes(
                 accesosActivos = j.optJSONArray("accesosActivos")?.let { a ->
                     (0 until a.length()).mapNotNull { i -> Acceso.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
                 } ?: d.accesosActivos,
+                // Se conserva el orden guardado; los botones nuevos de esta versión van al final.
+                // (Los activos guardados no los incluyen, así que entran apagados.)
                 ordenBotones = j.optJSONArray("ordenBotones")?.let { a ->
                     val l = (0 until a.length()).mapNotNull { i -> Acceso.entries.firstOrNull { it.name == a.optString(i) && !it.barra } }.distinct()
-                    l + Acceso.BOTONES_POR_DEFECTO.filter { it !in l }
+                    l + Acceso.BOTONES.filter { it !in l }
                 } ?: d.ordenBotones,
                 vibracionAccesos = enumDe(j.optString("vibracionAccesos"), d.vibracionAccesos),
                 tamPorcentaje = j.optDouble("tamPorcentaje", 8.0).toFloat().coerceIn(6f, 14f),
                 tamEtiqueta = j.optDouble("tamEtiqueta", 9.0).toFloat().coerceIn(7f, 14f),
                 anchoAccesos = j.optDouble("anchoAccesos", 330.0).toFloat().coerceIn(280f, 380f),
+                ordenDatos = j.optJSONArray("ordenDatos")?.let { a ->
+                    val l = (0 until a.length()).mapNotNull { i -> Dato.entries.firstOrNull { it.name == a.optString(i) } }.distinct()
+                    l + Dato.entries.filter { it !in l }
+                } ?: d.ordenDatos,
+                datosActivos = j.optJSONArray("datosActivos")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> Dato.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
+                }?.takeIf { it.isNotEmpty() } ?: d.datosActivos,
                 paletas = j.optJSONArray("paletas")?.let { a ->
                     (0 until minOf(a.length(), 50)).mapNotNull { i ->
                         val p = a.optJSONObject(i) ?: return@mapNotNull null

@@ -14,11 +14,19 @@ enum class Acceso(@StringRes val nombre: Int, @StringRes val detalle: Int, @Draw
     WIFI(R.string.acceso_wifi, R.string.acceso_wifi_det, R.drawable.tb_wifi, barra = false),
     DATOS(R.string.acceso_datos, R.string.acceso_datos_det, R.drawable.tb_antenna_bars_5, barra = false),
     WALLET(R.string.acceso_wallet, R.string.acceso_wallet_det, R.drawable.tb_wallet, barra = false),
-    LINTERNA(R.string.acceso_linterna, R.string.acceso_linterna_det, R.drawable.tb_linterna, barra = false);
+    LINTERNA(R.string.acceso_linterna, R.string.acceso_linterna_det, R.drawable.tb_linterna, barra = false),
+    BLUETOOTH(R.string.acceso_bluetooth, R.string.acceso_bluetooth_det, R.drawable.tb_bluetooth, barra = false),
+    UBICACION(R.string.acceso_ubicacion, R.string.acceso_ubicacion_det, R.drawable.tb_map_pin, barra = false),
+    AVION(R.string.acceso_avion, R.string.acceso_avion_det, R.drawable.tb_plane, barra = false);
 
     companion object {
         val BARRAS = listOf(BRILLO, VOLUMEN)
+        /** Los 4 de fábrica (los mismos de antes de la 2.1). */
         val BOTONES_POR_DEFECTO = listOf(WIFI, DATOS, WALLET, LINTERNA)
+        /** Todos los botones posibles, en su orden de fábrica (los nuevos al final, apagados). */
+        val BOTONES = entries.filter { !it.barra }
+        /** Botones que caben en la isla. */
+        const val MAX_BOTONES = 4
     }
 }
 

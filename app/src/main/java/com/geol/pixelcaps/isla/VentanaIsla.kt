@@ -44,8 +44,11 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
         addView(vista, android.widget.FrameLayout.LayoutParams(-1, -1))
     }
     private val toque = VentanaToque(
-        ctx, { x, y -> vista.alTocar?.invoke(x, y) }, { x, y -> vista.alMantener?.invoke(x, y) }, { vista.alDeslizarArriba?.invoke() },
-        { x, y, fin -> vista.alArrastrar?.invoke(x, y, fin) }, { vista.alFuera?.invoke() }, { vista.alDeslizarAbajo?.invoke() },
+        // Los toques llegan relativos a la ventana de toque; los contenidos los esperan relativos a la forma.
+        ctx, { x, y -> vista.alTocar?.invoke(x + vista.toqueDx, y + vista.toqueDy) },
+        { x, y -> vista.alMantener?.invoke(x + vista.toqueDx, y + vista.toqueDy) }, { vista.alDeslizarArriba?.invoke() },
+        { x, y, fin -> vista.alArrastrar?.invoke(x + vista.toqueDx, y + vista.toqueDy, fin) }, { vista.alFuera?.invoke() }, { vista.alDeslizarAbajo?.invoke() },
+        { dir -> vista.alDeslizarLado?.invoke(dir) },
     )
 
     private val modo120: Int = buscarModo120()

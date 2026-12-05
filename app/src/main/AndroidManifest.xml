@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Opcional: batería de los auriculares Bluetooth en el aviso de conexión. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -10,6 +11,16 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.NFC" />
+    <!-- Opcionales, para los datos del carrusel. Se piden solo al encender ese dato; nada sale del teléfono. -->
+    <!-- Próximo evento -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Pasos del día -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Datos móviles usados hoy y tiempo de pantalla ("Acceso al uso", se da en Ajustes) -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Nombre del Wi‑Fi en "Red conectada" (Android lo exige; la app no usa la ubicación) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!-- Para abrir la app de música cuando la sesión no trae su propia actividad. -->
     <queries>
@@ -63,6 +74,11 @@
         <!-- Apaga el NFC 5 minutos después de encenderlo desde la isla (aunque la app esté en segundo plano). -->
         <receiver
             android:name=".servicio.ApagarNfc"
+            android:exported="false" />
+
+        <!-- Pasos del día: una lectura del contador de pasos a la medianoche (alarma no exacta). -->
+        <receiver
+            android:name=".servicio.MedianochePasos"
             android:exported="false" />
 
         <!-- Lee notificaciones y da acceso a las sesiones de música. -->

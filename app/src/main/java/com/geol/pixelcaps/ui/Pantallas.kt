@@ -453,6 +453,38 @@ fun PantallaPermisos(revision: Int) {
             derecha = { Text(if (cercanos) "✓" else "+", color = c.acento, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
         )
     }
+    // Opcionales: cada uno lo usa un dato del carrusel (se piden al encender ese dato).
+    Encabezado(res.getString(R.string.perm_datos_titulo))
+    Grupo {
+        FilaPermisoDato(R.string.perm_calendario, R.string.perm_calendario_det, arrayOf(android.Manifest.permission.READ_CALENDAR), revision)
+        FilaPermisoDato(R.string.perm_actividad, R.string.perm_actividad_det, arrayOf(android.Manifest.permission.ACTIVITY_RECOGNITION), revision)
+        val uso = remember(revision) { com.geol.pixelcaps.config.PermisosDatos.accesoUso(ctx) }
+        Fila(
+            res.getString(R.string.perm_uso),
+            res.getString(R.string.perm_uso_det),
+            alPulsar = { com.geol.pixelcaps.config.PermisosDatos.abrirAccesoUso(ctx) },
+            derecha = { Text(if (uso) "✓" else "+", color = c.acento, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+        )
+        FilaPermisoDato(R.string.perm_ubicacion, R.string.perm_ubicacion_det, com.geol.pixelcaps.config.PermisosDatos.UBICACION, revision)
+    }
+}
+
+/** Un permiso opcional de los datos del carrusel: ✓ si está, + para pedirlo. */
+@Composable
+private fun FilaPermisoDato(@androidx.annotation.StringRes titulo: Int, @androidx.annotation.StringRes detalle: Int, permisos: Array<String>, revision: Int) {
+    val res = androidx.compose.ui.platform.LocalResources.current
+    val ctx = LocalContext.current
+    val c = LocalColores.current
+    var dado by remember(revision) { mutableStateOf(com.geol.pixelcaps.config.PermisosDatos.concedidos(ctx, permisos)) }
+    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        dado = com.geol.pixelcaps.config.PermisosDatos.concedidos(ctx, permisos)
+        if (!dado) abrirInfoApp(ctx) // si Android ya no muestra el diálogo, se activa desde Info de la app
+    }
+    Fila(
+        res.getString(titulo), res.getString(detalle),
+        alPulsar = { if (!dado) pedir.launch(permisos) else abrirInfoApp(ctx) },
+        derecha = { Text(if (dado) "✓" else "+", color = c.acento, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+    )
 }
 
 // ---------------- 8. Respaldo ----------------

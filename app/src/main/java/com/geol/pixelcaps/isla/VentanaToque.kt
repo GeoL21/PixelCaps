@@ -34,11 +34,27 @@ class VentanaToque(
     private val alFuera: Runnable = Runnable {},
     /** Deslizar hacia abajo: abrir la cortina de notificaciones (la isla tapa ese gesto del sistema). */
     private val alDeslizarAbajo: Runnable = Runnable {},
+    /** Deslizar de lado (+1 = hacia la izquierda, el siguiente · -1 = hacia la derecha, el anterior). */
+    private val alDeslizarLado: (Int) -> Unit = {},
 ) {
     private var cortinaAbierta = false
     private var arrastrando = false
     /** Unos 24 dp hacia abajo bastan para abrir la cortina. */
     private val umbralCortina = 24f * ctx.resources.displayMetrics.density
+    /**
+     * Recorrido horizontal para que cuente como deslizar de lado (carrusel). Corto a propósito:
+     * el cambio ocurre en cuanto se reconoce, sin esperar a levantar el dedo.
+     */
+    private val umbralLado = 16f * ctx.resources.displayMetrics.density
+    /** Este gesto ya cambió de página (una sola vez por gesto). */
+    private var ladoHecho = false
+
+    private fun deslizarLado(dx: Float) {
+        if (ladoHecho) return
+        ladoHecho = true
+        val dir = if (dx < 0) 1 else -1
+        principal.post { alDeslizarLado(dir) }
+    }
     /** Mantener presionado propio (450 ms, como la referencia) con las coordenadas del dedo. */
     private var bajoX = 0f
     private var bajoY = 0f
@@ -99,9 +115,18 @@ class VentanaToque(
                 arrastrando = true
                 val x = e2.x; val y = e2.y
                 principal.post { alArrastrar(x, y, false) }
+                // Sobre todo horizontal y con recorrido suficiente: deslizar de lado, ya (el
+                // presentador lo ignora si el arrastre lo está usando una barra, como la de la música).
+                val dx = e2.x - (e1?.x ?: bajoX)
+                if (!mantenido && kotlin.math.abs(dx) > umbralLado && mx > my) deslizarLado(dx)
                 return true
             }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                // Un movimiento rápido y corto de lado también cuenta.
+                if (!cortinaAbierta && !mantenido && kotlin.math.abs(vx) > 600f && kotlin.math.abs(vx) > kotlin.math.abs(vy)) {
+                    deslizarLado(-vx)
+                    return true
+                }
                 if (arrastrando) return false
                 if (vy > 900f && kotlin.math.abs(vy) > kotlin.math.abs(vx) && !cortinaAbierta) {
                     cortinaAbierta = true
@@ -115,7 +140,7 @@ class VentanaToque(
             setOnTouchListener { _, e ->
                 if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { principal.post(alFuera); return@setOnTouchListener false }
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) {
-                    mantenido = false; cortinaAbierta = false; bajoX = e.x; bajoY = e.y
+                    mantenido = false; cortinaAbierta = false; ladoHecho = false; bajoX = e.x; bajoY = e.y
                     manejador.postDelayed(mantener, MANTENER_MS)
                 }
                 if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) manejador.removeCallbacks(mantener)

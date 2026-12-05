@@ -16,8 +16,14 @@ cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo ne
 - **Actividades**: música (carátula, ecualizador y barra que se arrastra), llamadas, temporizador,
   Google Maps, grabación de pantalla, micrófono y cámara en uso. Con dos a la vez, la isla se divide.
 - **Avisos breves**: carga, modo de sonido, No molestar, auriculares (con su batería) y Quick Share.
-- **Accesos rápidos**: toca la cámara con la isla en reposo y se expande con brillo, volumen,
-  Wi‑Fi, datos, Wallet (NFC por 5 minutos) y linterna con intensidad. Se eligen y ordenan en Ajustes.
+- **Accesos rápidos**: toca la cámara con la isla en reposo y se expande con brillo, volumen y
+  hasta 4 botones a elegir: Wi‑Fi, datos, Wallet (NFC por 5 minutos), linterna con intensidad,
+  Bluetooth (mantén presionado para ver lo conectado y su batería), ubicación y modo avión.
+  Se eligen y ordenan en Ajustes.
+- **Carrusel de datos**: desliza ← → sobre la cámara para ver de un vistazo la próxima alarma,
+  el próximo evento, la batería, los pasos del día, los datos móviles usados hoy, el tiempo de
+  pantalla, lo conectado por Bluetooth, la red y el almacenamiento. Un toque muestra el detalle.
+  Tú eliges cuáles y en qué orden; la música y las llamadas entran solas mientras están activas.
 - **Los mensajes no van a la isla**: WhatsApp, Telegram y demás salen como la notificación normal de Android.
 - **Modo claro y oscuro** para la app de configuración (claro por defecto; oscuro en negro puro).
 - **En tu idioma**: español e inglés, según el idioma del teléfono (o el que elijas para la app).
@@ -60,10 +66,14 @@ notificaciones si no vienen de Play Store, aunque PixelCaps **no tiene permiso d
 
 | Permiso | Para qué | Qué NO hace |
 |---|---|---|
-| Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos, la música de la app abierta) y si la barra de estado está visible (pantalla completa). **Solo cuando tocas Wi‑Fi, Datos o Wallet en la isla**, abre el panel de Android y toca ese interruptor por ti. | No lee lo que escribes ni el contenido de tus apps. En los paneles de Android solo busca el nombre del interruptor que pediste. |
+| Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos, la música de la app abierta) y si la barra de estado está visible (pantalla completa). **Solo cuando tocas Wi‑Fi, Datos, Wallet, Bluetooth, Ubicación o Modo avión en la isla**, abre el panel o los ajustes rápidos de Android y toca ese interruptor por ti (si no lo encuentra, deja abierta la pantalla para que lo toques tú). | No lee lo que escribes ni el contenido de tus apps. En los paneles de Android solo busca el nombre del interruptor que pediste. |
 | Acceso a notificaciones | Leer la música (MediaSession), las llamadas, el temporizador del Reloj, la navegación de Maps, la grabación de pantalla y Quick Share. | No guarda el texto de las notificaciones y no lo envía a ningún lado. |
 | Modificar ajustes del sistema (opcional) | La barra de brillo y el botón de brillo automático de los accesos. | Solo cambia el brillo. |
 | Dispositivos cercanos (opcional) | La batería de los auriculares Bluetooth al conectarlos. | No busca ni se conecta a dispositivos. |
+| Calendario (opcional) | El dato "Próximo evento" del carrusel: el siguiente evento de los próximos 7 días. | No modifica tu calendario ni guarda los eventos. |
+| Actividad física (opcional) | El dato "Pasos del día": lee el contador de pasos del teléfono al abrir el carrusel y una vez a la medianoche. | No usa GPS ni registra tus recorridos. |
+| Acceso al uso (opcional, se da en Ajustes) | Los datos "Datos móviles usados hoy" y "Tiempo de pantalla". | No guarda tu historial de apps; solo suma el tiempo de hoy al abrir el carrusel. |
+| Ubicación (opcional) | Mostrar el **nombre** de tu Wi‑Fi en "Red conectada" (Android lo exige para eso). Sin él se ve solo el tipo de red. | No consulta ni guarda tu ubicación. |
 | Vibración, NFC y estado de Wi‑Fi/red | Vibración suave al tocar la isla; saber si Wi‑Fi, datos y NFC están encendidos para pintar los botones. | No usan internet. |
 
 **Aviso "Revisar app con acceso total a dispositivos"**: Android lo muestra con cualquier app que use

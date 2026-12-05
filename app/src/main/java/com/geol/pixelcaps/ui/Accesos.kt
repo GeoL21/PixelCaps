@@ -86,10 +86,40 @@ fun PantallaAccesos(a: Ajustes, cambiar: Cambiar, revision: Int) {
         }
     }
 
-    Encabezado(res.getString(R.string.accesos_botones))
-    Text(res.getString(R.string.accesos_ordenar), color = c.texto2, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-    ListaBotones(a.ordenBotones, a.accesosActivos, alOrdenar = { nuevo -> cambiar { it.copy(ordenBotones = nuevo) } }) { b, si ->
-        cambiar { it.copy(accesosActivos = if (si) it.accesosActivos + b else it.accesosActivos - b) }
+    // Botones: arriba los activos (máximo 4, en el orden de la isla); debajo los disponibles.
+    val activos = a.botonesActivos
+    val disponibles = a.ordenBotones.filter { it !in activos }
+    val lleno = activos.size >= Acceso.MAX_BOTONES
+    Encabezado(res.getString(R.string.accesos_botones_contador, activos.size, Acceso.MAX_BOTONES))
+    Text(res.getString(R.string.accesos_ordenar_isla), color = c.texto2, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+    ListaOrdenable(
+        activos,
+        fila = { b -> FilaOrden(res.getString(b.nombre), res.getString(b.detalle), b.icono, activo = true, numero = activos.indexOf(b) + 1) },
+        alOrdenar = { nuevo -> cambiar { it.copy(ordenBotones = nuevo + it.ordenBotones.filter { b -> b !in nuevo }) } },
+    ) { b, _ ->
+        // Apagar: baja al principio de los disponibles (mínimo 1 botón activo).
+        if (activos.size <= 1) { aviso(ctx, R.string.accesos_minimo_boton); return@ListaOrdenable }
+        cambiar { it.copy(accesosActivos = it.accesosActivos - b, ordenBotones = (activos - b) + b + disponibles) }
+    }
+    if (disponibles.isNotEmpty()) {
+        Text(
+            res.getString(R.string.accesos_disponibles), color = c.texto2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp),
+        )
+        ListaOrdenable(
+            disponibles,
+            fila = { b ->
+                FilaOrden(
+                    res.getString(b.nombre), if (lleno) res.getString(R.string.accesos_apaga_otro) else res.getString(b.detalle), b.icono,
+                    activo = false, arrastrable = false, atenuada = lleno,
+                )
+            },
+            alOrdenar = {},
+        ) { b, _ ->
+            // Encender: sube al final de los activos (si hay lugar).
+            if (lleno) { aviso(ctx, R.string.accesos_ya_cuatro); return@ListaOrdenable }
+            cambiar { it.copy(accesosActivos = it.accesosActivos + b, ordenBotones = activos + b + (disponibles - b)) }
+        }
     }
 
     Encabezado(res.getString(R.string.accesos_isla_expandida))
@@ -176,6 +206,10 @@ private fun Concedido(si: Boolean, alConceder: () -> Unit) {
     }
 }
 
+/** Aviso breve abajo de la pantalla. */
+internal fun aviso(ctx: Context, @androidx.annotation.StringRes texto: Int) =
+    android.widget.Toast.makeText(ctx, texto, android.widget.Toast.LENGTH_SHORT).show()
+
 private fun numero(v: Float) = if (v % 1f == 0f) v.toInt().toString() else String.format(java.util.Locale.getDefault(), "%.1f", v)
 
 /** Vibra con la intensidad elegida, para que se sienta al cambiarla. */
@@ -185,78 +219,6 @@ private fun probarVibracion(ctx: Context, v: VibracionAccesos) {
     val e = if (vib.areAllPrimitivesSupported(p)) VibrationEffect.startComposition().addPrimitive(p, v.escala).compose()
     else VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
     runCatching { vib.vibrate(e) }
-}
-
-/**
- * Botones de la isla, ordenables: mantener presionada una fila y moverla. Cada uno con su
- * interruptor; el orden se refleja en la isla.
- */
-@Composable
-private fun ListaBotones(
-    orden: List<Acceso>,
-    activos: Set<Acceso>,
-    alOrdenar: (List<Acceso>) -> Unit,
-    alActivar: (Acceso, Boolean) -> Unit,
-) {
-    val res = androidx.compose.ui.platform.LocalResources.current
-    val c = LocalColores.current
-    val vista = LocalView.current
-    val lista = remember(orden) { orden.toMutableStateList() }
-    var arrastrado by remember { mutableStateOf<Acceso?>(null) }
-    var desplaz by remember { mutableFloatStateOf(0f) }
-    val altoFila = with(LocalDensity.current) { 82.dp.toPx() }
-    val ordenar by rememberUpdatedState(alOrdenar)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
-        lista.forEachIndexed { i, b ->
-            androidx.compose.runtime.key(b) {
-                val activo = b == arrastrado
-                val forma = when {
-                    lista.size == 1 -> RoundedCornerShape(20.dp)
-                    i == 0 -> RoundedCornerShape(20.dp, 20.dp, 5.dp, 5.dp)
-                    i == lista.lastIndex -> RoundedCornerShape(5.dp, 5.dp, 20.dp, 20.dp)
-                    else -> RoundedCornerShape(5.dp)
-                }
-                Row(
-                    Modifier.fillMaxWidth().height(80.dp).zIndex(if (activo) 1f else 0f)
-                        .graphicsLayer { translationY = if (activo) desplaz else 0f; scaleX = if (activo) 1.02f else 1f; scaleY = scaleX }
-                        .clip(forma)
-                        .background(if (activo) c.contenedor else c.tarjeta)
-                        .pointerInput(b) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { arrastrado = b; desplaz = 0f; vista.tic() },
-                                onDragEnd = { arrastrado = null; desplaz = 0f; ordenar(lista.toList()) },
-                                onDragCancel = { arrastrado = null; desplaz = 0f },
-                                onDrag = { ch, d ->
-                                    ch.consume()
-                                    desplaz += d.y
-                                    val idx = lista.indexOf(b)
-                                    if (desplaz > altoFila / 2 && idx < lista.lastIndex) {
-                                        lista.removeAt(idx); lista.add(idx + 1, b); desplaz -= altoFila; vista.tic()
-                                    } else if (desplaz < -altoFila / 2 && idx > 0) {
-                                        lista.removeAt(idx); lista.add(idx - 1, b); desplaz += altoFila; vista.tic()
-                                    }
-                                },
-                            )
-                        }
-                        .clickable { alActivar(b, b !in activos) }
-                        .padding(start = 10.dp, end = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(painterResource(R.drawable.tb_grip_vertical), contentDescription = null, tint = c.texto2, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    IconoTonal(b.icono)
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(res.getString(b.nombre), color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                        Text(res.getString(b.detalle), color = c.texto2, fontSize = 14.sp, lineHeight = 17.sp)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Interruptor(b in activos) { si -> alActivar(b, si) }
-                }
-                if (i < lista.lastIndex) Spacer(Modifier.height(2.dp))
-            }
-        }
-    }
 }
 
 /**

@@ -165,6 +165,9 @@ class ControlAccesos(
             datos = runCatching { ctx.getSystemService(TelephonyManager::class.java).isDataEnabled }
                 .getOrElse { Settings.Global.getInt(cr, "mobile_data", 0) == 1 },
             nfc = runCatching { NfcAdapter.getDefaultAdapter(ctx)?.isEnabled == true }.getOrDefault(false),
+            bluetooth = runCatching { ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.isEnabled == true }.getOrDefault(false),
+            ubicacion = runCatching { ctx.getSystemService(android.location.LocationManager::class.java).isLocationEnabled }.getOrDefault(false),
+            avion = Settings.Global.getInt(cr, Settings.Global.AIRPLANE_MODE_ON, 0) == 1,
             bloqueado = ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked,
         )
     }
@@ -267,6 +270,9 @@ class ControlAccesos(
         when (a) {
             Acceso.WIFI -> automata.alternar(AutomataAjustes.Interruptor.WIFI) { alCambiar(leer()) }
             Acceso.DATOS -> automata.alternar(AutomataAjustes.Interruptor.DATOS) { alCambiar(leer()) }
+            Acceso.AVION -> automata.alternar(AutomataAjustes.Interruptor.AVION) { alCambiar(leer()) }
+            Acceso.BLUETOOTH -> automata.alternar(AutomataAjustes.Interruptor.BLUETOOTH) { alCambiar(leer()) }
+            Acceso.UBICACION -> automata.alternar(AutomataAjustes.Interruptor.UBICACION) { alCambiar(leer()) }
             Acceso.WALLET -> {
                 // Segunda barrera: con el teléfono bloqueado el NFC (pagos) nunca se toca.
                 if (ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return
@@ -297,6 +303,7 @@ class ControlAccesos(
             Vibra.TOQUE -> VibrationEffect.Composition.PRIMITIVE_TICK to 1f
             Vibra.MANTENER -> VibrationEffect.Composition.PRIMITIVE_CLICK to 0.8f
             Vibra.PASO -> VibrationEffect.Composition.PRIMITIVE_TICK to 0.45f
+            Vibra.DESLIZAR -> VibrationEffect.Composition.PRIMITIVE_CLICK to 2.0f
         }
         val efecto = if (vibrador.areAllPrimitivesSupported(primitiva)) {
             VibrationEffect.startComposition().addPrimitive(primitiva, (escala * factor).coerceIn(0.05f, 1f)).compose()

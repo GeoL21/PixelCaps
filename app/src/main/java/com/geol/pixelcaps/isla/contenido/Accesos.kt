@@ -45,12 +45,16 @@ data class EstadoAccesos(
     val wifi: Boolean = false,
     val datos: Boolean = false,
     val nfc: Boolean = false,
+    val bluetooth: Boolean = false,
+    val ubicacion: Boolean = false,
+    val avion: Boolean = false,
     /** Teléfono bloqueado: Wallet (NFC, pagos) no se puede usar hasta desbloquear. */
     val bloqueado: Boolean = false,
 )
 
 /** Vibraciones de la isla expandida (la intensidad la elige el usuario). */
-enum class Vibra { TOQUE, MANTENER, PASO }
+/** DESLIZAR: cada cambio del carrusel (un toque algo más marcado que TOQUE, para notarlo con el dedo en movimiento). */
+enum class Vibra { TOQUE, MANTENER, PASO, DESLIZAR }
 
 /** Lo que los accesos piden al sistema. Lo implementa el servicio (en la vista previa no hace nada). */
 interface AccionesAccesos {
@@ -61,7 +65,7 @@ interface AccionesAccesos {
     fun volumen(pct: Float)
     fun linterna(si: Boolean, pct: Float)
     fun intensidadLinterna(pct: Float)
-    /** Wi‑Fi, datos y NFC: desde los ajustes rápidos (cierra la isla antes). */
+    /** Wi‑Fi, datos, NFC, Bluetooth, ubicación y modo avión: desde los ajustes rápidos o un panel de Android. */
     fun alternar(a: Acceso)
     fun abrirWallet()
     fun vibrar(v: Vibra)
@@ -178,7 +182,7 @@ class BarraAcceso(ctx: Context) : View(ctx) {
 /**
  * Isla expandida con accesos directos (toque en la isla en reposo, sin multimedia ni actividad):
  *  - Fila de brillo (botón automático/manual + barra) y fila de volumen (silenciar + barra).
- *  - Grupo de botones conectados: Wi‑Fi, Datos, Wallet y Linterna (en el orden elegido).
+ *  - Grupo de botones conectados: hasta 4, elegidos y ordenados por el usuario.
  * Mantener la linterna convierte la fila de brillo en la de intensidad de la linterna (3 s).
  */
 class ContenidoAccesos(
@@ -190,6 +194,8 @@ class ContenidoAccesos(
     private val alInteractuar: () -> Unit,
     /** Pide cerrar la isla (antes de abrir los ajustes rápidos o una app). */
     private val alCerrar: () -> Unit,
+    /** Mantener Bluetooth: la isla muestra los dispositivos y su batería. */
+    private val alVerBluetooth: () -> Unit = {},
 ) : Contenido() {
     private fun dp(v: Float) = v * ctx.resources.displayMetrics.density
     private val sist: AccionesAccesos? get() = acc.accesos
@@ -199,8 +205,11 @@ class ContenidoAccesos(
     private val ancho = geo.anchoAccesos(a.anchoAccesos)
     /** Debajo de la barra de estado ya no hay cámara encima: margen normal de 10 dp. */
     private val arriba = dp(10f)
+    /** Con Bluetooth entre los botones, una línea pequeña recuerda que mantenerlo muestra lo conectado. */
+    private val conPista = Acceso.BLUETOOTH in botones
     private val alto = arriba + barras.size * dp(38f) + max(0, barras.size - 1) * dp(6f) +
-        (if (botones.isNotEmpty()) (if (barras.isNotEmpty()) dp(6f) else 0f) + dp(44f) else 0f) + dp(10f)
+        (if (botones.isNotEmpty()) (if (barras.isNotEmpty()) dp(6f) else 0f) + dp(44f) else 0f) +
+        (if (conPista) dp(20f) else 0f) + dp(10f)
     /** Empieza debajo de la barra de estado (no tapa la hora ni los íconos); nace de la cámara. */
     private val disp = Disposicion(geo.centroX - ancho / 2f, geo.centroX + ancho / 2f, alto, arriba = geo.arribaAccesos)
     override val forma = Forma(ancho, alto)
@@ -296,6 +305,10 @@ class ContenidoAccesos(
     }
     private val segs = botones.mapIndexed { i, t -> Seg(t, i, botones.size) }
     private val grupo = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+    private val pista = TextView(ctx).apply {
+        gravity = Gravity.CENTER; isSingleLine = true; includeFontPadding = false
+        text = ctx.getString(R.string.accesos_pista_bluetooth)
+    }
 
     override val vista: View = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
@@ -309,6 +322,7 @@ class ContenidoAccesos(
         if (segs.isNotEmpty()) {
             addView(grupo, LinearLayout.LayoutParams(-1, dp(44f).toInt()).apply { if (filas.isNotEmpty()) topMargin = dp(6f).toInt() })
         }
+        if (conPista) addView(pista, LinearLayout.LayoutParams(-1, dp(14f).toInt()).apply { topMargin = dp(6f).toInt() })
     }
 
     // ---- Linterna en la primera fila ----
@@ -382,6 +396,9 @@ class ContenidoAccesos(
         Acceso.DATOS -> estado.datos
         Acceso.WALLET -> estado.nfc
         Acceso.LINTERNA -> estado.linterna
+        Acceso.BLUETOOTH -> estado.bluetooth
+        Acceso.UBICACION -> estado.ubicacion
+        Acceso.AVION -> estado.avion
         else -> false
     }
 
@@ -398,6 +415,9 @@ class ContenidoAccesos(
             f.barra.colores(colApagado, rellenoBarra, colAcento, pistaBarra, colTexto)
             f.barra.estiloTexto(r.tipoPrincipal, a.tamPorcentaje)
         }
+        pista.typeface = r.tipoPrincipal
+        pista.textSize = a.tamEtiqueta
+        pista.setTextColor(ColorUtils.setAlphaComponent(colTexto, 0x99))
         for (s in segs) {
             s.etiqueta.typeface = Typeface.create(r.tipoPrincipal, 700, false)
             s.etiqueta.textSize = a.tamEtiqueta
@@ -406,6 +426,9 @@ class ContenidoAccesos(
                     Acceso.WIFI -> R.string.etiqueta_wifi
                     Acceso.DATOS -> R.string.etiqueta_datos
                     Acceso.WALLET -> R.string.etiqueta_wallet
+                    Acceso.BLUETOOTH -> R.string.etiqueta_bluetooth
+                    Acceso.UBICACION -> R.string.etiqueta_ubicacion
+                    Acceso.AVION -> R.string.etiqueta_avion
                     else -> R.string.etiqueta_linterna
                 },
             )
@@ -455,6 +478,9 @@ class ContenidoAccesos(
                     estado = when (g.tipo) {
                         Acceso.WIFI -> estado.copy(wifi = !estado.wifi)
                         Acceso.DATOS -> estado.copy(datos = !estado.datos)
+                        Acceso.BLUETOOTH -> estado.copy(bluetooth = !estado.bluetooth)
+                        Acceso.UBICACION -> estado.copy(ubicacion = !estado.ubicacion)
+                        Acceso.AVION -> estado.copy(avion = !estado.avion)
                         else -> estado.copy(nfc = !estado.nfc)
                     }
                     pintar(true)
@@ -487,6 +513,7 @@ class ContenidoAccesos(
                 }
                 pintar(true)
             }
+            Acceso.BLUETOOTH -> { s.vibrar(Vibra.MANTENER); alVerBluetooth() }
             else -> Unit
         }
     }

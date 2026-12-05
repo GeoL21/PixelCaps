@@ -9,3 +9,4 @@ herramientas/*.zip
 !fuentes/**
 .idea/
 salidas/
+bosquejos/

@@ -23,8 +23,8 @@ android {
         targetSdk = 37
         manifestPlaceholders["etiquetaApp"] = "@string/app_nombre"
         manifestPlaceholders["etiquetaServicio"] = "@string/servicio_accesibilidad"
-        versionCode = 11
-        versionName = "2.2.0"
+        versionCode = 12
+        versionName = "2.2.1"
     }
 
     signingConfigs {

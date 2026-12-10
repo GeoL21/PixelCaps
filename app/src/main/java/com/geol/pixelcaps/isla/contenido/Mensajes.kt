@@ -328,7 +328,8 @@ class TarjetaMensaje(
             resultado.isVisible -> alCerrar()
             dentro(responder, vista, x, y, extra) -> actual?.let(alResponder)
             dentro(leer, vista, x, y, extra) -> alLeer()
-            else -> alCerrar()
+            // Toque en cualquier otro lugar de la tarjeta: abre el chat en la app (como la notificación).
+            else -> actual?.takeIf { it.abrir != null }?.let(alAbrirChat) ?: alCerrar()
         }
     }
 }

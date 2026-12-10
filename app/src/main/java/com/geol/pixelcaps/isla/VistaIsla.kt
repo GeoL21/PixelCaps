@@ -75,6 +75,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     private var siguientes: List<View> = emptyList()
     private var fundidoPendiente = false
     private var iniIzq = 0f; private var iniDer = 0f; private var iniAlto = 0f; private var iniBurbuja = 0f; private var iniSup = 0f
+    /** Tope del radio: va de [iniTope] a [finTope] al mismo ritmo que el alto (sin saltos). */
+    private var iniTope = -1f; private var finTope = -1f; private var finAlto = 0f; private var topeActual = -1f
 
     private val iniciarMorph = Runnable { fundiendo = false; morph() }
     private val finFundido = Runnable { fundiendo = false; correrPendiente() }
@@ -166,7 +168,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         val d = destino ?: return
         val extra = d.ancho * 0.05f
         val vuelta = d
-        mostrar(Disposicion(d.izq - extra, d.der + extra, d.alto * 1.06f, d.burbuja, elastico = true), actuales)
+        mostrar(Disposicion(d.izq - extra, d.der + extra, d.alto * 1.06f, d.burbuja, elastico = true, radioMax = d.radioMax), actuales)
         postDelayed({ if (destino !== vuelta) mostrar(vuelta, actuales) }, 120)
     }
 
@@ -263,6 +265,9 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         actuales = siguientes
 
         iniIzq = izq; iniDer = der; iniAlto = alto; iniBurbuja = burbuja; iniSup = sup
+        iniTope = if (topeActual < 0f) geo.radioTarjeta else topeActual
+        finTope = d.radioMax ?: geo.radioTarjeta
+        finAlto = d.alto
         fundidoPendiente = nuevos.isNotEmpty()
         pendientesDeEntrar = nuevos
         val elastico = d.elastico
@@ -486,7 +491,10 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     private var colorPuntos = 0xFFFFFFFF.toInt()
 
     private fun actualizarForma() {
-        val r = min(alto * 0.5f, geo.radioTarjeta)
+        val t = if (kotlin.math.abs(finAlto - iniAlto) < 0.5f) 1f else ((alto - iniAlto) / (finAlto - iniAlto)).coerceIn(0f, 1f)
+        val tope = if (finTope < 0f) geo.radioTarjeta else iniTope + (finTope - iniTope) * t
+        topeActual = tope
+        val r = min(alto * 0.5f, tope)
         val b = burbuja.coerceAtLeast(0f)
         val radioB = geo.diametroBurbuja / 2f * b
         // La burbuja nace en el borde derecho de la pastilla y se separa mientras crece.

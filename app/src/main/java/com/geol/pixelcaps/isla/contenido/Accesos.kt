@@ -211,7 +211,12 @@ class ContenidoAccesos(
         (if (botones.isNotEmpty()) (if (barras.isNotEmpty()) dp(6f) else 0f) + dp(44f) else 0f) +
         (if (conPista) dp(20f) else 0f) + dp(10f)
     /** Empieza debajo de la barra de estado (no tapa la hora ni los íconos); nace de la cámara. */
-    private val disp = Disposicion(geo.centroX - ancho / 2f, geo.centroX + ancho / 2f, alto, arriba = geo.arribaAccesos)
+    // Borde concéntrico: margen interior (10 dp) + radio de los botones de la orilla (cápsulas de 44 dp),
+    // para que la separación entre lo de adentro y el borde de la isla sea pareja también en las esquinas.
+    private val disp = Disposicion(
+        geo.centroX - ancho / 2f, geo.centroX + ancho / 2f, alto, arriba = geo.arribaAccesos,
+        radioMax = dp(10f) + dp(if (botones.isNotEmpty()) 22f else 19f),
+    )
     override val forma = Forma(ancho, alto)
     override fun disposicion(g: Geometria): Disposicion = disp
 

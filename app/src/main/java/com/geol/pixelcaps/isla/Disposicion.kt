@@ -18,6 +18,11 @@ class Disposicion(
     val arriba: Float? = null,
     /** Sin rebote (amortiguación crítica): para el final al ocultarse sobre la cámara. */
     val sinRebote: Boolean = false,
+    /**
+     * Radio máximo de las esquinas (px); null = el de las tarjetas. Sirve para que el borde sea
+     * concéntrico con lo de adentro: radio = margen interior + radio de los elementos de la orilla.
+     */
+    val radioMax: Float? = null,
 ) {
     val ancho get() = der - izq
 }

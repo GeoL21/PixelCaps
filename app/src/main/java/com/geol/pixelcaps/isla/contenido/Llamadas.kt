@@ -140,7 +140,8 @@ class TarjetaLlamada(ctx: Context, geo: Geometria, private val acc: Acciones, pr
                 if (a != null && acc.enviar(a)) { altavozActivo = !altavozActivo; pintarAltavoz() } else acc.enviar(l.abrir)
             }
             enDer(x, y) -> acc.enviar(l.colgar ?: l.abrir)
-            else -> alCompactar()
+            // Toque fuera de los botones: abre la pantalla de la llamada (WhatsApp, Telegram o el teléfono).
+            else -> { acc.enviar(l.abrir); alCompactar() }
         }
     }
 

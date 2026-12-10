@@ -163,7 +163,7 @@ internal class AnchoElastico(
         val ancho = necesario.coerceIn(base.ancho, maximo)
         val cambio = kotlin.math.abs(ancho - actual.ancho) > 0.5f
         if (cambio) {
-            actual = com.geol.pixelcaps.isla.Disposicion(geo.centroX - ancho / 2f, geo.centroX + ancho / 2f, base.alto, elastico = base.elastico)
+            actual = com.geol.pixelcaps.isla.Disposicion(geo.centroX - ancho / 2f, geo.centroX + ancho / 2f, base.alto, elastico = base.elastico, radioMax = base.radioMax)
             lado = ((ancho - geo.huecoCamara) / 2f - borde).toInt()
             val m = ((maximo - ancho) / 2f).toInt() + borde
             (izquierda.layoutParams as? android.widget.FrameLayout.LayoutParams)?.apply { width = lado; leftMargin = m }

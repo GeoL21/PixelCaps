@@ -231,7 +231,11 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         )
         tarjetaMensaje = com.geol.pixelcaps.isla.contenido.TarjetaMensaje(
             ctx, geo, alResponder = { iniciarRespuesta(it) }, alLeer = { marcarLeido() },
-            alAbrirChat = { m -> resultado = null; manejador.removeCallbacks(cerrarResultado); acc.vibrar(false); acc.enviar(m.abrir); refrescar() },
+            alAbrirChat = { m ->
+                resultado = null; manejador.removeCallbacks(cerrarResultado)
+                manejador.removeCallbacks(cerrarMensaje); mensajeAbierto = false
+                acc.vibrar(false); acc.enviar(m.abrir); refrescar()
+            },
             alCerrar = { cerrarMensajeYa() },
         )
         tarjetaRespuesta = com.geol.pixelcaps.isla.contenido.TarjetaRespuesta(

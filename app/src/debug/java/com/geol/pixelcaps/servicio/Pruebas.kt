@@ -18,6 +18,7 @@ import org.json.JSONObject
  *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --es velocidad suave|normal|rapido
  *   adb shell "am broadcast -a com.geol.pixelcaps.PRUEBA --es ajustes '{\"ondaAltura\":5}'"
  *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --ez restaurar true
+ *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --es mensaje "Laura|¿Ya saliste?"
  */
 object Pruebas {
     private const val ACCION = "com.geol.pixelcaps.PRUEBA"
@@ -45,6 +46,8 @@ object Pruebas {
                 if (i.getBooleanExtra("restaurar", false)) s.pruebaAjustes { Ajustes.POR_DEFECTO }
                 if (i.getBooleanExtra("info", false)) Log.i("PixelCaps", "Diagnóstico: ${s.diagnostico()}")
                 i.getStringExtra("estado")?.let { s.probar(it) }
+                // Mensaje simulado tipo WhatsApp (con respuesta): --es mensaje "Nombre|texto"
+                i.getStringExtra("mensaje")?.let { MensajePrueba.publicar(c, it) }
             }
         }
         s.registerReceiver(receptor, IntentFilter(ACCION), Context.RECEIVER_EXPORTED)

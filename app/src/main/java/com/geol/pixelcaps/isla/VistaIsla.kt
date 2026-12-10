@@ -352,7 +352,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     /** Isla oculta y quieta: la zona de la cámara recibe toques solo si hay accesos. */
     fun colocarZonaReposo() {
         val z = zonaReposo
-        if (z != null) ventana.ajustar(z) else ventana.reposo()
+        if (z != null) ventana.ajustar(z, reposo = true) else ventana.reposo()
     }
 
     /**

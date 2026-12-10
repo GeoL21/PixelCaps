@@ -61,6 +61,8 @@ class Llamada(
     val foto: android.graphics.drawable.Icon? = null,
     /** App de la llamada (teléfono, WhatsApp, Telegram…). */
     val paquete: String = "",
+    /** Acción "Altavoz" de la notificación de llamada en curso, si la trae. */
+    val altavoz: PendingIntent? = null,
 ) : Actividad {
     override val tipo get() = TipoEstado.LLAMADA
 }

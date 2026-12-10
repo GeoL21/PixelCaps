@@ -43,8 +43,9 @@ object Centro {
         activas?.forEach { seguro { LectorNotificaciones.procesar(it, a, inicial = true, paqueteFrente) } }
     }
 
-    fun publicada(sbn: StatusBarNotification) {
-        arbitro?.let { seguro { LectorNotificaciones.procesar(sbn, it, inicial = false, paqueteFrente) } }
+    fun publicada(sbn: StatusBarNotification, ranking: android.service.notification.NotificationListenerService.RankingMap? = null) {
+        revisarDoble(sbn, ranking)
+        arbitro?.let { seguro { LectorNotificaciones.procesar(sbn, it, inicial = false, paqueteFrente, ranking) } }
         // El reproductor actualizó su notificación (a veces trae la carátula antes que la sesión).
         if (sbn.notification.extras.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION)) musica?.reevaluar()
     }
@@ -60,6 +61,46 @@ object Centro {
             s.packageName == paquete && x.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION) &&
                 x.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() == titulo
         }?.notification?.getLargeIcon()
+    }
+
+    /**
+     * ¿Sale doble? Solo apps elegidas en "Todo en la isla": mensajes y llamadas ENTRANTES (la
+     * notificación de llamada en curso no tiene ventana emergente). Solo se mira el canal.
+     */
+    private fun revisarDoble(sbn: StatusBarNotification, ranking: android.service.notification.NotificationListenerService.RankingMap?) {
+        val l = lector ?: return
+        val a = com.geol.pixelcaps.config.Config.actual
+        val n = sbn.notification
+        val x = n.extras
+        val app = if (n.category == android.app.Notification.CATEGORY_CALL || x.containsKey("android.callType")) {
+            val tipo = x.getInt("android.callType", 0)
+            if (tipo == 1 || tipo == 3 || (tipo == 0 && n.fullScreenIntent != null)) com.geol.pixelcaps.config.AppIsla.LLAMADAS else return
+        } else {
+            if ((n.flags and (android.app.Notification.FLAG_GROUP_SUMMARY or android.app.Notification.FLAG_ONGOING_EVENT)) != 0) return
+            com.geol.pixelcaps.config.AppIsla.mensajesDe(sbn.packageName) ?: return
+        }
+        if (!a.enIsla(app)) return
+        seguro { RevisionDoble.observar(l, app, sbn, ranking) }
+    }
+
+    /** Cambió el Ranking (por ejemplo, el usuario apagó "Mostrar en pantalla"): se revisa al momento. */
+    fun rankingCambio(ranking: android.service.notification.NotificationListenerService.RankingMap?) {
+        val l = lector ?: return
+        val activas = runCatching { l.activeNotifications }.getOrNull() ?: return
+        for (s in activas) revisarDoble(s, ranking)
+    }
+
+    /** Revisa ya las notificaciones que están en la cortina (al volver a Ajustes → Notificaciones). */
+    fun revisarActivas() {
+        val l = lector ?: return
+        rankingCambio(runCatching { l.currentRanking }.getOrNull() ?: return)
+    }
+
+    /** Cambió el modo de notificaciones o las apps elegidas. */
+    fun cambioModo() {
+        val a = arbitro ?: return
+        LectorNotificaciones.cambioModo(a)
+        recargar()
     }
 
     fun quitada(sbn: StatusBarNotification) {

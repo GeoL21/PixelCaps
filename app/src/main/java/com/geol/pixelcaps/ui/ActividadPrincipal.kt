@@ -68,6 +68,7 @@ class ActividadPrincipal : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val flujo = Almacen.flujo(this)
+        volverStock(intent)
         val cambiar: Cambiar = { f -> lifecycleScope.launch { Almacen.cambiar(this@ActividadPrincipal, f) } }
         setContent {
             val ajustes by flujo.collectAsState(initial = Config.actual)
@@ -92,6 +93,23 @@ class ActividadPrincipal : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         revision++
+        com.geol.pixelcaps.servicio.AvisoSeguridad.revisar(this)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        volverStock(intent)
+    }
+
+    /** "Volver a Stock" desde el aviso de seguridad. */
+    private fun volverStock(i: android.content.Intent?) {
+        if (i?.getBooleanExtra(com.geol.pixelcaps.servicio.AvisoSeguridad.EXTRA_STOCK, false) != true) return
+        i.removeExtra(com.geol.pixelcaps.servicio.AvisoSeguridad.EXTRA_STOCK)
+        lifecycleScope.launch {
+            Almacen.cambiar(this@ActividadPrincipal) { it.copy(modoNotificaciones = com.geol.pixelcaps.config.ModoNotificaciones.STOCK) }
+            com.geol.pixelcaps.servicio.AvisoSeguridad.revisar(this@ActividadPrincipal)
+        }
     }
 }
 
@@ -99,6 +117,7 @@ private enum class Seccion(@androidx.annotation.StringRes val titulo: Int) {
     ESTADOS(R.string.sec_estados), COLORES(R.string.sec_colores), TIEMPOS(R.string.sec_tiempos),
     PRIORIDAD(R.string.sec_prioridad), POSICION(R.string.sec_posicion), PERMISOS(R.string.sec_permisos), RESPALDO(R.string.sec_respaldo), ACCESOS(R.string.sec_accesos),
     CARRUSEL(R.string.sec_carrusel),
+    NOTIFICACIONES(R.string.sec_notificaciones),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -178,6 +197,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                             Seccion.RESPALDO -> PantallaRespaldo(a, cambiar)
                             Seccion.ACCESOS -> PantallaAccesos(a, cambiar, revision)
                             Seccion.CARRUSEL -> PantallaCarrusel(a, cambiar, revision)
+                            Seccion.NOTIFICACIONES -> PantallaNotificaciones(a, cambiar, revision)
                         }
                     }
                 }
@@ -238,13 +258,18 @@ private fun Inicio(
         }
         Encabezado(res.getString(R.string.grupo_comportamiento))
         Grupo {
-            FilaNavegar(res.getString(R.string.sec_estados), res.getQuantityString(R.plurals.estados_activos, a.habilitados.size, a.habilitados.size), R.drawable.tb_apps) { ir(Seccion.ESTADOS) }
+            FilaNavegar(res.getString(R.string.sec_estados), (a.habilitados - com.geol.pixelcaps.estado.TipoEstado.MENSAJES).size.let { n -> res.getQuantityString(R.plurals.estados_activos, n, n) }, R.drawable.tb_apps) { ir(Seccion.ESTADOS) }
             FilaNavegar(res.getString(R.string.sec_tiempos), res.getString(R.string.inicio_tiempos_detalle, segundos(a.avisosMs.toFloat()), res.getString(nombreVelocidad(a.velocidad))), R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
             FilaNavegar(res.getString(R.string.sec_prioridad), res.getString(R.string.inicio_prioridad_detalle, res.getString(a.orden.first().nombre)), R.drawable.tb_arrows_sort) { ir(Seccion.PRIORIDAD) }
             val nAccesos = a.accesosActivos.size
             FilaNavegar(res.getString(R.string.sec_accesos), res.getQuantityString(R.plurals.estados_activos, nAccesos, nAccesos), R.drawable.tb_adjustments_horizontal) { ir(Seccion.ACCESOS) }
             val nDatos = remember(a.datosActivos, revision) { a.datosActivos.count { com.geol.pixelcaps.config.PermisosDatos.listo(ctx, it) } }
             FilaNavegar(res.getString(R.string.sec_carrusel), res.getQuantityString(R.plurals.carrusel_datos, nDatos, nDatos), R.drawable.tb_carousel_horizontal) { ir(Seccion.CARRUSEL) }
+            FilaNavegar(
+                res.getString(R.string.sec_notificaciones),
+                res.getString(if (a.modoNotificaciones == com.geol.pixelcaps.config.ModoNotificaciones.ISLA) R.string.notif_modo_isla else R.string.notif_modo_stock),
+                R.drawable.tb_messages,
+            ) { ir(Seccion.NOTIFICACIONES) }
         }
         Encabezado(res.getString(R.string.grupo_sistema))
         Grupo {

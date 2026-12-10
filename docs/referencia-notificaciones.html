@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelCaps notificaciones</title>
+<meta name="claude:search" content="Simulador interactivo de la isla de PixelCaps que muestra cómo llegarían los mensajes de WhatsApp y Telegram dentro de la isla dinámica de un Pixel. Se cambia entre modo Stock y Todo en la isla, se envían mensajes de prueba y se ve el arreglo guiado de la notificación doble. Parecido a la Dynamic Island del iPhone con estilo Material You oscuro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;700&family=Roboto+Flex:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+/* VOICE: tranquilo, de producto Pixel · IDEA: el teléfono es el banco de pruebas
+   PICTURE: un Pixel con su isla viva · COLOUR: negro AMOLED, lila #CFBEF7, verde WA, azul TG
+   TYPE: Google Sans Flex · LAYOUT: teléfono a la izquierda, controles a la derecha; apilado en móvil */
+:root{color-scheme:light dark;--bg:light-dark(#f3eff7,#0e0d10);--ink:light-dark(#1d1b20,#ece8f1);--mute:light-dark(#625f69,#a9a5b0);--card:light-dark(#ffffff,#1a191d);--line:light-dark(#e2dce9,#2b2930);--lil:#CFBEF7;--lilInk:#21182f;--wa:#25D366;--tg:#2AABEE}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Google Sans Flex","Roboto Flex",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--lil);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+.sub{color:var(--mute);margin:0 0 24px;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}}
+</style>
+<div class="wrap">
+<h1>Mensajes que llegan solo a la isla</h1>
+<p class="sub">Envía mensajes de prueba y compara los dos modos. En “Todo en la isla”, la primera vez sale doble hasta que la isla te guía a quitar la ventana emergente.</p>
+<div class="grid">
+
+<style>
+.phone{width:100%;max-width:380px;aspect-ratio:9/19;border-radius:46px;background:#000;padding:10px;box-shadow:0 20px 50px #0004}
+.screen{position:relative;height:100%;border-radius:38px;overflow:hidden;background:radial-gradient(120% 80% at 20% 10%,#4b3a6e 0%,#231a35 45%,#0c0a12 100%)}
+.sb{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;color:#fff;font-size:14px;font-weight:500;z-index:1}
+.sb i{font-size:15px;margin-left:4px}
+.clock{position:absolute;left:0;right:0;top:34%;text-align:center;color:#ece4ff}
+.clock b{display:block;font-size:72px;font-weight:400;line-height:1}
+.clock span{font-size:15px;opacity:.8}
+.isla{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:112px;height:34px;background:#000;border-radius:20px;z-index:5;overflow:hidden;color:#fff;transition:width .42s cubic-bezier(.2,.9,.25,1.15),height .42s cubic-bezier(.2,.9,.25,1.15),border-radius .42s;cursor:pointer}
+.isla .cam{position:absolute;top:8px;left:50%;margin-left:-9px;width:18px;height:18px;border-radius:50%;background:#16151a;box-shadow:inset 0 0 0 3px #0a0a0c;transition:opacity .2s}
+.isla.compact{width:236px}
+.isla.big{width:calc(100% - 16px);height:150px;border-radius:38px}
+.isla.big .cam{opacity:0}
+.isla.big.tall{height:216px}
+.rin{display:flex;gap:8px;margin-top:10px;align-items:center}
+.rin input{flex:1;height:44px;border-radius:22px;border:0;background:#28262c;color:#fff;padding:0 16px;font:inherit;font-size:16px;outline:none}
+.rin input:focus{box-shadow:0 0 0 2px var(--lil)}
+.rin input.err{box-shadow:0 0 0 2px #e5484d}
+.rin .snd{width:44px;height:44px;border-radius:22px;border:0;background:var(--lil);color:var(--lilInk);font-size:20px;display:grid;place-items:center;flex:none}
+.chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
+.chips button{flex:none;height:32px;padding:0 14px;border-radius:16px;border:1px solid #3a3842;background:transparent;color:#e8e6ec;font-size:14px}
+.x{position:absolute;top:14px;right:16px;width:32px;height:32px;border-radius:16px;border:0;background:#28262c;color:#bdb8c6;font-size:16px;display:grid;place-items:center}
+.sent{display:flex;align-items:center;justify-content:center;gap:10px;height:100%;font-weight:500;font-size:17px}
+.sent b{width:30px;height:30px;border-radius:50%;background:#1FAA59;display:grid;place-items:center;font-size:18px}
+.cmp,.exp{position:absolute;inset:0;opacity:0;transition:opacity .2s;pointer-events:none}
+.isla.compact .cmp,.isla.big .exp{opacity:1;transition-delay:.18s;pointer-events:auto}
+.cmp{display:flex;align-items:center;justify-content:space-between;padding:0 10px}
+.badge{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:15px;color:#fff}
+.cnt{min-width:24px;height:22px;padding:0 7px;border-radius:11px;background:var(--lil);color:var(--lilInk);font-size:13px;font-weight:700;display:grid;place-items:center}
+.exp{padding:16px 18px 14px}
+.top{display:flex;gap:12px;align-items:center}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;color:var(--lilInk);background:var(--lil);position:relative;flex:none}
+.av .badge{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;font-size:12px;box-shadow:0 0 0 3px #000}
+.who{flex:1}
+.who b{display:block;font-size:16px;line-height:1.2}
+.who span{display:block;color:#bdb8c6;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.when{color:#8e8a96;font-size:13px;align-self:flex-start}
+.acts{display:flex;gap:6px;margin-top:12px}
+.acts button{flex:1;height:36px;border:0;border-radius:18px;background:#28262c;color:#fff;font-size:14px;font-weight:500}
+.acts button.pri{background:var(--lil);color:var(--lilInk)}
+.acts button.red{background:#e5484d;color:#fff}.acts button.grn{background:#1FAA59;color:#fff}
+.tm{color:#3ddc84;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;padding-right:4px}
+.more{color:#a9a5b0;font-size:13px;margin-left:6px}
+.hu{position:absolute;top:172px;left:10px;right:10px;background:#2b2931;color:#fff;border-radius:24px;padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(-24px);opacity:0;visibility:hidden;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s,visibility 0s .45s;z-index:4;box-shadow:0 8px 24px #0006}
+.hu.on{transform:none;opacity:1;visibility:visible;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s,visibility 0s}
+.hu .who span{-webkit-line-clamp:1}
+.hu small{position:absolute;top:-9px;right:14px;background:#e5484d;color:#fff;font-size:11px;font-weight:700;padding:1px 8px;border-radius:9px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1d1b20;color:#fff;border-radius:28px 28px 0 0;padding:18px 18px 26px;transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.9,.25,1);z-index:6}
+.sheet.on{transform:none}
+.sheet h3{margin:0 0 2px;font-size:18px;font-weight:500}
+.sheet p{margin:0 0 14px;color:#a9a5b0;font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #2f2d34;font-size:15px}
+.row small{display:block;color:#8e8a96;font-size:13px}
+.sw{width:52px;height:32px;border-radius:16px;border:0;background:var(--lil);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:24px;width:24px;height:24px;border-radius:50%;background:var(--lilInk);transition:left .2s}
+.sw.off{background:#3a3842;box-shadow:inset 0 0 0 2px #8e8a96}.sw.off::after{left:6px;width:16px;height:16px;top:8px;background:#8e8a96}
+.hint{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;color:#d8d0ea;font-size:13px;opacity:.85}
+</style>
+<div class="phone" aria-label="Simulación del teléfono">
+ <div class="screen" id="screen">
+  <div class="sb"><span>6:20</span><span><i class="ti ti-wifi"></i><i class="ti ti-antenna-bars-5"></i><i class="ti ti-battery-3"></i></span></div>
+  <div class="isla" id="isla" role="button" tabindex="0" aria-label="Isla">
+   <div class="cam"></div>
+   <div class="cmp" id="cmp"></div>
+   <div class="exp" id="exp"></div>
+  </div>
+  <div class="hu" id="hu"></div>
+  <div class="clock"><b>6:20</b><span>miércoles, 9 de diciembre</span></div>
+  <div class="sheet" id="sheet"></div>
+  <div class="hint" id="hint">Toca la isla para abrir o cerrar</div>
+ </div>
+</div>
+
+<style>
+.panel{display:grid;gap:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px}
+.box h2{font-size:17px;margin:0 0 10px;font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:22px;padding:4px;gap:4px}
+.seg button{height:44px;border:0;border-radius:18px;background:transparent;color:var(--ink);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--lil);color:var(--lilInk)}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.send{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.send button{height:48px;border-radius:24px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px}
+.send i{font-size:20px}
+.chk{list-style:none;margin:0;padding:0}
+.chk li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.chk li:first-child{border-top:0}
+.chk .st{flex:1;font-size:15px}.chk .st small{display:block;color:var(--mute);font-size:13px}
+.chk button{height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--lil);color:var(--lilInk);font-weight:500}
+.ok{color:#1f9d55;font-weight:700;font-size:14px;display:flex;gap:6px;align-items:center}.ok b{width:26px;height:26px;border-radius:50%;background:#1FAA59;color:#fff;display:grid;place-items:center;font-size:16px}
+.reset{justify-self:start;background:none;border:0;color:var(--mute);text-decoration:underline;padding:8px 0}
+.sample{color:var(--mute);font-size:13px}
+</style>
+<div class="panel">
+ <div class="box">
+  <h2>Modo de notificaciones</h2>
+  <div class="seg" role="group" aria-label="Modo">
+   <button id="mStock" aria-pressed="false">Stock</button>
+   <button id="mIsla" aria-pressed="true">Todo en la isla</button>
+  </div>
+  <p class="note" id="modeNote"></p>
+ </div>
+ <div class="box">
+  <h2>Enviar mensaje de prueba</h2>
+  <div class="send">
+   <button id="sWa"><i class="ti ti-brand-whatsapp" style="color:var(--wa)"></i>WhatsApp</button>
+   <button id="sTg"><i class="ti ti-brand-telegram" style="color:var(--tg)"></i>Telegram</button>
+   <button id="sCall"><i class="ti ti-phone-call" style="color:#1FAA59"></i>Llamada</button>
+   <button id="sBurst"><i class="ti ti-messages"></i>Ráfaga de 3</button>
+  </div>
+  <p class="sample">Nombres y mensajes de ejemplo.</p>
+ </div>
+ <div class="box">
+  <h2>Revisión de notificación doble</h2>
+  <ul class="chk" id="chk"></ul>
+ </div>
+ <button class="reset" id="reset">Reiniciar prueba</button>
+</div>
+</div>
+</div>
+
+<script>
+{
+const APPS={
+ wa:{name:'WhatsApp',icon:'ti-brand-whatsapp',color:'var(--wa)',canal:'Mensajes'},
+ tg:{name:'Telegram',icon:'ti-brand-telegram',color:'var(--tg)',canal:'Chats privados'},
+ call:{name:'Llamadas',icon:'ti-phone',color:'#1FAA59',canal:'Llamadas entrantes'}
+};
+const CALLERS=['Carlos','Mamá','Laura','Andrés'];let call=null,callTick=null,ci=0;
+const MSGS={
+ wa:[['Laura','¿Ya saliste? Te espero en la entrada'],['Grupo PixelCaps','Carlos: la nueva versión va muy fluida'],['Mamá','Acuérdate de traer el pan'],['Andrés','Mañana cambio de turno, ¿me cubres?']],
+ tg:[['Canal PixelCaps','Nueva beta disponible en GitHub'],['Diego','Te mandé el video de la isla'],['Sofía','Jajaja quedó brutal ese diseño'],['Grupo Pixel','¿Alguien probó Android 16 QPR?']]
+};
+const $=id=>document.getElementById(id);
+const isla=$('isla'),cmp=$('cmp'),exp=$('exp'),hu=$('hu'),sheet=$('sheet');
+let mode='isla',fixed={wa:false,tg:false,call:false},tipShown={wa:false,tg:false,call:false},queue=[],cur=null,timer=null,huTimer=null,idx={wa:0,tg:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ini=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const badge=(a,size)=>`<span class="badge" style="background:${APPS[a].color}"><i class="ti ${APPS[a].icon}"></i></span>`;
+
+function setState(s,tall){isla.classList.toggle('compact',s==='compact');isla.classList.toggle('big',s==='big');isla.classList.toggle('tall',!!tall);isla.dataset.s=s}
+const SUG=['Ok','Ya voy','Te llamo luego'];
+function renderReply(m){
+ clearTimeout(timer);cur={reply:m};
+ exp.innerHTML=`<button class="x" data-a="cancel" aria-label="Cancelar"><i class="ti ti-x"></i></button><div class="top"><div class="av">${esc(ini(m.who))}${badge(m.app)}</div>
+ <div class="who" style="padding-right:36px"><b>${esc(m.who)}</b><span style="-webkit-line-clamp:1">${esc(m.text)}</span></div></div>
+ <div class="chips">${SUG.map(t=>`<button data-a="sug" data-t="${t}">${t}</button>`).join('')}</div>
+ <form class="rin" id="rin"><input id="rtxt" placeholder="Responder a ${esc(m.who)}" autocomplete="off" aria-label="Escribe tu respuesta"><button class="snd" data-a="send" aria-label="Enviar"><i class="ti ti-send"></i></button></form>`;
+ setState('big',true);
+ const f=$('rin'),i=$('rtxt');f.onsubmit=e=>{e.preventDefault();sendReply(i.value)};i.oninput=()=>{i.classList.remove('err');i.placeholder='Responder a '+m.who};
+ setTimeout(()=>i.focus({preventScroll:true}),450);
+}
+function sendReply(t){
+ const i=$('rtxt');t=(t||'').trim();
+ if(!t){i.classList.add('err');i.placeholder='Escribe un mensaje primero';i.focus();return}
+ const m=cur.reply;i.blur();
+ exp.innerHTML=`<div class="sent"><b><i class="ti ti-check"></i></b>Enviado a ${esc(m.who)}</div>`;setState('big');
+ queue=queue.filter(q=>!(q.app===m.app&&q.who===m.who));cur=null;
+ setTimeout(()=>renderCompact(),1300);
+}
+const fmt=ms=>{const t=Math.floor(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function renderCompact(){
+ if(call&&call.st==='ring'){cur={call:1};renderCall();return}
+ if(call&&call.st==='on'){cmp.innerHTML=`${badge('call')}<span class="tm" id="tm">${fmt(Date.now()-call.t0)}</span>`;setState('compact');return}
+ if(!queue.length){setState('rest');return}
+ const last=queue[queue.length-1];
+ cmp.innerHTML=`${badge(last.app)}<span class="cnt">${queue.length}</span>`;
+ setState('compact');
+}
+function renderMsg(m){
+ const extra=queue.length>1?`<span class="more">+${queue.length-1} más</span>`:'';
+ exp.innerHTML=`<div class="top"><div class="av">${esc(ini(m.who))}${badge(m.app)}</div>
+ <div class="who"><b>${esc(m.who)}${extra}</b><span>${esc(m.text)}</span></div><div class="when">ahora</div></div>
+ <div class="acts"><button class="pri" data-a="reply">Responder</button><button data-a="read">Marcar como leído</button></div>`;
+ setState('big');
+}
+function renderTip(app){
+ exp.innerHTML=`<div class="top"><div class="av" style="background:#e5484d;color:#fff"><i class="ti ti-copy" style="font-size:22px"></i></div>
+ <div class="who"><b>¿Ves la notificación doble?</b><span>${app==='call'?'El teléfono todavía muestra su ventana de llamada.':APPS[app].name+' todavía muestra su ventana emergente.'}</span></div></div>
+ <div class="acts"><button class="pri" data-a="fix" data-app="${app}">Arreglar</button><button data-a="later">Ahora no</button></div>`;
+ setState('big');
+}
+function renderCall(){
+ const ring=call.st==='ring';
+ exp.innerHTML=`<div class="top"><div class="av">${esc(ini(call.who))}${badge('call')}</div>
+ <div class="who"><b>${esc(call.who)}</b><span>${ring?'Llamada entrante · celular':'En llamada · <span id="tm2">'+fmt(Date.now()-call.t0)+'</span>'}</span></div></div>
+ <div class="acts">${ring?'<button class="red" data-a="hang">Rechazar</button><button class="grn" data-a="answer">Contestar</button>':'<button data-a="spk">Altavoz</button><button class="red" data-a="hang">Colgar</button>'}</div>`;
+ setState('big');
+}
+function arriveCall(){
+ if(call)return;
+ call={who:CALLERS[ci++%CALLERS.length],st:'ring'};clearTimeout(timer);
+ const m={app:'call',who:call.who,text:'Llamada entrante'};
+ if(mode==='stock'){headsUp(m);call=null;return}
+ if(!fixed.call)headsUp(m,true);
+ cur={call:1};renderCall();
+}
+function endCall(){
+ call=null;clearInterval(callTick);hu.classList.remove('on');cur=null;
+ if(!fixed.call&&!tipShown.call){cur={tip:'call'};renderTip('call');return}
+ renderCompact();
+}
+function autoCollapse(ms){clearTimeout(timer);timer=setTimeout(()=>{if(isla.dataset.s==='big'&&!cur?.tip&&!cur?.reply&&!call)renderCompact()},ms)}
+
+function headsUp(m,keep){
+ hu.innerHTML=`<div class="av">${esc(ini(m.who))}${badge(m.app)}</div><div class="who"><b>${esc(m.who)}</b><span>${esc(m.text)}</span></div>${mode==='isla'?'<small>doble</small>':''}`;
+ hu.classList.add('on');clearTimeout(huTimer);if(!keep)huTimer=setTimeout(()=>hu.classList.remove('on'),3200);
+}
+function arrive(app){
+ const list=MSGS[app],[who,text]=list[idx[app]++%list.length];
+ const m={app,who,text};
+ if(mode==='stock'){headsUp(m);return}
+ if(!fixed[app])headsUp(m);
+ queue.push(m);
+ if(call||(cur&&cur.reply)){return}
+ cur=m;renderMsg(m);autoCollapse(4200);
+ if(!fixed[app]&&!tipShown[app]){setTimeout(()=>{if(!call&&!(cur&&cur.reply)&&!fixed[app]&&!tipShown[app]){cur={tip:app};renderTip(app)}},4600)}
+}
+function openSheet(app){
+ const a=APPS[app];
+ sheet.innerHTML=`<h3>${a.name} · ${a.canal}</h3><p>Ajustes del sistema → Notificaciones${app==='call'?' → Teléfono':''}</p>
+ <div class="row"><span>Permitir notificaciones<small>Déjalo encendido: la isla lo necesita</small></span><button class="sw" aria-label="Permitir notificaciones" disabled></button></div>
+ <div class="row"><span>Mostrar en pantalla<small>Apágalo para que solo salga en la isla</small></span><button class="sw" id="popSw" aria-label="Mostrar en pantalla"></button></div>`;
+ sheet.classList.add('on');
+ $('popSw').onclick=e=>{e.currentTarget.classList.add('off');fixed[app]=true;tipShown[app]=true;hu.classList.remove('on');clearTimeout(huTimer);renderChk();setTimeout(()=>{sheet.classList.remove('on');if(cur&&cur.tip)cur=null;renderCompact()},700)};
+}
+function renderChk(){
+ $('chk').innerHTML=Object.keys(APPS).map(k=>`<li>${badge(k)}<div class="st">${APPS[k].name}<small>${fixed[k]?'Solo en la isla':'Puede salir doble ('+APPS[k].canal+')'}</small></div>
+ ${fixed[k]?'<span class="ok">Listo<b><i class="ti ti-check"></i></b></span>':`<button data-fix="${k}">Arreglar</button>`}</li>`).join('');
+}
+function setMode(m){
+ mode=m;$('mStock').setAttribute('aria-pressed',m==='stock');$('mIsla').setAttribute('aria-pressed',m==='isla');
+ $('modeNote').textContent=m==='stock'?'Cada app muestra su propia ventana emergente, como hoy. La isla no toca los mensajes.':'Los mensajes de las apps elegidas salen en la isla. Si la app todavía muestra su ventana, sale doble hasta que la arregles.';
+ if(m==='stock'){queue=[];cur=null;setState('rest')}
+}
+
+isla.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(b){e.stopPropagation();const a=b.dataset.a;
+  if(a==='fix'){openSheet(b.dataset.app);return}
+  if(a==='later'){const t=cur&&cur.tip;if(t)tipShown[t]=true;cur=null;renderCompact();return}
+  if(a==='answer'){call.st='on';call.t0=Date.now();hu.classList.remove('on');cur=null;renderCompact();callTick=setInterval(()=>{const t=fmt(Date.now()-call.t0);const a=$('tm'),b=$('tm2');if(a)a.textContent=t;if(b)b.textContent=t},1000);return}
+  if(a==='hang'){endCall();return}
+  if(a==='spk'){b.classList.toggle('pri');return}
+  if(a==='read'){queue=[];cur=null;setState('rest');return}
+  if(a==='reply'){renderReply(queue[queue.length-1]);return}
+  if(a==='sug'){sendReply(b.dataset.t);return}
+  if(a==='send'){return}
+  if(a==='cancel'){cur=null;$('rtxt')?.blur();renderCompact();return}
+ }
+ if(e.target.closest('input,form,.chips'))return;
+ if(cur&&cur.reply)return;
+ const s=isla.dataset.s;
+ if(call&&call.st==='on'){if(s==='compact'){cur={call:1};renderCall()}else{cur=null;renderCompact()}return}
+ if(call)return;
+ if(s==='compact'&&queue.length){cur=queue[queue.length-1];renderMsg(cur);autoCollapse(5000)}
+ else if(s==='big'&&!cur?.tip)renderCompact();
+});
+isla.addEventListener('keydown',e=>{if(e.target.closest('input,button'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();isla.click()}});
+$('chk').addEventListener('click',e=>{const k=e.target.dataset.fix;if(k)openSheet(k)});
+$('mStock').onclick=()=>setMode('stock');$('mIsla').onclick=()=>setMode('isla');
+$('sWa').onclick=()=>arrive('wa');$('sCall').onclick=arriveCall;$('sTg').onclick=()=>arrive('tg');
+$('sBurst').onclick=()=>{arrive('wa');setTimeout(()=>arrive('tg'),900);setTimeout(()=>arrive('wa'),1800)};
+$('reset').onclick=()=>{fixed={wa:false,tg:false,call:false};tipShown={wa:false,tg:false,call:false};call=null;clearInterval(callTick);queue=[];cur=null;sheet.classList.remove('on');hu.classList.remove('on');setState('rest');renderChk();setMode('isla')};
+setState('rest');renderChk();setMode('isla');
+}
+</script>
+</body>
+</html>

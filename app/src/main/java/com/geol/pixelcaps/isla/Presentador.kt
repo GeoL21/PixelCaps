@@ -41,9 +41,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
 
     private lateinit var tarjeta: TarjetaMusica
     private lateinit var pildoraMusica: PildoraMusica
-    private lateinit var llamada: PildoraLlamada
     private lateinit var llamadaEntrante: PildoraLlamada
-    private lateinit var tarjetaLlamada: TarjetaControl
     private lateinit var tiempo: PildoraTiempo
     private lateinit var navegacion: PildoraNavegacion
     private lateinit var grabacion: PildoraGrabacion
@@ -108,6 +106,37 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private var arrastreUsado = false
     private val contraer = Runnable { cerrarAccesos() }
 
+    // ---- Mensajes (modo "Todo en la isla") ----
+    private lateinit var pildoraMensajes: com.geol.pixelcaps.isla.contenido.PildoraMensajes
+    private lateinit var tarjetaMensaje: com.geol.pixelcaps.isla.contenido.TarjetaMensaje
+    private lateinit var tarjetaRespuesta: com.geol.pixelcaps.isla.contenido.TarjetaRespuesta
+    /** El último mensaje se ve expandido (al llegar ~4 s; al tocar la compacta ~5 s). */
+    private var mensajeAbierto = false
+    /** Último valor de [com.geol.pixelcaps.estado.Mensajes.nuevos] visto (para saber si llegó uno). */
+    private var nuevosVistos = 0
+    /** Mensaje que se está respondiendo (la isla no se encoge ni la tapa nada salvo una llamada). */
+    private var respondiendo: com.geol.pixelcaps.estado.Mensaje? = null
+    /** "Enviado a…" o "No se pudo enviar", un momento. */
+    private var resultado: com.geol.pixelcaps.isla.contenido.Resultado? = null
+    private val cerrarMensaje = Runnable {
+        mensajeAbierto = false
+        // Se encogió el mensaje que acaba de llegar: si su app sale doble, se ofrece arreglarlo.
+        if (llegadaPendiente) { llegadaPendiente = false; mensajes()?.let { ofrecerDoble(it.ultimo.app) } }
+        refrescar()
+    }
+    /** El mensaje abierto es uno que acaba de llegar (no uno que el usuario abrió). */
+    private var llegadaPendiente = false
+
+    // ---- Llamadas (diseño nuevo) y aviso de notificación doble ----
+    private lateinit var tarjetaLlamadaIsla: com.geol.pixelcaps.isla.contenido.TarjetaLlamada
+    private lateinit var pildoraEnLlamada: com.geol.pixelcaps.isla.contenido.PildoraEnLlamada
+    private lateinit var tarjetaDoble: com.geol.pixelcaps.isla.contenido.TarjetaAvisoDoble
+    /** App cuyo aviso de notificación doble se está mostrando. */
+    private var avisoDoble: com.geol.pixelcaps.config.AppIsla? = null
+    private val cerrarAviso = Runnable { avisoDoble = null; refrescar() }
+    private var huboLlamada = false
+    private val cerrarResultado = Runnable { resultado = null; refrescar() }
+
     init {
         construir()
         vista.alCambiarVisible = { v, si -> todos.firstOrNull { it.vista === v }?.visible(si) }
@@ -170,9 +199,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         val geo = ventana.geo
         tarjeta = TarjetaMusica(ctx, geo, acc)
         pildoraMusica = PildoraMusica(ctx, geo, acc)
-        llamada = PildoraLlamada(ctx, geo, acc, entrante = false)
         llamadaEntrante = PildoraLlamada(ctx, geo, acc, entrante = true)
-        tarjetaLlamada = TarjetaControl(ctx, geo, acc, com.geol.pixelcaps.R.drawable.tb_phone, Avisos.VERDE, com.geol.pixelcaps.R.drawable.tb_phone_off)
         tiempo = PildoraTiempo(ctx, geo, acc)
         navegacion = PildoraNavegacion(ctx, geo, acc)
         grabacion = PildoraGrabacion(ctx, geo, acc)
@@ -194,11 +221,28 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         datoB = com.geol.pixelcaps.isla.contenido.ContenidoAviso(ctx, geo, 2.4f, elastico = false, deslizarTexto = false)
         grandeA = com.geol.pixelcaps.isla.contenido.ContenidoDatoGrande(ctx, geo)
         grandeB = com.geol.pixelcaps.isla.contenido.ContenidoDatoGrande(ctx, geo)
+        pildoraMensajes = com.geol.pixelcaps.isla.contenido.PildoraMensajes(ctx, geo) { abrirMensaje() }
+        tarjetaLlamadaIsla = com.geol.pixelcaps.isla.contenido.TarjetaLlamada(ctx, geo, acc) { compactar() }
+        pildoraEnLlamada = com.geol.pixelcaps.isla.contenido.PildoraEnLlamada(ctx, geo, acc)
+        tarjetaDoble = com.geol.pixelcaps.isla.contenido.TarjetaAvisoDoble(
+            ctx, geo,
+            alArreglar = { app -> acc.vibrar(false); cerrarAvisoDoble(); com.geol.pixelcaps.servicio.RevisionDoble.arreglar(ctx, app) },
+            alAhoraNo = { app -> acc.vibrar(false); com.geol.pixelcaps.servicio.RevisionDoble.ahoraNo(ctx, app); cerrarAvisoDoble() },
+        )
+        tarjetaMensaje = com.geol.pixelcaps.isla.contenido.TarjetaMensaje(
+            ctx, geo, alResponder = { iniciarRespuesta(it) }, alLeer = { marcarLeido() },
+            alAbrirChat = { m -> resultado = null; manejador.removeCallbacks(cerrarResultado); acc.vibrar(false); acc.enviar(m.abrir); refrescar() },
+            alCerrar = { cerrarMensajeYa() },
+        )
+        tarjetaRespuesta = com.geol.pixelcaps.isla.contenido.TarjetaRespuesta(
+            ctx, geo, alEnviar = { t, eleccion -> enviarRespuesta(t, eleccion) }, alCancelar = { cancelarRespuesta() },
+        )
         pagina = null; grande = false; claveMostrada = null
         todos = listOf(
-            tarjeta, pildoraMusica, llamada, llamadaEntrante, tarjetaLlamada, tiempo,
+            tarjeta, pildoraMusica, llamadaEntrante, tiempo,
             navegacion, grabacion, tarjetaGrabacion, microfono, camara, aviso, avisoAncho, dividida, accesos,
-            datoA, datoB, grandeA, grandeB,
+            datoA, datoB, grandeA, grandeB, pildoraMensajes, tarjetaMensaje, tarjetaRespuesta,
+            tarjetaLlamadaIsla, pildoraEnLlamada, tarjetaDoble,
         )
         for (c in todos) vista.registrar(c.vista, c.registro(geo))
         vista.registrar(dividida.burbuja, dividida.rectBurbuja)
@@ -254,6 +298,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (si == suspendida) return
         suspendida = si
         if (si) {
+            if (respondiendo != null) terminarRespuesta()
             accesosAbiertos = false
             manejador.removeCallbacks(contraer)
             salirDelCarrusel()
@@ -302,6 +347,29 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             tarjeta.mostrar(m)
             pildoraMusica.mostrar(m)
         }
+        // Mensajes: si llegó uno nuevo se abre (salvo en llamada o respondiendo, que no se tapan).
+        val msj = (a as? com.geol.pixelcaps.estado.Mensajes) ?: (b as? com.geol.pixelcaps.estado.Mensajes)
+        if (a is Llamada && respondiendo != null) terminarRespuesta()
+        // Terminó una llamada (rechazada o colgada): si el teléfono mostró su ventana, se ofrece arreglarlo.
+        val hayLlamada = a is Llamada || b is Llamada
+        if (huboLlamada && !hayLlamada) ofrecerDoble(com.geol.pixelcaps.config.AppIsla.LLAMADAS)
+        huboLlamada = hayLlamada
+        if (msj == null) {
+            if (mensajeAbierto) { manejador.removeCallbacks(cerrarMensaje); mensajeAbierto = false }
+            nuevosVistos = 0
+        } else if (msj.nuevos != nuevosVistos) {
+            val llego = msj.nuevos > nuevosVistos
+            nuevosVistos = msj.nuevos
+            if (llego && respondiendo == null && resultado == null && a !is Llamada) {
+                // Otra notificación tapa el aviso de doble: volverá a salir la próxima vez.
+                if (avisoDoble != null) { manejador.removeCallbacks(cerrarAviso); avisoDoble = null }
+                mensajeAbierto = true
+                llegadaPendiente = true
+                manejador.removeCallbacks(cerrarMensaje)
+                manejador.postDelayed(cerrarMensaje, MENSAJE_LLEGA_MS)
+                if (pagina != null) salirDelCarrusel()
+            }
+        }
         // Llegó una actividad: la isla expandida con accesos se cierra.
         if (a != null || b != null) { accesosAbiertos = false; manejador.removeCallbacks(contraer) }
         if (enfocada != null && a?.tipo != enfocada && b?.tipo != enfocada) enfocada = null
@@ -317,18 +385,28 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             b == null -> a
             enfocada == b.tipo -> b
             musicaExpandida && b is Musica -> b
+            mensajeAbierto && b is com.geol.pixelcaps.estado.Mensajes -> b
             expandida != null && expandida == b.tipo -> b
             else -> a
         }
         // Dos actividades fijas y ninguna expandida o elegida: isla dividida (forma C).
         val dividir = a != null && b != null && !a.tipo.temporal && enfocada == null && expandida == null &&
-            !musicaExpandida && !(a is Llamada && a.entrante)
+            !musicaExpandida && !mensajeAbierto && !(a is Llamada && a.entrante)
 
         // Un aviso breve (mensaje, carga…) interrumpe el carrusel.
         if (pagina != null && a?.tipo?.temporal == true) salirDelCarrusel()
         val enCarrusel = if (pagina != null && !accesosAbiertos) contenidoCarrusel() else null
         if (!accesosAbiertos) listaBluetooth = false
+        // Respondiendo o mostrando el resultado: solo una llamada lo tapa.
+        val enMensaje: Contenido? = when {
+            a is Llamada -> null
+            respondiendo != null -> tarjetaRespuesta
+            resultado != null -> tarjetaMensaje.also { it.mostrar(resultado!!) }
+            avisoDoble != null -> tarjetaDoble.also { it.mostrar(avisoDoble!!) }
+            else -> null
+        }
         val c: Contenido? = when {
+            enMensaje != null -> enMensaje
             enCarrusel != null -> enCarrusel
             accesosAbiertos && listaBluetooth -> (if (actual === grandeB) grandeB else grandeA).also { it.mostrar(fuenteDatos.listaBluetooth()) }
             accesosAbiertos -> accesos
@@ -457,10 +535,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     /** Una actividad dentro del carrusel: compacta o expandida (si tiene tarjeta). */
     private fun contenidoActividad(a: Actividad, grande: Boolean): Contenido? = when {
         a is Musica -> if (grande) tarjeta else pildoraMusica
-        a is Llamada && !a.entrante && grande -> tarjetaLlamada.also {
-            it.mostrar(a.nombre.ifEmpty { ctx.getString(com.geol.pixelcaps.R.string.llamada_en_curso) }, a.inicio, a.colgar, a.abrir)
-        }
-        a is Llamada -> if (a.entrante) llamadaEntrante.also { it.mostrar(a) } else llamada.also { it.mostrar(a) }
+        a is Llamada && !a.entrante && grande -> tarjetaLlamadaIsla.also { it.mostrar(a) }
+        a is Llamada -> contenidoDe(a)
         a is Grabacion && grande -> tarjetaGrabacion.also { it.mostrar(ctx.getString(com.geol.pixelcaps.R.string.grabando), a.inicio, a.detener, a.abrir) }
         a is Grabacion -> grabacion.also { it.mostrar(a) }
         else -> contenidoDe(a)
@@ -531,17 +607,15 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     }
 
     /**
-     * Zona que recibe el toque y el deslizar con la isla oculta: la cámara con un margen amplio
-     * (más fácil de acertar a la primera), sin llegar al reloj ni a los íconos de la barra.
+     * Zona que recibe el toque y el deslizar con la isla oculta: la cámara con [MARGEN_CAMARA_DP]
+     * a cada lado y todo el alto de la barra de estado. Nunca baja de esa barra (medida con las
+     * inserciones del sistema): debajo empiezan las apps (barras de direcciones, etc.).
      */
     private fun zonaCamara(geo: Geometria): android.graphics.RectF {
         val r = geo.rect(geo.enCamara)
-        val d = ctx.resources.displayMetrics.density
-        r.inset(-44f * d, -14f * d)
-        // Más margen hacia abajo: un dedo que empieza un poco debajo de la cámara también cuenta
-        // (si no, el gesto cae en la barra de estado y baja la cortina).
-        r.bottom += 18f * d
-        if (r.top < 0f) r.top = 0f
+        r.inset(-MARGEN_CAMARA_DP * ctx.resources.displayMetrics.density, 0f)
+        r.top = 0f
+        if (geo.barraEstado > 0f) r.bottom = geo.barraEstado
         return r
     }
 
@@ -578,11 +652,12 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         null -> null
         is Musica -> if (musicaExpandida) tarjeta else pildoraMusica
         is Llamada -> when {
-            a.entrante -> llamadaEntrante.also { it.mostrar(a) }
-            expandida == TipoEstado.LLAMADA -> tarjetaLlamada.also {
-                it.mostrar(a.nombre.ifEmpty { ctx.getString(com.geol.pixelcaps.R.string.llamada_en_curso) }, a.inicio, a.colgar, a.abrir)
-            }
-            else -> llamada.also { it.mostrar(a) }
+            // En horizontal no cabe la tarjeta: la píldora entrante de siempre.
+            a.entrante && ventana.geo.horizontal -> llamadaEntrante.also { it.mostrar(a) }
+            // Mientras suena, siempre la tarjeta grande (nunca se encoge).
+            a.entrante -> tarjetaLlamadaIsla.also { it.mostrar(a) }
+            expandida == TipoEstado.LLAMADA -> tarjetaLlamadaIsla.also { it.mostrar(a) }
+            else -> pildoraEnLlamada.also { it.mostrar(a) }
         }
         is Navegacion -> navegacion.also { it.mostrar(a) }
         is Grabacion -> if (expandida == TipoEstado.GRABACION) {
@@ -590,6 +665,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         } else grabacion.also { it.mostrar(a) }
         is Microfono -> microfono
         Camara -> camara
+        is com.geol.pixelcaps.estado.Mensajes -> if (mensajeAbierto) tarjetaMensaje.also { it.mostrar(a) } else pildoraMensajes.also { it.mostrar(a) }
         is Tiempo -> tiempo.also { it.mostrar(a) }
         is Carga -> aviso.also { it.mostrar(Avisos.carga(ctx, a.porcentaje)) }
         is Aviso -> when {
@@ -629,6 +705,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (expandida != null) { expandida = null; cambio = true }
         if (musicaExpandida) { manejador.removeCallbacks(colapsarMusica); musicaExpandida = false; cambio = true }
         if (enfocada != null) { manejador.removeCallbacks(desenfocar); enfocada = null; cambio = true }
+        if (mensajeAbierto && respondiendo == null) { manejador.removeCallbacks(cerrarMensaje); mensajeAbierto = false; cambio = true }
         if (cambio) { acc.vibrar(false); refrescar() }
     }
 
@@ -647,9 +724,124 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
 
     private fun refrescar() = mostrar(ultima, segunda)
 
+    // ---- Mensajes ----
+
+    private fun mensajes() = (ultima as? com.geol.pixelcaps.estado.Mensajes) ?: (segunda as? com.geol.pixelcaps.estado.Mensajes)
+
+    /** Muestra el aviso de notificación doble de [app] (si sale doble y el usuario no dijo "Ahora no"). */
+    private fun ofrecerDoble(app: com.geol.pixelcaps.config.AppIsla) {
+        if (previa || respondiendo != null || !com.geol.pixelcaps.servicio.RevisionDoble.avisar(ctx, app)) return
+        avisoDoble = app
+        manejador.removeCallbacks(cerrarAviso)
+        manejador.postDelayed(cerrarAviso, AVISO_DOBLE_MS)
+    }
+
+    private fun cerrarAvisoDoble() {
+        manejador.removeCallbacks(cerrarAviso)
+        avisoDoble = null
+        refrescar()
+    }
+
+    /** Toque en la compacta: abre el último mensaje (se vuelve a encoger a los ~5 s). */
+    private fun abrirMensaje() {
+        if (mensajes() == null) return
+        acc.vibrar(false)
+        if (pagina != null) salirDelCarrusel()
+        mensajeAbierto = true
+        llegadaPendiente = false
+        manejador.removeCallbacks(cerrarMensaje)
+        manejador.postDelayed(cerrarMensaje, MENSAJE_TOQUE_MS)
+        refrescar()
+    }
+
+    private fun cerrarMensajeYa() {
+        manejador.removeCallbacks(cerrarMensaje)
+        if (resultado != null) { manejador.removeCallbacks(cerrarResultado); resultado = null }
+        mensajeAbierto = false
+        refrescar()
+    }
+
+    /** "Marcar como leído": la acción de cada conversación (si la trae) y el contador a 0. */
+    private fun marcarLeido() {
+        acc.vibrar(false)
+        for (m in com.geol.pixelcaps.estado.Bandeja.conversaciones()) m.leido?.actionIntent?.let { acc.enviar(it) }
+        manejador.removeCallbacks(cerrarMensaje)
+        mensajeAbierto = false
+        acc.quitarMensajes(null)
+    }
+
+    /** "Responder": la isla crece con el campo y el teclado (sin acción de respuesta, abre el chat). */
+    private fun iniciarRespuesta(m: com.geol.pixelcaps.estado.Mensaje) {
+        acc.vibrar(false)
+        val ac = m.responder
+        if (ac == null || com.geol.pixelcaps.servicio.LectorMensajes.pideDesbloqueo(ctx, ac)) {
+            manejador.removeCallbacks(cerrarMensaje)
+            mensajeAbierto = false
+            acc.enviar(m.abrir)
+            refrescar()
+            return
+        }
+        manejador.removeCallbacks(cerrarMensaje)
+        mensajeAbierto = false
+        respondiendo = m
+        tarjetaRespuesta.preparar(m, listOf(
+            ctx.getString(com.geol.pixelcaps.R.string.msj_rapida_ok), ctx.getString(com.geol.pixelcaps.R.string.msj_rapida_voy),
+            ctx.getString(com.geol.pixelcaps.R.string.msj_rapida_llamo),
+        ))
+        ventana.teclado(true) { cancelarRespuesta() }
+        refrescar()
+        // El teclado, cuando la isla ya creció (y la ventana ya es enfocable).
+        manejador.postDelayed(enfocarCampo, ENFOCAR_MS)
+    }
+
+    private val enfocarCampo = Runnable { if (respondiendo != null) tarjetaRespuesta.enfocar() }
+
+    /** Fin de la respuesta (enviada, cancelada o tapada por una llamada): teclado fuera, nada guardado. */
+    private fun terminarRespuesta() {
+        manejador.removeCallbacks(enfocarCampo)
+        tarjetaRespuesta.limpiar()
+        ventana.teclado(false)
+        respondiendo = null
+    }
+
+    private fun cancelarRespuesta() {
+        if (respondiendo == null) return
+        acc.vibrar(false)
+        terminarRespuesta()
+        refrescar()
+    }
+
+    private fun enviarRespuesta(texto: String, eleccion: Boolean) {
+        val m = respondiendo ?: return
+        if (texto.isBlank()) { tarjetaRespuesta.avisarVacio(); return }
+        val ac = m.responder
+        val datos = ac?.let { com.geol.pixelcaps.servicio.LectorMensajes.intentRespuesta(it, texto.trim(), eleccion) }
+        val ok = ac != null && datos != null && acc.enviarCon(ac.actionIntent, datos)
+        acc.vibrar(ok)
+        terminarRespuesta()
+        manejador.removeCallbacks(cerrarResultado)
+        if (ok) {
+            resultado = com.geol.pixelcaps.isla.contenido.Resultado.Enviado(m.quien)
+            manejador.postDelayed(cerrarResultado, ENVIADO_MS)
+            acc.quitarMensajes(m.clave)
+        } else {
+            resultado = com.geol.pixelcaps.isla.contenido.Resultado.Fallo(m)
+            manejador.postDelayed(cerrarResultado, FALLO_MS)
+        }
+        refrescar()
+    }
+
     private companion object {
+        /** Margen a cada lado de la cámara para el toque y el deslizar en reposo. */
+        const val MARGEN_CAMARA_DP = 15f
         /** Cuánto se ve sola la parte tocada de la isla dividida antes de volver a dividirse. */
         const val ENFOQUE_MS = 5000L
         const val CONTRAER_MS = 3000L
+        const val MENSAJE_LLEGA_MS = 4200L
+        const val MENSAJE_TOQUE_MS = 5000L
+        const val ENFOCAR_MS = 350L
+        const val ENVIADO_MS = 1300L
+        const val FALLO_MS = 6000L
+        const val AVISO_DOBLE_MS = 8000L
     }
 }

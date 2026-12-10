@@ -39,6 +39,10 @@ interface Acciones {
     fun abrirCortina() {}
     /** Mantiene abierta la tarjeta de música sin redibujarla (mientras se arrastra la barra). */
     fun mantenerMusica() {}
+    /** Envía [pi] con datos (la respuesta de un RemoteInput). */
+    fun enviarCon(pi: PendingIntent, datos: android.content.Intent): Boolean = false
+    /** Quita de la bandeja los mensajes de la conversación [clave] (null = todos). */
+    fun quitarMensajes(clave: String?) {}
 }
 
 /** Un contenido de la isla: su vista (colocada una vez), su forma y cómo responde a toques. */

@@ -40,8 +40,51 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
      * ella: si la raíz misma se ocultara, cada aparición sería un cambio de visibilidad de
      * ventana (relayout + sincronización con el sistema, 18–30 ms) y saltaría el primer cuadro.
      */
-    private val raiz = android.widget.FrameLayout(ctx).apply {
+    private val raiz = object : android.widget.FrameLayout(ctx) {
+        /** Atrás mientras se responde: cancela. */
+        override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+            if (conTeclado && e.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+                if (e.action == android.view.KeyEvent.ACTION_UP) alFueraTeclado()
+                return true
+            }
+            return super.dispatchKeyEvent(e)
+        }
+    }.apply {
         addView(vista, android.widget.FrameLayout.LayoutParams(-1, -1))
+        // Solo con el teclado (la ventana recibe toques): un toque fuera de la isla cancela.
+        setOnTouchListener { _, e ->
+            if (!conTeclado) return@setOnTouchListener false
+            val fuera = e.actionMasked == android.view.MotionEvent.ACTION_OUTSIDE ||
+                (e.actionMasked == android.view.MotionEvent.ACTION_DOWN && !vista.zonaDeToque().contains(e.x, e.y))
+            if (fuera) alFueraTeclado()
+            fuera
+        }
+    }
+
+    private var conTeclado = false
+    private var alFueraTeclado: () -> Unit = {}
+
+    /**
+     * Respondiendo: la ventana de dibujo recibe toques y teclado (la de toque se aparta). Al
+     * terminar vuelve a ser no enfocable ni tocable; la de toque vuelve a colocarse al terminar
+     * la transición siguiente.
+     */
+    override fun teclado(si: Boolean, alFuera: () -> Unit) {
+        if (si == conTeclado) { alFueraTeclado = alFuera; return }
+        conTeclado = si
+        alFueraTeclado = alFuera
+        if (si) {
+            toque.ocultar()
+            params.flags = (params.flags and (LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCHABLE).inv()) or LP.FLAG_WATCH_OUTSIDE_TOUCH
+            params.softInputMode = LP.SOFT_INPUT_ADJUST_NOTHING or LP.SOFT_INPUT_STATE_UNCHANGED
+            // Toda la pantalla (el teclado queda encima): un toque fuera solo cierra la respuesta y
+            // no llega a la app de abajo. Un solo cambio de tamaño, al empezar a responder.
+            params.height = wm.maximumWindowMetrics.bounds.height()
+        } else {
+            params.flags = (params.flags or LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCHABLE) and LP.FLAG_WATCH_OUTSIDE_TOUCH.inv()
+            medidasFijas()
+        }
+        if (agregada) wm.updateViewLayout(raiz, params)
     }
     private val toque = VentanaToque(
         // Los toques llegan relativos a la ventana de toque; los contenidos los esperan relativos a la forma.
@@ -100,10 +143,12 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
     }
 
     /** Al terminar: la zona de toque toma el rectángulo de la forma final. */
-    override fun ajustar(zona: android.graphics.RectF) {
+    override fun ajustar(zona: android.graphics.RectF, reposo: Boolean) {
+        // Respondiendo, los toques los recibe esta ventana (campo, sugerencias, enviar): la de toque, fuera.
+        if (conTeclado) { if (frecuencia(false) && agregada) wm.updateViewLayout(raiz, params); return }
         toque.colocar(
             zona.left.roundToInt(), zona.top.roundToInt(),
-            ceil(zona.width()).toInt(), ceil(zona.height()).toInt(),
+            ceil(zona.width()).toInt(), ceil(zona.height()).toInt(), reposo,
         )
         if (frecuencia(false) && agregada) wm.updateViewLayout(raiz, params)
     }

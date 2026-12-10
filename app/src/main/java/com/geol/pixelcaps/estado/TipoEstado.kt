@@ -9,6 +9,8 @@ enum class TipoEstado(@androidx.annotation.StringRes val nombre: Int, val tempor
     GRABACION(com.geol.pixelcaps.R.string.estado_grabacion, temporal = false),
     MICROFONO(com.geol.pixelcaps.R.string.estado_microfono, temporal = false),
     CAMARA(com.geol.pixelcaps.R.string.estado_camara, temporal = false),
+    /** Mensajes de WhatsApp y Telegram (modo "Todo en la isla"): contador hasta leerlos. */
+    MENSAJES(com.geol.pixelcaps.R.string.estado_mensajes, temporal = false),
     CARGA(com.geol.pixelcaps.R.string.estado_carga, temporal = true),
     // Avisos breves del sistema (~2 s, forma alargada).
     SONIDO(com.geol.pixelcaps.R.string.estado_sonido, temporal = true),
@@ -18,7 +20,7 @@ enum class TipoEstado(@androidx.annotation.StringRes val nombre: Int, val tempor
 
     companion object {
         val ORDEN_POR_DEFECTO = listOf(
-            LLAMADA, NAVEGACION, GRABACION, TEMPORIZADOR, MUSICA, MICROFONO, CAMARA, CARGA,
+            LLAMADA, NAVEGACION, GRABACION, TEMPORIZADOR, MENSAJES, MUSICA, MICROFONO, CAMARA, CARGA,
             SONIDO, NO_MOLESTAR, AURICULARES, ARCHIVOS,
         )
         /** Avisos breves que usan el tiempo común de avisos. */

@@ -93,6 +93,7 @@ class VentanaToque(
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapUp(e: MotionEvent): Boolean {
                 if (mantenido) return true
+                if (soloRapido && e.eventTime - e.downTime > TOQUE_MS) return true
                 val x = e.x; val y = e.y
                 principal.post { alTocar(x, y) }
                 return true
@@ -158,9 +159,19 @@ class VentanaToque(
         vista = v
     }
 
+    /**
+     * Isla en reposo: solo cuenta un toque corto (menos de [TOQUE_MS]); si el dedo se queda o se
+     * mueve más que el umbral del sistema, no abre nada (toques accidentales arriba de la pantalla).
+     */
+    private var soloRapido = false
+
     /** Recibe toques en el rectángulo dado (coordenadas de pantalla). */
-    fun colocar(x: Int, y: Int, w: Int, h: Int) = manejador.post {
+    fun colocar(x: Int, y: Int, w: Int, h: Int, reposo: Boolean = false) = manejador.post {
         val v = vista ?: return@post
+        soloRapido = reposo
+        // APK de prueba: la zona se pinta en rojo para medirla.
+        val roja = com.geol.pixelcaps.BuildConfig.BUILD_TYPE != "release" && com.geol.pixelcaps.config.Config.actual.mostrarAreaToque
+        v.setBackgroundColor(if (roja) 0x55FF0000 else 0)
         val tocable = params.flags and LP.FLAG_NOT_TOUCHABLE == 0
         if (tocable && params.x == x && params.y == y && params.width == w && params.height == h) return@post
         params.x = x; params.y = y; params.width = w; params.height = h
@@ -198,5 +209,6 @@ class VentanaToque(
 
     private companion object {
         const val MANTENER_MS = 450L
+        const val TOQUE_MS = 300L
     }
 }

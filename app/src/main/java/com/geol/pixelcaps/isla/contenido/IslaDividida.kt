@@ -79,6 +79,10 @@ class IslaDividida(private val ctx: Context, private val geo: Geometria) : Conte
                 is Grabacion -> { ver(punto, true); (punto.background as GradientDrawable).setColor(Avisos.ROJO); reloj(a.inicio, false, Avisos.ROJO) }
                 is Microfono -> icono(R.drawable.tb_microphone, Avisos.ROJO)
                 Camara -> { ver(punto, true); (punto.background as GradientDrawable).setColor(Avisos.VERDE) }
+                is com.geol.pixelcaps.estado.Mensajes -> {
+                    icono(a.ultimo.app.icono, a.ultimo.app.color)
+                    texto(if (a.lista.size > 99) "99+" else a.lista.size.toString(), Avisos.BLANCO)
+                }
                 else -> icono(R.drawable.tb_bell, Avisos.BLANCO)
             }
         }

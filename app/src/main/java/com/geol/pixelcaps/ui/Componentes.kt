@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -204,18 +204,15 @@ fun <T> Segmentado(opciones: List<Pair<T, String>>, elegida: T, alCambiar: (T) -
     val vista = LocalView.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        opciones.forEachIndexed { i, (valor, nombre) ->
+        opciones.forEach { (valor, nombre) ->
             ToggleButton(
                 checked = valor == elegida,
                 onCheckedChange = { if (valor != elegida) { vista.tic(); alCambiar(valor) } },
                 modifier = Modifier.weight(1f),
-                shapes = when (i) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    opciones.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
+                // Cápsulas separadas, redondas en ambos extremos (elegida o no).
+                shapes = CircleShape.let { ToggleButtonShapes(it, it, it) },
             ) { Text(nombre, maxLines = 1, fontSize = 14.sp) }
         }
     }

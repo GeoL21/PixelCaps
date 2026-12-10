@@ -1,0 +1,178 @@
+package com.geol.pixelcaps.servicio
+
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import androidx.core.content.edit
+import com.geol.pixelcaps.config.AppIsla
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Notificación doble: si el canal de una app elegida tiene importancia alta, la app también muestra
+ * su ventana emergente (sale en la isla y arriba de la pantalla). Se detecta con el Ranking del
+ * lector y se guarda SOLO paquete, ID y nombre del canal (nunca textos ni contactos).
+ * La notificación original nunca se cancela ni se oculta.
+ */
+object RevisionDoble {
+
+    class Canal(val app: AppIsla, val paquete: String, val id: String, val nombre: String, val alta: Boolean) {
+        val clave get() = "$paquete|$id"
+    }
+
+    /** Estado de una app en la lista de revisión. */
+    sealed interface Estado {
+        /** Comprobado con una notificación real: sale solo en la isla. */
+        object Listo : Estado
+        /** Comprobado: el canal [canal] todavía muestra su ventana. */
+        class Doble(val canal: String) : Estado
+        /**
+         * El usuario tocó "Arreglar" y aún no llega otra notificación para confirmarlo (Android no
+         * deja leer los ajustes de otra app: solo se ve con cada notificación).
+         */
+        object Revisado : Estado
+        /** Aún no llegó ninguna notificación de esta app desde que se instaló PixelCaps. */
+        object SinComprobar : Estado
+    }
+
+    private const val PREFS = "doble"
+    private var cargado = false
+    private val canales = LinkedHashMap<String, Canal>()
+    private val ahoraNo = HashSet<AppIsla>()
+    /** Apps en las que se tocó "Arreglar" y falta que una notificación lo confirme. */
+    private val revisados = HashSet<AppIsla>()
+    /** Canales que el usuario abrió con "Arreglar" (para reactivarlos al volver a Stock). */
+    private val cambiados = LinkedHashMap<String, Canal>()
+
+    private val _version = MutableStateFlow(0)
+    /** Cambia cada vez que cambia algo (la pantalla de Ajustes se redibuja sola). */
+    val version: StateFlow<Int> = _version
+
+    private fun cargar(ctx: Context) {
+        if (cargado) return
+        cargado = true
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        fun lista(k: String, destino: MutableMap<String, Canal>) {
+            val a = runCatching { JSONArray(p.getString(k, "[]")) }.getOrNull() ?: return
+            for (i in 0 until a.length()) {
+                val o = a.optJSONObject(i) ?: continue
+                val app = AppIsla.entries.firstOrNull { it.name == o.optString("app") } ?: continue
+                val c = Canal(app, o.optString("paquete"), o.optString("id"), o.optString("nombre"), o.optBoolean("alta"))
+                destino[c.clave] = c
+            }
+        }
+        lista("canales", canales)
+        lista("cambiados", cambiados)
+        fun apps(k: String) = p.getString(k, "")?.split(',')?.mapNotNull { n -> AppIsla.entries.firstOrNull { it.name == n } }.orEmpty()
+        ahoraNo.addAll(apps("ahoraNo"))
+        revisados.addAll(apps("revisados"))
+    }
+
+    private fun guardar(ctx: Context) {
+        fun json(m: Map<String, Canal>) = JSONArray(m.values.map { c ->
+            JSONObject().put("app", c.app.name).put("paquete", c.paquete).put("id", c.id).put("nombre", c.nombre).put("alta", c.alta)
+        }).toString()
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putString("canales", json(canales))
+            putString("cambiados", json(cambiados))
+            putString("ahoraNo", ahoraNo.joinToString(",") { it.name })
+            putString("revisados", revisados.joinToString(",") { it.name })
+        }
+        _version.value++
+    }
+
+    /**
+     * Mira el canal de [sbn] (de [app]) en el Ranking. Devuelve true si sale doble (importancia alta).
+     * También se llama cuando cambia el Ranking (por ejemplo, al volver de "Arreglar").
+     */
+    fun observar(ctx: Context, app: AppIsla, sbn: StatusBarNotification, ranking: NotificationListenerService.RankingMap?): Boolean {
+        cargar(ctx)
+        val r = NotificationListenerService.Ranking()
+        if (ranking == null || !ranking.getRanking(sbn.key, r)) return doble(ctx, app)
+        val ch = r.channel ?: return doble(ctx, app)
+        val alta = ch.importance >= NotificationManager.IMPORTANCE_HIGH
+        val c = Canal(app, sbn.packageName, ch.id, ch.name?.toString() ?: ch.id, alta)
+        val antes = canales[c.clave]
+        // Llegó una notificación real: ya no hace falta el "Revisado" provisional.
+        val confirma = revisados.remove(app)
+        if (confirma || antes == null || antes.alta != alta || antes.nombre != c.nombre) {
+            canales[c.clave] = c
+            // Arreglado: ya puede volver a avisar si algún día vuelve a salir doble.
+            if (!alta && canales.values.none { it.app == app && it.alta }) ahoraNo.remove(app)
+            guardar(ctx)
+        }
+        return alta
+    }
+
+    /** ¿Algún canal conocido de [app] sale doble? */
+    fun doble(ctx: Context, app: AppIsla): Boolean {
+        cargar(ctx)
+        return canales.values.any { it.app == app && it.alta }
+    }
+
+    /** ¿Hay que mostrar el aviso en la isla? (doble y sin "Ahora no"). */
+    fun avisar(ctx: Context, app: AppIsla): Boolean = doble(ctx, app) && app !in ahoraNo
+
+    fun ahoraNo(ctx: Context, app: AppIsla) {
+        cargar(ctx)
+        if (ahoraNo.add(app)) guardar(ctx)
+    }
+
+    fun estado(ctx: Context, app: AppIsla): Estado {
+        cargar(ctx)
+        val de = canales.values.filter { it.app == app }
+        val alta = de.firstOrNull { it.alta }
+        return when {
+            app in revisados -> Estado.Revisado
+            alta != null -> Estado.Doble(alta.nombre)
+            de.isEmpty() -> Estado.SinComprobar
+            else -> Estado.Listo
+        }
+    }
+
+    /**
+     * "Arreglar": abre directo el canal que sale doble para apagar "Mostrar en pantalla" (si no se
+     * conoce el canal, los ajustes de notificaciones de la app).
+     */
+    fun arreglar(ctx: Context, app: AppIsla) {
+        cargar(ctx)
+        val c = canales.values.firstOrNull { it.app == app && it.alta }
+        val paquete = c?.paquete ?: instalado(ctx, app) ?: return
+        // Canal desconocido: se recuerda la app entera (id vacío) para la lista de Stock.
+        val cambio = c ?: Canal(app, paquete, "", "", false)
+        cambiados[cambio.clave] = cambio
+        revisados.add(app)
+        guardar(ctx)
+        abrirCanal(ctx, paquete, c?.id)
+    }
+
+    /** Paquete instalado de [app] (para abrir sus ajustes cuando aún no se vio ningún canal). */
+    private fun instalado(ctx: Context, app: AppIsla): String? {
+        val candidatos = if (app == AppIsla.LLAMADAS) listOf("com.google.android.dialer", "com.android.dialer") else app.paquetes.toList()
+        return candidatos.firstOrNull { runCatching { ctx.packageManager.getPackageInfo(it, 0) }.isSuccess }
+    }
+
+    fun abrirCanal(ctx: Context, paquete: String, canal: String?) {
+        val i = if (!canal.isNullOrEmpty()) Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, paquete).putExtra(Settings.EXTRA_CHANNEL_ID, canal)
+        else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, paquete)
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { ctx.startActivity(i) }
+    }
+
+    /** Canales que se cambiaron con "Arreglar" (para la lista de Stock). */
+    fun cambiados(ctx: Context): List<Canal> { cargar(ctx); return cambiados.values.toList() }
+
+    /** Reactivar en Stock: abre el canal y lo quita de la lista. */
+    fun reactivar(ctx: Context, c: Canal) {
+        cargar(ctx)
+        cambiados.remove(c.clave)
+        guardar(ctx)
+        abrirCanal(ctx, c.paquete, c.id)
+    }
+}

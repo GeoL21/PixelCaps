@@ -228,7 +228,7 @@ class ContenidoAccesos(
 
     // ---- Filas de barras ----
     private inner class Fila(val tipo: Acceso) {
-        val boton = FrameLayout(ctx).apply { background = GradientDrawable().apply { cornerRadius = dp(12f) } }
+        val boton = FrameLayout(ctx).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL } }
         val icono = ImageView(ctx)
         val barra = BarraAcceso(ctx)
         val vista = LinearLayout(ctx).apply {
@@ -271,11 +271,10 @@ class ContenidoAccesos(
             addView(icono, LinearLayout.LayoutParams(lado, lado))
             addView(etiqueta, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2f).toInt() })
         }
-        private fun radiosDe(on: Boolean): FloatArray {
-            val ext = dp(19f); val int = if (on) dp(19f) else dp(6f)
-            val izq = if (pos == 0) ext else int
-            val der = if (pos == total - 1) ext else int
-            return floatArrayOf(izq, izq, der, der, der, der, izq, izq)
+        /** Cápsula redonda en ambos extremos (radio = mitad del alto), encendido o apagado. */
+        private fun radiosDe(@Suppress("UNUSED_PARAMETER") on: Boolean): FloatArray {
+            val r = dp(44f) / 2f
+            return floatArrayOf(r, r, r, r, r, r, r, r)
         }
         fun pintar(on: Boolean, animado: Boolean) {
             val desdeR = if (anim == null && !animado) radiosDe(on) else radios.copyOf()
@@ -317,7 +316,7 @@ class ContenidoAccesos(
             addView(f.vista, LinearLayout.LayoutParams(-1, dp(38f).toInt()).apply { if (i > 0) topMargin = dp(6f).toInt() })
         }
         segs.forEachIndexed { i, s ->
-            grupo.addView(s.vista, LinearLayout.LayoutParams(0, dp(44f).toInt(), 1f).apply { if (i > 0) marginStart = dp(4f).toInt() })
+            grupo.addView(s.vista, LinearLayout.LayoutParams(0, dp(44f).toInt(), 1f).apply { if (i > 0) marginStart = dp(com.geol.pixelcaps.isla.BordesIsla.SEPARACION_DP).toInt() })
         }
         if (segs.isNotEmpty()) {
             addView(grupo, LinearLayout.LayoutParams(-1, dp(44f).toInt()).apply { if (filas.isNotEmpty()) topMargin = dp(6f).toInt() })

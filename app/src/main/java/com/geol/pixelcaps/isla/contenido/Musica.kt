@@ -32,7 +32,6 @@ private fun ImageView.portada(ctx: Context, m: Musica) {
 class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
     override val forma: Forma = geo.tarjeta
 
-    private val radioBoton = ctx.dp(14f).toFloat()
     private val arte = imagenRedondeada(ctx, ctx.dp(56f), ctx.dp(14f).toFloat())
     private val titulo = texto(ctx, 17f, Colores.ROSA, grueso = true).rol(Rol.PRINCIPAL, 1f).apply {
         // Si el título no cabe, se desplaza (solo mientras la tarjeta se ve: ver visible()).
@@ -45,7 +44,7 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
     private val artista = texto(ctx, 14f, Colores.ROSA, grueso = false).rol(Rol.SECUNDARIO)
     private val pausa = ImageView(ctx).apply {
         setImageResource(R.drawable.tb_player_pause)
-        background = GradientDrawable().apply { cornerRadius = radioBoton }
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
         val p = ctx.dp(11f); setPadding(p, p, p, p)
     }
     private val anterior = ImageView(ctx).apply {

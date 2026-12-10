@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -138,7 +137,7 @@ fun VistaPreviaCompacta(ajustes: Ajustes, estado: EstadoPrevia) {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private val FORMA_BOTON_PREVIA = RoundedCornerShape(16.dp).let { ToggleButtonShapes(it, RoundedCornerShape(12.dp), it) }
+private val FORMA_BOTON_PREVIA = androidx.compose.foundation.shape.CircleShape.let { ToggleButtonShapes(it, it, it) }
 
 /** Grupo de botones conectados (solo íconos), todos iguales: el activo solo va relleno. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -147,7 +146,7 @@ fun BotonesPrevia(estado: EstadoPrevia) {
     val vista = LocalView.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         EstadoPrevia.OPCIONES.forEachIndexed { i, (icono, _) ->
             ToggleButton(

@@ -6,6 +6,7 @@ import android.app.Person
 import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import com.geol.pixelcaps.config.Config
+import com.geol.pixelcaps.estado.Bandeja
 import com.geol.pixelcaps.estado.Arbitro
 import com.geol.pixelcaps.estado.Llamada
 import com.geol.pixelcaps.estado.Tiempo
@@ -39,14 +40,21 @@ object LectorNotificaciones {
     }
 
     /** @param inicial true al reconstruir el estado al conectar: no se muestran mensajes viejos. */
-    fun procesar(sbn: StatusBarNotification, a: Arbitro, inicial: Boolean, paqueteFrente: String?) {
+    fun procesar(
+        sbn: StatusBarNotification, a: Arbitro, inicial: Boolean, paqueteFrente: String?,
+        ranking: android.service.notification.NotificationListenerService.RankingMap? = null,
+    ) {
         val n = sbn.notification
         val x = n.extras
         val pkg = sbn.packageName
 
         if (n.category == Notification.CATEGORY_CALL || x.containsKey("android.callType")) {
-            llamada(sbn, a); return
+            // En Stock la llamada sale como siempre (pantalla del teléfono), sin la isla.
+            if (Config.actual.enIsla(com.geol.pixelcaps.config.AppIsla.LLAMADAS)) llamada(sbn, a)
+            return
         }
+        // WhatsApp y Telegram: solo en "Todo en la isla" (en Stock no se lee nada de ellos).
+        if (LectorMensajes.procesar(sbn, a, inicial, paqueteFrente, ranking)) return
         if (pkg == RELOJ && (n.flags and Notification.FLAG_ONGOING_EVENT) != 0 &&
             (x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) || n.category == Notification.CATEGORY_STOPWATCH ||
                 n.category == Notification.CATEGORY_PROGRESS || n.channelId?.contains("timer", true) == true ||
@@ -125,8 +133,17 @@ object LectorNotificaciones {
             claveTiempo -> { claveTiempo = null; a.quitar(TipoEstado.TEMPORIZADOR) }
             claveNavegacion -> { claveNavegacion = null; a.quitar(TipoEstado.NAVEGACION) }
             claveGrabacion -> { claveGrabacion = null; a.quitar(TipoEstado.GRABACION) }
-            else -> vistos.remove(sbn.key)
+            else -> {
+                vistos.remove(sbn.key)
+                if (com.geol.pixelcaps.config.AppIsla.mensajesDe(sbn.packageName) != null) LectorMensajes.quitar(sbn, a)
+            }
         }
+    }
+
+    /** Cambió el modo o las apps elegidas: se quita de la isla lo que ya no debe estar. */
+    fun cambioModo(a: Arbitro) {
+        if (!Config.actual.enIsla(com.geol.pixelcaps.config.AppIsla.LLAMADAS)) { claveLlamada = null; a.quitar(TipoEstado.LLAMADA) }
+        if (Config.actual.modoNotificaciones == com.geol.pixelcaps.config.ModoNotificaciones.STOCK) Bandeja.vaciar(a)
     }
 
     private fun llamada(sbn: StatusBarNotification, a: Arbitro) {
@@ -155,6 +172,10 @@ object LectorNotificaciones {
             Llamada(
                 sbn.key, nombre, if (corre) n.`when` else 0L, entrante, colgar, n.contentIntent,
                 aceptar = if (entrante) aceptar else null, foto = persona?.icon ?: n.getLargeIcon(), paquete = sbn.packageName,
+                altavoz = if (entrante) null else n.actions?.firstOrNull { ac ->
+                    val t = ac.title?.toString()?.lowercase() ?: ""
+                    "altavoz" in t || "speaker" in t
+                }?.actionIntent,
             ),
         )
     }

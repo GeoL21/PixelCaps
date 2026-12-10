@@ -39,7 +39,7 @@ class AnfitrionPrevia(ctx: Context, geoInicial: Geometria, private val conAcceso
     }
 
     override fun crecer() = Unit
-    override fun ajustar(zona: android.graphics.RectF) = Unit
+    override fun ajustar(zona: android.graphics.RectF, reposo: Boolean) = Unit
     override fun reposo() = Unit
 
     override fun reconfigurar(nueva: Geometria) {

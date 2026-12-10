@@ -79,6 +79,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     override fun onServiceConnected() {
+        AvisoSeguridad.revisar(this) // la isla volvió: quita el aviso si estaba
         super.onServiceConnected()
         Log.i(TAG, "Servicio de accesibilidad conectado (${System.identityHashCode(this)})")
         // Las alarmas se borran al reiniciar: la de los pasos de medianoche se vuelve a poner aquí.
@@ -137,7 +138,9 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         val antes = Config.actual
         Config.actual = a
         val r = Recursos(this, a)
-        arbitro?.apply { orden = a.orden; habilitados = a.habilitados }
+        // Los mensajes no se apagan en "Estados": los gobierna el modo de notificaciones.
+        arbitro?.apply { orden = a.orden; habilitados = a.habilitados + com.geol.pixelcaps.estado.TipoEstado.MENSAJES }
+        if (!primera && (a.modoNotificaciones != antes.modoNotificaciones || a.appsIsla != antes.appsIsla)) { Centro.cambioModo(); AvisoSeguridad.revisar(this) }
         ahorro?.apagadaPorUsuario(!a.activa)
         val geo = if (primera || a.cambiaGeometria(antes)) Geometria.medir(this, a) else null
         presentador?.aplicar(r, geo)
@@ -259,6 +262,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun onUnbind(intent: Intent?): Boolean {
         Log.i(TAG, "Servicio desvinculado (${System.identityHashCode(this)})")
+        AvisoSeguridad.revisar(this, islaCaida = true)
         return super.onUnbind(intent)
     }
 
@@ -300,6 +304,21 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             Log.w(TAG, "No se pudo abrir", e)
             false
         }
+    }
+
+    /** Respuesta de un mensaje: la acción original con el RemoteInput lleno (no abre la app). */
+    override fun enviarCon(pi: PendingIntent, datos: Intent): Boolean = try {
+        pi.send(this, 0, datos)
+        true
+    } catch (e: Exception) {
+        // Sin el texto en el registro: solo el tipo de error.
+        Log.w(TAG, "No se pudo responder: ${e.javaClass.simpleName}")
+        false
+    }
+
+    override fun quitarMensajes(clave: String?) {
+        val a = arbitro ?: return
+        if (clave == null) com.geol.pixelcaps.estado.Bandeja.vaciar(a) else com.geol.pixelcaps.estado.Bandeja.quitarConversacion(clave, a)
     }
 
     override fun abrirApp(paquete: String) {
@@ -409,6 +428,24 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             "aviso_auriculares" -> a.temporal(Avisos.auriculares(this, 85))
             "aviso_auriculares_sin" -> a.temporal(Avisos.auriculares(this, -1))
             "aviso_archivo" -> a.temporal(Avisos.archivo("Foto.jpg"))
+            // Llamada simulada interactiva: sim_whatsapp | sim_telefono. Contestar → en curso; Rechazar/Colgar → fin.
+            "sim_whatsapp", "sim_telefono", "sim_curso_whatsapp", "sim_curso_telefono" -> {
+                val wa = estado.endsWith("whatsapp")
+                fun orden(e: String, n: Int) = android.app.PendingIntent.getBroadcast(
+                    this, n, Intent("com.geol.pixelcaps.PRUEBA").setPackage(packageName).putExtra("estado", e),
+                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                val fin = orden("fin_llamada", 91)
+                val nada = android.app.PendingIntent.getBroadcast(this, 0, Intent("com.geol.pixelcaps.NADA").setPackage(packageName),
+                    android.app.PendingIntent.FLAG_IMMUTABLE)
+                val nombre = if (wa) "Mi Amor" else "Mamá"
+                val paquete = if (wa) "com.whatsapp" else "com.google.android.dialer"
+                if (estado.startsWith("sim_curso")) a.fijar(com.geol.pixelcaps.estado.Llamada(
+                    "sim", nombre, System.currentTimeMillis(), false, fin, null, paquete = paquete, altavoz = nada,
+                )) else a.fijar(com.geol.pixelcaps.estado.Llamada(
+                    "sim", nombre, 0L, true, fin, null, aceptar = orden(if (wa) "sim_curso_whatsapp" else "sim_curso_telefono", 92), paquete = paquete,
+                ))
+            }
             "entrante" -> {
                 // Acciones de mentira (no hacen nada) para ver los botones de colgar y contestar.
                 val nada = android.app.PendingIntent.getBroadcast(this, 0, Intent("com.geol.pixelcaps.NADA").setPackage(packageName),

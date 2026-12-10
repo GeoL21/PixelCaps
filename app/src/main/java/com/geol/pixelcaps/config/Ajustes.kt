@@ -105,6 +105,12 @@ data class Ajustes(
     /** Por defecto angosta: el ícono a un lado de la cámara y el indicador al otro (el texto se adapta). */
     val anchoReposo: Float = 0.6f,
     val grosorReposo: Float = 1f,
+    /** Mensajes y llamadas: como siempre (Stock) o en la isla. */
+    val modoNotificaciones: ModoNotificaciones = ModoNotificaciones.STOCK,
+    /** Apps que salen en la isla en el modo "Todo en la isla" (todas marcadas por defecto). */
+    val appsIsla: Set<AppIsla> = AppIsla.entries.toSet(),
+    /** Solo en la APK de prueba (por adb): pinta la zona de toque en rojo. */
+    val mostrarAreaToque: Boolean = false,
     // Accesos de la isla expandida
     val accesosActivos: Set<Acceso> = (Acceso.BARRAS + Acceso.BOTONES_POR_DEFECTO).toSet(),
     /** Todos los botones: los activos se ven en la isla en este orden (máximo [Acceso.MAX_BOTONES]). */
@@ -131,7 +137,11 @@ data class Ajustes(
     fun cambiaGeometria(otro: Ajustes) =
         desplazX != otro.desplazX || desplazY != otro.desplazY || anchoReposo != otro.anchoReposo ||
             grosorReposo != otro.grosorReposo || accesosActivos != otro.accesosActivos || ordenBotones != otro.ordenBotones ||
-            tamPorcentaje != otro.tamPorcentaje || tamEtiqueta != otro.tamEtiqueta || anchoAccesos != otro.anchoAccesos
+            tamPorcentaje != otro.tamPorcentaje || tamEtiqueta != otro.tamEtiqueta || anchoAccesos != otro.anchoAccesos ||
+            mostrarAreaToque != otro.mostrarAreaToque
+
+    /** ¿Sale [app] en la isla? Solo en el modo "Todo en la isla" y si está marcada. */
+    fun enIsla(app: AppIsla) = modoNotificaciones == ModoNotificaciones.ISLA && app in appsIsla
 
     /** Accesos visibles en la isla: barras (brillo, volumen) y botones en el orden elegido. */
     val barrasActivas get() = Acceso.BARRAS.filter { it in accesosActivos }
@@ -159,6 +169,8 @@ data class Ajustes(
         put("conocidos", JSONArray(TipoEstado.entries.map { it.name })); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
         put("desplazX", desplazX.toDouble()); put("desplazY", desplazY.toDouble())
         put("anchoReposo", anchoReposo.toDouble()); put("grosorReposo", grosorReposo.toDouble())
+        put("mostrarAreaToque", mostrarAreaToque)
+        put("modoNotificaciones", modoNotificaciones.name); put("appsIsla", JSONArray(appsIsla.map { it.name }))
         put("accesosActivos", JSONArray(accesosActivos.map { it.name })); put("ordenBotones", JSONArray(ordenBotones.map { it.name }))
         put("vibracionAccesos", vibracionAccesos.name)
         put("tamPorcentaje", tamPorcentaje.toDouble()); put("tamEtiqueta", tamEtiqueta.toDouble()); put("anchoAccesos", anchoAccesos.toDouble())
@@ -201,6 +213,11 @@ data class Ajustes(
                 desplazY = j.optDouble("desplazY", 0.0).toFloat().coerceIn(-20f, 40f),
                 anchoReposo = j.optDouble("anchoReposo", 0.6).toFloat().coerceIn(0.4f, 1f),
                 grosorReposo = j.optDouble("grosorReposo", 1.0).toFloat().coerceIn(0.7f, 1f),
+                mostrarAreaToque = j.optBoolean("mostrarAreaToque", false),
+                modoNotificaciones = enumDe(j.optString("modoNotificaciones"), d.modoNotificaciones),
+                appsIsla = j.optJSONArray("appsIsla")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> AppIsla.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
+                } ?: d.appsIsla,
                 accesosActivos = j.optJSONArray("accesosActivos")?.let { a ->
                     (0 until a.length()).mapNotNull { i -> Acceso.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
                 } ?: d.accesosActivos,

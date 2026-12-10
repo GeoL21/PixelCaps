@@ -24,7 +24,14 @@ cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo ne
   el próximo evento, la batería, los pasos del día, los datos móviles usados hoy, el tiempo de
   pantalla, lo conectado por Bluetooth, la red y el almacenamiento. Un toque muestra el detalle.
   Tú eliges cuáles y en qué orden; la música y las llamadas entran solas mientras están activas.
-- **Los mensajes no van a la isla**: WhatsApp, Telegram y demás salen como la notificación normal de Android.
+- **Modo de notificaciones** (Ajustes → Notificaciones):
+  - **Stock** (por defecto): cada app muestra su propia notificación, como si no hubiera isla.
+    Los mensajes y las llamadas de WhatsApp, Telegram y el teléfono no van a la isla.
+  - **Todo en la isla**: los mensajes de WhatsApp y Telegram llegan a la isla con un contador; se
+    responden desde la isla (con respuestas rápidas) o se marcan como leídos. Las llamadas se
+    contestan, rechazan, cuelgan o pasan a altavoz desde la isla. Si la app todavía muestra su
+    ventana emergente (notificación doble), la isla te lleva al ajuste exacto para quitarla.
+    Si PixelCaps se apaga, te avisa con una notificación para que no te pierdas nada.
 - **Modo claro y oscuro** para la app de configuración (claro por defecto; oscuro en negro puro).
 - **En tu idioma**: español e inglés, según el idioma del teléfono (o el que elijas para la app).
 - **Personalizable**: colores, tiempos, prioridad entre estados, posición y tamaño, con vista previa en vivo.
@@ -67,7 +74,9 @@ notificaciones si no vienen de Play Store, aunque PixelCaps **no tiene permiso d
 | Permiso | Para qué | Qué NO hace |
 |---|---|---|
 | Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos, la música de la app abierta) y si la barra de estado está visible (pantalla completa). **Solo cuando tocas Wi‑Fi, Datos, Wallet, Bluetooth, Ubicación o Modo avión en la isla**, abre el panel o los ajustes rápidos de Android y toca ese interruptor por ti (si no lo encuentra, deja abierta la pantalla para que lo toques tú). | No lee lo que escribes ni el contenido de tus apps. En los paneles de Android solo busca el nombre del interruptor que pediste. |
-| Acceso a notificaciones | Leer la música (MediaSession), las llamadas, el temporizador del Reloj, la navegación de Maps, la grabación de pantalla y Quick Share. | No guarda el texto de las notificaciones y no lo envía a ningún lado. |
+| Acceso a notificaciones | Leer la música (MediaSession), las llamadas, el temporizador del Reloj, la navegación de Maps, la grabación de pantalla y Quick Share. En "Todo en la isla", también los mensajes de WhatsApp y Telegram, y responderlos con el botón de respuesta de la propia app. | No guarda el texto de las notificaciones, ni tus respuestas, ni los nombres, y no los envía a ningún lado. |
+| Notificaciones (opcional) | El aviso de seguridad "PixelCaps está apagado" en "Todo en la isla". | No muestra publicidad ni otros avisos. |
+| Ejecutar al iniciar | Revisar al encender el teléfono si PixelCaps quedó activo, para el aviso de seguridad. | No se queda corriendo en segundo plano. |
 | Modificar ajustes del sistema (opcional) | La barra de brillo y el botón de brillo automático de los accesos. | Solo cambia el brillo. |
 | Dispositivos cercanos (opcional) | La batería de los auriculares Bluetooth al conectarlos. | No busca ni se conecta a dispositivos. |
 | Calendario (opcional) | El dato "Próximo evento" del carrusel: el siguiente evento de los próximos 7 días. | No modifica tu calendario ni guarda los eventos. |
@@ -89,6 +98,7 @@ Permitir ajustes restringidos* y vuelve a intentarlo. Si no aparece el ⋮, desd
 ## Privacidad
 
 - Sin permiso de internet: es técnicamente imposible que PixelCaps envíe datos.
+- Los mensajes solo viven en la memoria mientras se muestran: no se guardan ni se registran el texto, las respuestas ni los nombres.
 - La configuración se guarda solo en tu teléfono y **no** se incluye en la copia de seguridad de
   Google ni en la transferencia a otro teléfono. Para llevarla a otro lado: *Respaldo → Exportar*.
 - No hay anuncios, estadísticas ni rastreadores. Ver [AUDITORIA.md](AUDITORIA.md).

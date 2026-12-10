@@ -68,7 +68,8 @@ fun PantallaEstados(a: Ajustes, cambiar: Cambiar) {
     val res = androidx.compose.ui.platform.LocalResources.current
     Encabezado(res.getString(R.string.estados_encabezado))
     Grupo {
-        for (t in TipoEstado.entries) {
+        // Los mensajes se encienden con el modo de notificaciones, no aquí.
+        for (t in TipoEstado.entries.filter { it != TipoEstado.MENSAJES }) {
             FilaInterruptor(res.getString(t.nombre), res.getString(detalleEstado(t)), t in a.habilitados) { si ->
                 cambiar { it.copy(habilitados = if (si) it.habilitados + t else it.habilitados - t) }
             }
@@ -90,6 +91,7 @@ private fun detalleEstado(t: TipoEstado): Int = when (t) {
     TipoEstado.GRABACION -> R.string.det_grabacion
     TipoEstado.MICROFONO -> R.string.det_microfono
     TipoEstado.CAMARA -> R.string.det_camara
+    TipoEstado.MENSAJES -> R.string.det_mensajes
 }
 
 // ---------------- 2. Colores ----------------
@@ -430,14 +432,16 @@ fun PantallaPermisos(revision: Int) {
             res.getString(R.string.perm_accesibilidad),
             if (acc) res.getString(R.string.perm_acc_ok) else res.getString(R.string.perm_acc_no),
             alPulsar = { abrirAccesibilidad(ctx) },
-            derecha = { Text(if (acc) "✓" else "!", color = if (acc) c.acento else c.aviso, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+            derecha = { Text(if (acc) "✓" else "+", color = if (acc) c.acento else c.aviso, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
         )
         Fila(
             res.getString(R.string.perm_notificaciones),
             if (noti) res.getString(R.string.perm_noti_ok) else res.getString(R.string.perm_noti_no),
             alPulsar = { abrirNotificaciones(ctx) },
-            derecha = { Text(if (noti) "✓" else "!", color = if (noti) c.acento else c.aviso, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+            derecha = { Text(if (noti) "✓" else "+", color = if (noti) c.acento else c.aviso, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
         )
+        // Aviso de seguridad (Android 13+ pide permiso para mostrar notificaciones propias).
+        FilaPermisoDato(R.string.perm_avisos, R.string.perm_avisos_ok, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), revision, R.string.perm_avisos_no)
         // Opcional: sin este permiso los auriculares igual se avisan, solo que sin batería.
         var cercanos by remember(revision) {
             mutableStateOf(ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED)
@@ -471,7 +475,10 @@ fun PantallaPermisos(revision: Int) {
 
 /** Un permiso opcional de los datos del carrusel: ✓ si está, + para pedirlo. */
 @Composable
-private fun FilaPermisoDato(@androidx.annotation.StringRes titulo: Int, @androidx.annotation.StringRes detalle: Int, permisos: Array<String>, revision: Int) {
+private fun FilaPermisoDato(
+    @androidx.annotation.StringRes titulo: Int, @androidx.annotation.StringRes detalle: Int, permisos: Array<String>, revision: Int,
+    @androidx.annotation.StringRes detalleFalta: Int = detalle,
+) {
     val res = androidx.compose.ui.platform.LocalResources.current
     val ctx = LocalContext.current
     val c = LocalColores.current
@@ -481,7 +488,7 @@ private fun FilaPermisoDato(@androidx.annotation.StringRes titulo: Int, @android
         if (!dado) abrirInfoApp(ctx) // si Android ya no muestra el diálogo, se activa desde Info de la app
     }
     Fila(
-        res.getString(titulo), res.getString(detalle),
+        res.getString(titulo), res.getString(if (dado) detalle else detalleFalta),
         alPulsar = { if (!dado) pedir.launch(permisos) else abrirInfoApp(ctx) },
         derecha = { Text(if (dado) "✓" else "+", color = c.acento, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
     )

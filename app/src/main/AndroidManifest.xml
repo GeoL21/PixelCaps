@@ -8,6 +8,9 @@
     <!-- Accesos de la isla: brillo (ajuste del sistema), vibración, estado de Wi‑Fi, datos y NFC. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Aviso de seguridad: notificación propia si PixelCaps se apaga en "Todo en la isla". -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.NFC" />
@@ -75,6 +78,15 @@
         <receiver
             android:name=".servicio.ApagarNfc"
             android:exported="false" />
+
+        <!-- Aviso de seguridad: revisión al encender el teléfono. -->
+        <receiver
+            android:name=".servicio.ArranqueSeguridad"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Pasos del día: una lectura del contador de pasos a la medianoche (alarma no exacta). -->
         <receiver

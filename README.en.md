@@ -23,7 +23,14 @@ system alerts, in the style of the Dynamic Island: a single shape that morphs wi
 - **Info carousel**: swipe ← → over the camera to glance at your next alarm, next event, battery,
   steps today, mobile data used today, screen time, Bluetooth devices, network and storage. A tap shows
   the details. You choose which ones and in what order; music and calls join on their own while active.
-- **Messages don't go to the island**: WhatsApp, Telegram and others show as the normal Android notification.
+- **Notification mode** (Settings → Notifications):
+  - **Stock** (default): every app shows its own notification, as if there were no island.
+    Messages and calls from WhatsApp, Telegram and the phone don't go to the island.
+  - **All in the island**: WhatsApp and Telegram messages arrive in the island with a counter; reply
+    from the island (with quick replies) or mark them as read. Answer, decline, hang up or switch to
+    speaker from the island. If the app still shows its pop-up (double notification), the island
+    takes you to the exact setting to turn it off. If PixelCaps turns off, a notification warns you
+    so you don't miss anything.
 - **Light and dark mode** for the settings app (light by default; dark is pure black).
 - **In your language**: English and Spanish, following the phone (or the language you choose for the app).
 - **Customizable**: colors, timing, priority between states, position and size, with a live preview.
@@ -66,7 +73,9 @@ when they don't come from the Play Store, even though PixelCaps **has no interne
 | Permission | What for | What it does NOT do |
 |---|---|---|
 | Accessibility service | Draw the island over the camera without the "display over other apps" permission, know which app is in front (games, music of the open app) and whether the status bar is visible (full screen). **Only when you tap Wi‑Fi, Data, Wallet, Bluetooth, Location or Airplane mode in the island**, it opens the Android panel or Quick Settings and taps that switch for you (if it can't find it, it leaves the screen open for you to tap). | It does not read what you type or the content of your apps. In the Android panels it only looks for the name of the switch you asked for. |
-| Notification access | Read music (MediaSession), calls, the Clock timer, Maps navigation, screen recording and Quick Share. | It does not store notification text and never sends it anywhere. |
+| Notification access | Read music (MediaSession), calls, the Clock timer, Maps navigation, screen recording and Quick Share. In "All in the island", also WhatsApp and Telegram messages, and reply with the app's own reply button. | It does not store notification text, your replies or names, and never sends them anywhere. |
+| Notifications (optional) | The "PixelCaps is off" safety notice in "All in the island". | No ads or other notices. |
+| Run at startup | Checking at boot whether PixelCaps is active, for the safety notice. | It doesn't keep running in the background. |
 | Modify system settings (optional) | The brightness bar and the auto-brightness button of the shortcuts. | It only changes brightness. |
 | Nearby devices (optional) | The battery of Bluetooth headphones when they connect. | It does not scan for or connect to devices. |
 | Calendar (optional) | The "Next event" carousel item: the next event in the coming 7 days. | It doesn't change your calendar or store events. |
@@ -88,6 +97,7 @@ Allow restricted settings* and try again. If the ⋮ doesn't appear, from a comp
 ## Privacy
 
 - No internet permission: it is technically impossible for PixelCaps to send data.
+- Messages only live in memory while shown: their text, your replies and names are never stored or logged.
 - Settings are stored only on your phone and are **not** included in Google's backup or in the
   transfer to another phone. To take them elsewhere: *Backup → Export*.
 - No ads, analytics or trackers. See [AUDITORIA.md](AUDITORIA.md) (Spanish).

@@ -172,7 +172,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
     androidx.compose.runtime.CompositionLocalProvider(LocalDifuminarFondo provides difuminar) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Scaffold(
-        modifier = Modifier.fillMaxSize().blur(radioFondo).nestedScroll(comportamiento.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize().blur(radioFondo.coerceAtLeast(0.dp)).nestedScroll(comportamiento.nestedScrollConnection),
         containerColor = c.fondo,
         topBar = {
             LargeTopAppBar(

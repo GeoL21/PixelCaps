@@ -172,7 +172,8 @@ fun BotonesPrevia(estado: EstadoPrevia) {
             ToggleButton(
                 checked = estado.opcion == i,
                 onCheckedChange = { vista.tic(); estado.elegir(i) },
-                modifier = Modifier.weight(1f).padding(horizontal = aparte).height(48.dp),
+                // El resorte rebota y pasa un instante por debajo de 0: un margen negativo cierra la app.
+                modifier = Modifier.weight(1f).padding(horizontal = aparte.coerceAtLeast(0.dp)).height(48.dp),
                 shapes = formasPestana(i, total),
             ) { Icon(painterResource(icono), contentDescription = androidx.compose.ui.res.stringResource(EstadoPrevia.NOMBRES[i]), modifier = Modifier.size(22.dp)) }
         }

@@ -80,8 +80,12 @@ abstract class TarjetaDosBotones(protected val ctx: Context, protected val geo: 
     protected fun enIzq(x: Float, y: Float) = izq.isVisible && dentro(izq, vista, x, y, ctx.dp(4f))
     protected fun enDer(x: Float, y: Float) = der.isVisible && dentro(der, vista, x, y, ctx.dp(4f))
 
+    /** Gris de los botones inactivos (blanco al 15 % con vidrio). */
+    protected var gris = ColMsj.GRIS
+
     override fun aplicar(r: Recursos) {
         super.aplicar(r)
+        gris = BordesIsla.inactivo(r, ColMsj.GRIS)
         titulo.typeface = Typeface.create(r.tipoPrincipal, 700, false)
         for (t in listOf<TextView>(subtitulo, izq, der)) t.typeface = Typeface.create(r.tipoPrincipal, 500, false)
     }
@@ -119,7 +123,7 @@ class TarjetaLlamada(ctx: Context, geo: Geometria, private val acc: Acciones, pr
     }
 
     private fun pintarAltavoz() = botones(
-        ctx.getString(R.string.llamada_altavoz), if (altavozActivo) ColMsj.LILA else ColMsj.GRIS, if (altavozActivo) ColMsj.TINTA else ColMsj.BLANCO,
+        ctx.getString(R.string.llamada_altavoz), if (altavozActivo) ColMsj.LILA else gris, if (altavozActivo) ColMsj.TINTA else ColMsj.BLANCO,
         ctx.getString(R.string.llamada_colgar), ColMsj.ROJO, ColMsj.BLANCO,
     )
 
@@ -187,7 +191,7 @@ class TarjetaAvisoDoble(
     init {
         avatar.mostrarIcono(R.drawable.tb_copy, ColMsj.ROJO)
         titulo.text = ctx.getString(R.string.doble_titulo)
-        botones(ctx.getString(R.string.doble_arreglar), ColMsj.LILA, ColMsj.TINTA, ctx.getString(R.string.doble_ahora_no), ColMsj.GRIS, ColMsj.BLANCO)
+        botones(ctx.getString(R.string.doble_arreglar), ColMsj.LILA, ColMsj.TINTA, ctx.getString(R.string.doble_ahora_no), gris, ColMsj.BLANCO)
     }
 
     fun mostrar(a: AppIsla) {

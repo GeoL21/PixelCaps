@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -265,7 +264,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
         SelectorColor(e.titulo, e.actual, alRestaurar = { cambiar { e.restaurar(it) } }, alCerrar = { editando = null }) { v -> cambiar { e.fijar(it, v) } }
     }
     borrarPaleta?.let { p ->
-        AlertDialog(
+        Alerta(
             onDismissRequest = { borrarPaleta = null },
             title = { Text(res.getString(R.string.borrar_estilo_titulo, p.nombre)) },
             confirmButton = { TextButton(onClick = { cambiar { it.copy(paletas = it.paletas - p) }; borrarPaleta = null }) { Text(res.getString(R.string.borrar)) } },
@@ -274,7 +273,7 @@ fun PantallaColores(a: Ajustes, cambiar: Cambiar) {
     }
     if (guardando) {
         var nombre by remember { mutableStateOf("") }
-        AlertDialog(
+        Alerta(
             onDismissRequest = { guardando = false },
             title = { Text(res.getString(R.string.guardar_estilo)) },
             text = { OutlinedTextField(nombre, { nombre = it }, label = { Text(res.getString(R.string.nombre)) }, singleLine = true) },
@@ -531,7 +530,7 @@ fun PantallaRespaldo(a: Ajustes, cambiar: Cambiar) {
     Encabezado(res.getString(R.string.empezar_cero))
     Grupo { FilaNavegar(res.getString(R.string.restaurar_todo), res.getString(R.string.restaurar_todo_det)) { confirmar = true } }
     if (confirmar) {
-        AlertDialog(
+        Alerta(
             onDismissRequest = { confirmar = false },
             title = { Text(res.getString(R.string.restaurar_todo_titulo)) },
             text = { Text(res.getString(R.string.restaurar_todo_texto)) },
@@ -540,7 +539,7 @@ fun PantallaRespaldo(a: Ajustes, cambiar: Cambiar) {
         )
     }
     mensaje?.let {
-        AlertDialog(onDismissRequest = { mensaje = null }, text = { Text(it) },
+        Alerta(onDismissRequest = { mensaje = null }, text = { Text(it) },
             confirmButton = { TextButton(onClick = { mensaje = null }) { Text(res.getString(R.string.entendido)) } })
     }
 }

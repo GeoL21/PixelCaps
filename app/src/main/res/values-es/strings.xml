@@ -2,7 +2,7 @@
 <!-- Español -->
 <resources>
     <string name="accesibilidad_resumen">Muestra la isla dinámica sobre la cámara.</string>
-    <string name="accesibilidad_descripcion">PixelCaps usa este servicio solo para dibujar la isla sobre la cámara frontal y para saber cuándo hay un juego o un video a pantalla completa, y así ocultarse. Solo cuando tocas Wi‑Fi, Datos o Wallet en la isla, abre los ajustes rápidos y toca ese interruptor por ti. No guarda lo que aparece en la pantalla.</string>
+    <string name="accesibilidad_descripcion">PixelCaps usa este servicio solo para dibujar la isla sobre la cámara frontal y para saber cuándo hay un juego o un video a pantalla completa, y así ocultarse. Solo cuando tocas Wi‑Fi, Datos o Wallet en la isla, abre los ajustes rápidos y toca ese interruptor por ti, tapándolos con una imagen momentánea de tu pantalla para que no los veas. Esa imagen solo vive en memoria durante el cambio: nada de tu pantalla se guarda ni sale del teléfono.</string>
 
     <!-- Isla: mensaje -->
 
@@ -418,4 +418,24 @@
     <string name="doble_revisado_det">Se confirma con el próximo mensaje</string>
     <string name="doble_sin_comprobar">Sin comprobar: toca Arreglar o espera un mensaje</string>
     <string name="doble_reactivar_app">Abre sus notificaciones y enciende “Mostrar en pantalla”</string>
+    <string name="sec_estilo">Estilo de la isla</string>
+    <string name="estilo_amoled">AMOLED</string>
+    <string name="estilo_amoled_det">Negro sólido en todos los estados</string>
+    <string name="estilo_expandida">Expandida difuminada</string>
+    <string name="estilo_expandida_det">Negra en la compacta; difuminada al expandirse</string>
+    <string name="estilo_degradado">Degradado</string>
+    <string name="estilo_degradado_det">Negra alrededor de la cámara y translúcida hacia abajo</string>
+    <string name="estilo_todo">Todo difuminado</string>
+    <string name="estilo_todo_det">Difuminada también en la compacta</string>
+    <string name="estilo_titulo">Estilo</string>
+    <string name="estilo_vidrio">Vidrio</string>
+    <string name="estilo_desenfoque">Desenfoque</string>
+    <string name="estilo_oscuridad">Oscuridad</string>
+    <string name="estilo_tenir">Teñir con el color del tema</string>
+    <string name="estilo_tenir_det">La capa oscura toma el tono de tu fondo de pantalla</string>
+    <string name="estilo_tenir_no">Gris neutro</string>
+    <string name="estilo_sin_desenfoque">Tu teléfono desactivó el desenfoque (por ejemplo, con el ahorro de batería). Se usa un fondo oscuro mientras tanto.</string>
+    <string name="estilo_previa">Vista previa</string>
+    <string name="estilo_previa_cancion">Canción de ejemplo</string>
+    <string name="estilo_previa_artista">Artista</string>
 </resources>

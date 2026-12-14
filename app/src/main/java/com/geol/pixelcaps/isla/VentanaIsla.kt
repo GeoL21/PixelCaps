@@ -40,7 +40,12 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
      * ella: si la raíz misma se ocultara, cada aparición sería un cambio de visibilidad de
      * ventana (relayout + sincronización con el sistema, 18–30 ms) y saltaría el primer cuadro.
      */
-    private val raiz = object : android.widget.FrameLayout(ctx) {
+    /**
+     * La ventana de la isla con tema OSCURO: con el "tema oscuro ampliado" de Accesibilidad,
+     * Android invierte los colores de las ventanas de tema claro (la píldora activa salía azul
+     * marino y los textos oscuros). La isla ya es oscura: así Android no la toca.
+     */
+    private val raiz = object : android.widget.FrameLayout(contextoOscuro(ctx)) {
         /** Atrás mientras se responde: cancela. */
         override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
             if (conTeclado && e.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
@@ -90,9 +95,14 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
         // Los toques llegan relativos a la ventana de toque; los contenidos los esperan relativos a la forma.
         ctx, { x, y -> vista.alTocar?.invoke(x + vista.toqueDx, y + vista.toqueDy) },
         { x, y -> vista.alMantener?.invoke(x + vista.toqueDx, y + vista.toqueDy) }, { vista.alDeslizarArriba?.invoke() },
-        { x, y, fin -> vista.alArrastrar?.invoke(x + vista.toqueDx, y + vista.toqueDy, fin) }, { vista.alFuera?.invoke() }, { vista.alDeslizarAbajo?.invoke() },
+        { x, y, fin -> vista.alArrastrar?.invoke(x + vista.toqueDx, y + vista.toqueDy, fin) }, { d -> vista.alFuera?.invoke(d) }, { vista.alDeslizarAbajo?.invoke() },
         { dir -> vista.alDeslizarLado?.invoke(dir) },
     )
+
+    override val vidrio = Vidrio(ctx)
+
+    /** Tapa el panel de Android con una captura mientras se toca un interruptor (ver Cubierta). */
+    private val cubierta = Cubierta(ctx)
 
     private val modo120: Int = buscarModo120()
     private var agregada = false
@@ -117,6 +127,10 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
     fun agregar() {
         if (agregada) return
         medidasFijas()
+        // La cubierta y el vidrio primero: las ventanas del mismo tipo se apilan en el orden en que se agregan.
+        cubierta.agregar()
+        vidrio.agregar()
+        raiz.isForceDarkAllowed = false // la isla ya es oscura: sin oscurecimiento automático
         wm.addView(raiz, params)
         toque.agregar()
         agregada = true
@@ -125,6 +139,8 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
     fun quitar() {
         if (!agregada) return
         wm.removeViewImmediate(raiz)
+        vidrio.quitar()
+        cubierta.quitar()
         toque.quitar()
         agregada = false
     }

@@ -30,6 +30,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,31 +74,55 @@ fun android.view.View.tic() {
     )
 }
 
-/** Encabezado de sección en el color primario, como en los Ajustes del Pixel. */
+/** Encabezado de sección en el color primario, como en los Ajustes del Pixel (letra redondeada). */
 @Composable
 fun Encabezado(texto: String) {
     Text(
-        texto, color = LocalColores.current.acento, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        texto, color = LocalColores.current.acento,
+        style = androidx.compose.material3.MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
         modifier = Modifier.padding(start = 16.dp, top = 22.dp, bottom = 8.dp),
     )
 }
 
-private val RADIO_EXTERIOR = 20.dp
-private val RADIO_INTERIOR = 5.dp
-private val SEPARACION = 2.dp
+private val RADIO_EXTERIOR = 28.dp
+private val RADIO_INTERIOR = 10.dp
+private val SEPARACION = 3.dp
 
 /**
- * Grupo de filas al estilo M3 Expressive: cada fila es su propia tarjeta, separadas por 2 dp;
- * el grupo tiene esquinas exteriores de 20 dp y las interiores de 5 dp. Los fondos se dibujan
+ * Formas de Material 3 Expressive para los íconos de las listas; se alternan fila a fila:
+ * galleta de 9 lados, trébol de 4 hojas, flor, sol y píldora.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val FORMAS_ICONO: List<RoundedPolygon> by lazy {
+    listOf(
+        MaterialShapes.Cookie9Sided, MaterialShapes.Clover4Leaf, MaterialShapes.Flower,
+        MaterialShapes.Sunny, MaterialShapes.Pill,
+    )
+}
+
+/** Forma propia de la fila "Estilo de la isla" (ráfaga suave, distinta de las que se alternan). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+val FORMA_ESTILO: RoundedPolygon by lazy { MaterialShapes.SoftBurst }
+
+/** Reparte las formas en orden dentro de un grupo. */
+class ContadorFormas { var n = 0; fun siguiente(): RoundedPolygon = FORMAS_ICONO[n++ % FORMAS_ICONO.size] }
+
+private val LocalContadorFormas = androidx.compose.runtime.staticCompositionLocalOf<ContadorFormas?> { null }
+
+/**
+ * Grupo de filas al estilo M3 Expressive: cada fila es su propia tarjeta, separadas por 3 dp;
+ * el grupo tiene esquinas exteriores de 28 dp y uniones internas de 10 dp. Los fondos se dibujan
  * detrás de cada fila según su posición (primera, del medio, última).
  */
 @Composable
 fun Grupo(contenido: @Composable () -> Unit) {
     val fondo = LocalColores.current.tarjeta
     val franjas = remember { ArrayList<IntArray>() }
+    val contador = remember { ContadorFormas() }
     Layout(
-        content = contenido,
-        modifier = Modifier.fillMaxWidth().drawBehind {
+        content = { androidx.compose.runtime.CompositionLocalProvider(LocalContadorFormas provides contador, content = contenido) },
+        // El recorte de afuera hace que el efecto al tocar siga las esquinas de 28 dp.
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(RADIO_EXTERIOR)).drawBehind {
             val n = franjas.size
             for (i in 0 until n) {
                 val (y, h) = franjas[i].let { it[0] to it[1] }
@@ -124,11 +151,15 @@ fun Grupo(contenido: @Composable () -> Unit) {
     }
 }
 
-/** Ícono en un círculo tonal (secondaryContainer). */
+/** Ícono sobre una forma tonal de M3 Expressive (secondaryContainer); dentro de un grupo, las formas se alternan. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun IconoTonal(@DrawableRes icono: Int, tam: Int = 40) {
+fun IconoTonal(@DrawableRes icono: Int, tam: Int = 40, forma: RoundedPolygon? = null) {
     val c = LocalColores.current
-    Box(Modifier.size(tam.dp).clip(CircleShape).background(c.contenedor), contentAlignment = Alignment.Center) {
+    val contador = LocalContadorFormas.current
+    val poligono = forma ?: remember(contador) { contador?.siguiente() ?: FORMAS_ICONO[0] }
+    val f = poligono.toShape()
+    Box(Modifier.size(tam.dp).background(c.contenedor, f), contentAlignment = Alignment.Center) {
         Icon(painterResource(icono), null, tint = c.sobreContenedor, modifier = Modifier.size((tam * 0.55f).dp))
     }
 }
@@ -141,6 +172,7 @@ fun Fila(
     izquierda: (@Composable () -> Unit)? = null,
     derecha: (@Composable () -> Unit)? = null,
     @DrawableRes icono: Int? = null,
+    forma: RoundedPolygon? = null,
 ) {
     val c = LocalColores.current
     Row(
@@ -150,7 +182,7 @@ fun Fila(
             .padding(horizontal = 16.dp, vertical = if (detalle != null) 14.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icono != null) { IconoTonal(icono); Spacer(Modifier.width(16.dp)) }
+        if (icono != null) { IconoTonal(icono, forma = forma); Spacer(Modifier.width(16.dp)) }
         if (izquierda != null) { izquierda(); Spacer(Modifier.width(14.dp)) }
         Column(Modifier.weight(1f)) {
             Text(titulo, color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.Medium)
@@ -162,8 +194,8 @@ fun Fila(
 
 /** Fila que abre otra pantalla (sin flecha: en M3 Expressive toda la fila es el botón). */
 @Composable
-fun FilaNavegar(titulo: String, detalle: String? = null, @DrawableRes icono: Int? = null, alPulsar: () -> Unit) =
-    Fila(titulo, detalle, alPulsar, icono = icono)
+fun FilaNavegar(titulo: String, detalle: String? = null, @DrawableRes icono: Int? = null, forma: RoundedPolygon? = null, alPulsar: () -> Unit) =
+    Fila(titulo, detalle, alPulsar, icono = icono, forma = forma)
 
 /** Interruptor con el check dentro del círculo cuando está activado (como en los Ajustes del Pixel). */
 @Composable

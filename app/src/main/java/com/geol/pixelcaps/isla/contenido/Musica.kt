@@ -140,9 +140,11 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
         (pausa.background as GradientDrawable).setColor(r.colores.acento)
         pausa.imageTintList = ColorStateList.valueOf(r.sobreAcento)
         // Anterior y siguiente: tonales y redondos.
+        // Con vidrio: blanco al 15 % con el ícono claro (se lee sobre el fondo difuminado).
+        val vidrio = com.geol.pixelcaps.isla.BordesIsla.conVidrio(r)
         for (b in listOf(anterior, siguiente)) {
-            (b.background as GradientDrawable).setColor(r.tonal)
-            b.imageTintList = ColorStateList.valueOf(r.sobreTonal)
+            (b.background as GradientDrawable).setColor(if (vidrio) com.geol.pixelcaps.isla.BordesIsla.INACTIVO_VIDRIO else r.tonal)
+            b.imageTintList = ColorStateList.valueOf(if (vidrio) r.colores.texto else r.sobreTonal)
         }
         transcurrido.estilo(r.tipoSecundario, r.colores.texto2)
         duracion.estilo(r.tipoSecundario, r.colores.texto2)

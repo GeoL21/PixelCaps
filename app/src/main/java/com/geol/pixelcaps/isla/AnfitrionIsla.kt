@@ -24,4 +24,6 @@ interface AnfitrionIsla {
     fun vigilarFuera(si: Boolean) {}
     /** Nueva geometría (posición o tamaño). */
     fun reconfigurar(nueva: Geometria)
+    /** Vidrio esmerilado detrás de la isla (solo en la ventana del sistema; null en la vista previa). */
+    val vidrio: Vidrio? get() = null
 }

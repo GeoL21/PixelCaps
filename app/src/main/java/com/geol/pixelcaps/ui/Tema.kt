@@ -115,12 +115,26 @@ private fun tipografia(assets: android.content.res.AssetManager): Typography {
             )
         },
     )
+    // Título grande de la barra (headlineMedium): 36 sp en lugar de 28.
+    // Títulos y encabezados: la misma fuente con el eje de redondez (ROND) al máximo.
+    val redonda = FontFamily(
+        listOf(300, 400, 500, 600, 700, 800).map { w ->
+            Font(
+                "fuentes/GoogleSansFlex.ttf", assets, FontWeight(w),
+                variationSettings = FontVariation.Settings(
+                    FontVariation.weight((w + REFUERZO).coerceAtMost(1000)),
+                    FontVariation.Setting("ROND", 100f),
+                ),
+            )
+        },
+    )
     val t = Typography()
     fun f(e: TextStyle) = e.copy(fontFamily = familia)
+    fun r(e: TextStyle) = e.copy(fontFamily = redonda)
     return Typography(
-        displayLarge = f(t.displayLarge), displayMedium = f(t.displayMedium), displaySmall = f(t.displaySmall),
-        headlineLarge = f(t.headlineLarge), headlineMedium = f(t.headlineMedium), headlineSmall = f(t.headlineSmall),
-        titleLarge = f(t.titleLarge), titleMedium = f(t.titleMedium), titleSmall = f(t.titleSmall),
+        displayLarge = r(t.displayLarge), displayMedium = r(t.displayMedium), displaySmall = r(t.displaySmall),
+        headlineLarge = r(t.headlineLarge), headlineMedium = r(t.headlineMedium).copy(fontSize = androidx.compose.ui.unit.TextUnit(36f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(44f, androidx.compose.ui.unit.TextUnitType.Sp)), headlineSmall = r(t.headlineSmall),
+        titleLarge = r(t.titleLarge), titleMedium = f(t.titleMedium), titleSmall = r(t.titleSmall),
         bodyLarge = f(t.bodyLarge), bodyMedium = f(t.bodyMedium), bodySmall = f(t.bodySmall),
         labelLarge = f(t.labelLarge), labelMedium = f(t.labelMedium), labelSmall = f(t.labelSmall),
     )
@@ -130,7 +144,9 @@ private fun tipografia(assets: android.content.res.AssetManager): Typography {
 fun TemaApp(esquema: ColorScheme, contenido: @Composable () -> Unit) {
     val assets = androidx.compose.ui.platform.LocalContext.current.assets
     val tipo = androidx.compose.runtime.remember(assets) { tipografia(assets) }
-    MaterialTheme(colorScheme = esquema, typography = tipo) {
+    // Movimiento de Material 3 Expressive: resortes con rebote en lugar de curvas fijas.
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+    MaterialTheme(colorScheme = esquema, motionScheme = androidx.compose.material3.MotionScheme.expressive(), typography = tipo) {
         CompositionLocalProvider(LocalColores provides ColoresApp.de(esquema), content = contenido)
     }
 }

@@ -67,6 +67,14 @@ class Ahorro(
         manejador.removeCallbacks(volverDePantallaCompleta)
     }
 
+    private var aplicandoAcceso = false
+
+    /** PixelCaps está tocando un interruptor en un panel de Android (la isla debe seguir abierta). */
+    fun aplicandoAcceso(si: Boolean) {
+        aplicandoAcceso = si
+        evaluarPantallaCompleta()
+    }
+
     fun barraDeEstado(visible: Boolean) {
         barraVisible = visible
         evaluarPantallaCompleta()
@@ -74,7 +82,8 @@ class Ahorro(
 
     private fun evaluarPantallaCompleta() {
         manejador.removeCallbacks(volverDePantallaCompleta)
-        val completa = !barraVisible && !bloqueada
+        // Mientras PixelCaps aplica un acceso, el panel de Android esconde la barra: no es pantalla completa.
+        val completa = !barraVisible && !bloqueada && !aplicandoAcceso
         if (completa) poner(PANTALLA_COMPLETA, true)
         else if (motivos and PANTALLA_COMPLETA != 0) {
             // En el bloqueo se quita al momento; si la barra volvió dentro de una app (por

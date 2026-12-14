@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -118,6 +119,7 @@ private enum class Seccion(@androidx.annotation.StringRes val titulo: Int) {
     PRIORIDAD(R.string.sec_prioridad), POSICION(R.string.sec_posicion), PERMISOS(R.string.sec_permisos), RESPALDO(R.string.sec_respaldo), ACCESOS(R.string.sec_accesos),
     CARRUSEL(R.string.sec_carrusel),
     NOTIFICACIONES(R.string.sec_notificaciones),
+    ESTILO(R.string.sec_estilo),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,6 +130,12 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
     val ctx = LocalContext.current
     var seccion by rememberSaveable { mutableStateOf<Seccion?>(null) }
     BackHandler(enabled = seccion != null) { seccion = null }
+    // "Estilo de la isla" se abre como hoja de vidrio sobre la pantalla principal.
+    var hojaEstilo by rememberSaveable { mutableStateOf(false) }
+    val difuminar = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val conDesenfoque = desenfoqueDisponible()
+    val fuente = rememberFuenteVidrio()
+    val capaBarra = androidx.compose.ui.graphics.rememberGraphicsLayer()
 
     // Asistente de bienvenida: mientras falte algún permiso (hasta que se toque res.getString(R.string.ahora_no)).
     var asistenteCerrado by rememberSaveable { mutableStateOf(false) }
@@ -151,14 +159,33 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
         else -> res.getString(R.string.app_nombre)
     }
 
+    val movimiento = MaterialTheme.motionScheme
+    // Con una hoja o un diálogo abierto, toda la pantalla de atrás se difumina (con resorte).
+    val radioFondo by androidx.compose.animation.core.animateDpAsState(
+        if (difuminar.intValue > 0 && conDesenfoque) 24.dp else 0.dp, movimiento.defaultEffectsSpec(), label = "fondo",
+    )
+    // La barra se vuelve vidrio cuando la lista pasa por debajo.
+    val vidrioBarra by androidx.compose.animation.core.animateFloatAsState(
+        if (estadoBarra.overlappedFraction > 0.01f) 1f else 0f, movimiento.defaultEffectsSpec(), label = "barra",
+    )
+    val esqBarra = MaterialTheme.colorScheme
+    androidx.compose.runtime.CompositionLocalProvider(LocalDifuminarFondo provides difuminar) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Scaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(comportamiento.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize().blur(radioFondo).nestedScroll(comportamiento.nestedScrollConnection),
         containerColor = c.fondo,
         topBar = {
             LargeTopAppBar(
-                title = { Text(titulo, maxLines = 1) },
+                modifier = Modifier.vidrioDetras(
+                    fuente, capaBarra, radio = 28.dp, solido = c.fondo,
+                    // Teñida con el color del tema y translúcida.
+                    tinte = androidx.compose.ui.graphics.lerp(c.fondo, esqBarra.surfaceContainer, 0.7f).copy(alpha = 0.84f),
+                    fuerza = vidrioBarra, conDesenfoque = conDesenfoque,
+                ),
+                // En la pantalla principal, "PixelCaps" centrado y armándose letra por letra.
+                title = { if (seccion == null) TituloAnimado(titulo) else Text(titulo, maxLines = 1) },
                 // Menos aire sobre el título grande (el estándar son 152 dp); igual se encoge al hacer scroll.
-                expandedHeight = 120.dp,
+                expandedHeight = if (seccion == null) 148.dp else 132.dp,
                 navigationIcon = {
                     if (seccion != null) {
                         IconButton(onClick = { seccion = null }) {
@@ -166,19 +193,24 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = c.fondo, scrolledContainerColor = c.fondo),
+                // El fondo lo dibuja el vidrio (vidrioDetras).
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent, scrolledContainerColor = androidx.compose.ui.graphics.Color.Transparent),
                 scrollBehavior = comportamiento,
             )
         },
     ) { relleno ->
+        // La lista pasa por debajo de la barra (que la difumina): el espacio de arriba va dentro del scroll.
         Column(
-            Modifier.fillMaxSize().padding(top = relleno.calculateTopPadding()).verticalScroll(desplazamiento),
+            Modifier.fillMaxSize().fuenteVidrio(fuente, activa = conDesenfoque).background(c.fondo).verticalScroll(desplazamiento),
         ) {
+            Spacer(Modifier.height(relleno.calculateTopPadding()))
             when (val s = seccion) {
                 null -> if (enAsistente) {
                     Column(Modifier.padding(horizontal = 16.dp)) { Bienvenida(revision) { asistenteCerrado = true } }
                 } else {
-                    Inicio(a, cambiar, previa, revision, alAbrirAsistente = { asistenteCerrado = false }) { seccion = it }
+                    Inicio(a, cambiar, previa, revision, alAbrirAsistente = { asistenteCerrado = false }) {
+                        if (it == Seccion.ESTILO) hojaEstilo = true else seccion = it
+                    }
                 }
                 else -> {
                     if (s == Seccion.COLORES || s == Seccion.POSICION) {
@@ -198,6 +230,7 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                             Seccion.ACCESOS -> PantallaAccesos(a, cambiar, revision)
                             Seccion.CARRUSEL -> PantallaCarrusel(a, cambiar, revision)
                             Seccion.NOTIFICACIONES -> PantallaNotificaciones(a, cambiar, revision)
+                            Seccion.ESTILO -> PantallaEstilo(a, cambiar)
                         }
                     }
                 }
@@ -205,6 +238,11 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
             Spacer(Modifier.height(24.dp))
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
+    }
+    HojaVidrio(hojaEstilo, res.getString(R.string.sec_estilo), alCerrar = { hojaEstilo = false }) {
+        PantallaEstilo(a, cambiar)
+    }
+    }
     }
 }
 
@@ -229,7 +267,8 @@ private fun Inicio(
     val encendida = a.activa && permisosOk
     val esq = MaterialTheme.colorScheme
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp))
+        // Píldora completa (radio = mitad del alto).
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(50))
             .background(esq.primaryContainer)
             .clickable {
                 if (!permisosOk) alAbrirAsistente() else cambiar { it.copy(activa = !it.activa) }
@@ -254,6 +293,7 @@ private fun Inicio(
                 a.origenColor == OrigenColor.FAVORITO -> res.getString(R.string.colores_favorito)
                 else -> res.getString(R.string.colores_fondo_pantalla)
             } + " · " + res.getString(a.modoApp.nombre), R.drawable.tb_palette) { ir(Seccion.COLORES) }
+            FilaNavegar(res.getString(R.string.sec_estilo), res.getString(a.estiloIsla.nombre), R.drawable.tb_blur, forma = FORMA_ESTILO) { ir(Seccion.ESTILO) }
             FilaNavegar(res.getString(R.string.sec_posicion), if (a.desplazX == 0f && a.desplazY == 0f && a.anchoReposo == Ajustes.POR_DEFECTO.anchoReposo && a.grosorReposo == Ajustes.POR_DEFECTO.grosorReposo) res.getString(R.string.posicion_centrada) else res.getString(R.string.posicion_ajustada), R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
         }
         Encabezado(res.getString(R.string.grupo_comportamiento))

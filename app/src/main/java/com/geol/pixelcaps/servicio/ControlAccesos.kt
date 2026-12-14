@@ -132,6 +132,7 @@ class ControlAccesos(
     fun iniciar() { runCatching { camaras.registerTorchCallback(oyenteLinterna, h) } }
 
     fun detener() {
+        h.removeCallbacks(confirmar); esperados.clear()
         escuchar(false)
         runCatching { camaras.unregisterTorchCallback(oyenteLinterna) }
         hilo.quitSafely()
@@ -151,6 +152,13 @@ class ControlAccesos(
         maxVolumen = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val valor = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128)
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val ahora = android.os.SystemClock.uptimeMillis()
+        /** Lo que eligió el usuario manda hasta que Android lo confirme (o pase el tiempo). */
+        fun aj(a: com.geol.pixelcaps.config.Acceso, real: Boolean): Boolean {
+            val e = esperados[a] ?: return real
+            if (real == e.first || ahora > e.second) { esperados.remove(a); return real }
+            return e.first
+        }
         return EstadoAccesos(
             brilloAuto = auto,
             brillo = linealAGamma((valor - 1) / 254f) * 100f,
@@ -161,13 +169,12 @@ class ControlAccesos(
             linternaPct = (linternaId?.takeIf { nivelMax > 1 }?.let { runCatching { camaras.getTorchStrengthLevel(it) }.getOrNull() }
                 ?: linternaNivel) * 100f / nivelMax,
             linternaGradual = nivelMax > 1,
-            wifi = runCatching { ctx.getSystemService(WifiManager::class.java).isWifiEnabled }.getOrDefault(false),
-            datos = runCatching { ctx.getSystemService(TelephonyManager::class.java).isDataEnabled }
-                .getOrElse { Settings.Global.getInt(cr, "mobile_data", 0) == 1 },
-            nfc = runCatching { NfcAdapter.getDefaultAdapter(ctx)?.isEnabled == true }.getOrDefault(false),
-            bluetooth = runCatching { ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.isEnabled == true }.getOrDefault(false),
-            ubicacion = runCatching { ctx.getSystemService(android.location.LocationManager::class.java).isLocationEnabled }.getOrDefault(false),
-            avion = Settings.Global.getInt(cr, Settings.Global.AIRPLANE_MODE_ON, 0) == 1,
+            wifi = aj(com.geol.pixelcaps.config.Acceso.WIFI, leerReal(com.geol.pixelcaps.config.Acceso.WIFI)),
+            datos = aj(com.geol.pixelcaps.config.Acceso.DATOS, leerReal(com.geol.pixelcaps.config.Acceso.DATOS)),
+            nfc = aj(com.geol.pixelcaps.config.Acceso.WALLET, leerReal(com.geol.pixelcaps.config.Acceso.WALLET)),
+            bluetooth = aj(com.geol.pixelcaps.config.Acceso.BLUETOOTH, leerReal(com.geol.pixelcaps.config.Acceso.BLUETOOTH)),
+            ubicacion = aj(com.geol.pixelcaps.config.Acceso.UBICACION, leerReal(com.geol.pixelcaps.config.Acceso.UBICACION)),
+            avion = aj(com.geol.pixelcaps.config.Acceso.AVION, leerReal(com.geol.pixelcaps.config.Acceso.AVION)),
             bloqueado = ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked,
         )
     }
@@ -266,7 +273,54 @@ class ControlAccesos(
 
     // ---- Wi‑Fi, datos y NFC (ajustes rápidos) y Wallet ----
 
+    /** Estado real de un interruptor, tal como lo dice Android ahora (si falta un permiso, cuenta como apagado). */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun leerReal(a: Acceso): Boolean = when (a) {
+        // "Encendiendo" cuenta como encendido: el Wi‑Fi tarda un momento en quedar listo.
+        Acceso.WIFI -> runCatching {
+            val w = ctx.getSystemService(WifiManager::class.java)
+            w.isWifiEnabled || w.wifiState == WifiManager.WIFI_STATE_ENABLING
+        }.getOrDefault(false)
+        Acceso.DATOS -> runCatching { ctx.getSystemService(TelephonyManager::class.java).isDataEnabled }
+            .getOrElse { Settings.Global.getInt(ctx.contentResolver, "mobile_data", 0) == 1 }
+        Acceso.WALLET -> runCatching { NfcAdapter.getDefaultAdapter(ctx)?.isEnabled == true }.getOrDefault(false)
+        Acceso.BLUETOOTH -> runCatching { ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.isEnabled == true }.getOrDefault(false)
+        Acceso.UBICACION -> runCatching { ctx.getSystemService(android.location.LocationManager::class.java).isLocationEnabled }.getOrDefault(false)
+        Acceso.AVION -> Settings.Global.getInt(ctx.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+        else -> false
+    }
+
+    /**
+     * Lo que el usuario eligió en la isla y todavía no se ve en Android (valor y hasta cuándo se
+     * espera). Así el botón no parpadea mientras el Wi‑Fi o el Bluetooth terminan de encenderse.
+     */
+    private val esperados = HashMap<Acceso, Pair<Boolean, Long>>()
+
+    /**
+     * Mientras haya algo sin confirmar, se mira cada [CONFIRMAR_MS] SOLO ese interruptor (una
+     * consulta barata); el estado completo se relee una vez, cuando Android lo confirma o vence.
+     */
+    private val confirmar = object : Runnable {
+        override fun run() {
+            val ahora = android.os.SystemClock.uptimeMillis()
+            val listo = esperados.any { (a, e) -> leerReal(a) == e.first || ahora > e.second }
+            if (listo) alCambiar(leer()) // leer() quita los confirmados o vencidos
+            if (esperados.isNotEmpty()) h.postDelayed(this, CONFIRMAR_MS)
+        }
+    }
+
+    private fun esperar(a: Acceso) {
+        val real = leerReal(a)
+        val actual = esperados[a]?.first ?: real
+        val nuevo = !actual
+        // Dos toques seguidos al mismo: vuelve a como estaba, no hay nada que esperar.
+        if (nuevo == real) esperados.remove(a) else esperados[a] = nuevo to (android.os.SystemClock.uptimeMillis() + ESPERA_CONFIRMACION_MS)
+        h.removeCallbacks(confirmar)
+        h.postDelayed(confirmar, CONFIRMAR_MS)
+    }
+
     override fun alternar(a: Acceso) {
+        if (a != Acceso.WALLET || !ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) esperar(a)
         when (a) {
             Acceso.WIFI -> automata.alternar(AutomataAjustes.Interruptor.WIFI) { alCambiar(leer()) }
             Acceso.DATOS -> automata.alternar(AutomataAjustes.Interruptor.DATOS) { alCambiar(leer()) }
@@ -335,3 +389,8 @@ class ControlAccesos(
         }
     }
 }
+
+/** Cada cuánto se mira si Android ya aplicó lo elegido en la isla. */
+private const val CONFIRMAR_MS = 300L
+/** Hasta cuándo manda lo elegido en la isla si Android no lo confirma (luego se muestra lo real). */
+private const val ESPERA_CONFIRMACION_MS = 8000L

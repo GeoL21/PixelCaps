@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -178,7 +177,7 @@ fun PantallaAccesos(a: Ajustes, cambiar: Cambiar, revision: Int) {
     }
     if (aviso) {
         // En APK instaladas a mano, Android bloquea la accesibilidad hasta permitir la configuración restringida.
-        AlertDialog(
+        Alerta(
             onDismissRequest = { aviso = false },
             title = { Text(res.getString(R.string.accesos_aviso_titulo)) },
             text = { Text(res.getString(R.string.accesos_aviso_texto)) },

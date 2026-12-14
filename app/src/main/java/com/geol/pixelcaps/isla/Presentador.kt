@@ -71,11 +71,20 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
      * fuera y los cambios del sistema (brillo, volumen): así no gasta nada el resto del tiempo.
      */
     private var accesosAbiertos = false
+
         set(v) {
             if (field == v) return
             field = v
             ventana.vigilarFuera(v)
             acc.accesos?.escuchar(v)
+        }
+
+    /** PixelCaps está aplicando un acceso en un panel de Android (ver AutomataAjustes). */
+    var aplicandoAcceso = false
+        set(v) {
+            field = v
+            // Al terminar, el tiempo para contraerse vuelve a empezar (para elegir otro con calma).
+            if (!v && accesosAbiertos) reiniciarContraer()
         }
     /** En la vista previa de Ajustes la isla expandida no se contrae sola. */
     var previa = false
@@ -150,7 +159,12 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 else -> c.tocar(x, y)
             }
         }
-        vista.alFuera = { if (accesosAbiertos) cerrarAccesos() }
+        // Mientras PixelCaps toca un interruptor en un panel de Android llega un "toque fuera" que
+        // no es del usuario: los accesos siguen abiertos para elegir otro.
+        // Mientras se aplica un acceso, al tocar el interruptor en el panel llega un "toque fuera"
+        // falso del sistema (dispositivo 0): ese se ignora. Un toque real del usuario cierra al
+        // instante; el cambio termina de aplicarse detrás de la captura que tapa el panel.
+        vista.alFuera = { d -> if (accesosAbiertos && !(aplicandoAcceso && d == 0)) cerrarAccesos() }
         vista.alDeslizarAbajo = { cerrarAccesos(); acc.abrirCortina() }
         vista.alMantener = { x, y ->
             val c = actual
@@ -267,6 +281,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             recursos = r
             vista.resortes = r.ajustes.velocidad
             vista.colores(r.colores)
+            vista.estiloVidrio(r.ajustes)
             if (geometria != null) {
                 vista.quitarContenidos()
                 actual = null

@@ -32,13 +32,81 @@ class AutomataAjustes(private val svc: AccessibilityService, private val h: Hand
     private var etapa = Etapa.PANEL
 
     private var ocupado = false
+        set(v) { if (field != v) { field = v; alCambiarOcupado?.invoke(v) } }
     private var objetivo = Interruptor.WIFI
     private var fin: (() -> Unit)? = null
     private var intentos = 0
 
+    /** Avisa mientras se está aplicando algo (la isla se queda abierta aunque falte la barra de estado). */
+    var alCambiarOcupado: ((Boolean) -> Unit)? = null
+
+    /** Lo que se tocó en la isla mientras se aplicaba otra cosa: se aplica después, en orden. */
+    private val enCola = ArrayDeque<Pair<Interruptor, (() -> Unit)?>>()
+
+    /** Wi‑Fi y datos están en el mismo panel de Internet: se cambian los dos sin cerrarlo. */
+    private fun mismoPanel(a: Interruptor, b: Interruptor) =
+        a in PANEL_INTERNET && b in PANEL_INTERNET
+
     fun alternar(i: Interruptor, alTerminar: (() -> Unit)? = null) {
-        if (ocupado) return
+        if (ocupado) {
+            // Tocar dos veces lo mismo mientras espera se anula (queda como estaba).
+            val antes = enCola.indexOfFirst { it.first == i }
+            if (antes >= 0) enCola.removeAt(antes) else enCola.addLast(i to alTerminar)
+            return
+        }
         ocupado = true; objetivo = i; fin = alTerminar; intentos = 0
+        h.removeCallbacks(destapar)
+        h.postDelayed(destapar, MAX_CUBIERTA_MS)
+        // Primero se tapa la pantalla con una captura de sí misma: el panel no se ve.
+        cubrir { iniciar(i) }
+    }
+
+    /** Pase lo que pase, la captura no se queda más de [MAX_CUBIERTA_MS] tapando la pantalla. */
+    private val destapar = Runnable { com.geol.pixelcaps.isla.Cubierta.actual?.ocultar() }
+
+    /** Termina: se quita la captura y se libera el autómata. */
+    private fun soltar() {
+        h.removeCallbacks(destapar)
+        com.geol.pixelcaps.isla.Cubierta.actual?.ocultar()
+        ocupado = false
+    }
+
+    /**
+     * Captura la pantalla tal como está (con la isla) y la pone encima de todo menos de la isla;
+     * luego [seguir]. Si no hay cubierta o Android no da la captura, se sigue sin ella.
+     */
+    private fun cubrir(seguir: () -> Unit) {
+        val c = com.geol.pixelcaps.isla.Cubierta.actual
+        if (c == null || c.visible) { seguir(); return }
+        val ok = runCatching {
+            svc.takeScreenshot(
+                android.view.Display.DEFAULT_DISPLAY, svc.mainExecutor,
+                object : AccessibilityService.TakeScreenshotCallback {
+                    override fun onSuccess(r: AccessibilityService.ScreenshotResult) {
+                        h.post { c.mostrar(r.hardwareBuffer, r.colorSpace) { seguir() } }
+                    }
+                    override fun onFailure(codigo: Int) {
+                        Log.w("PixelCaps", "Cubierta: sin captura ($codigo)")
+                        h.post(seguir)
+                    }
+                },
+            )
+        }.isSuccess
+        if (!ok) seguir()
+    }
+
+    /** Ventanas que había antes de abrir el panel: al cerrarlo se espera solo a que se vayan las nuevas. */
+    private var ventanasAntes: Set<Int> = emptySet()
+
+    private fun idsVentanas(): Set<Int> = runCatching { svc.windows.map { it.id }.toSet() }.getOrDefault(emptySet())
+
+    /** ¿Sigue en pantalla alguna ventana que apareció con el panel (sin contar las de PixelCaps)? */
+    private fun quedaPanel(): Boolean = runCatching {
+        svc.windows.any { it.id !in ventanasAntes && it.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+    }.getOrDefault(false)
+
+    private fun iniciar(i: Interruptor) {
+        ventanasAntes = idsVentanas()
         if (i == Interruptor.BLUETOOTH || i == Interruptor.UBICACION || i == Interruptor.AVION) {
             etapa = Etapa.MOSAICO
             if (!svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)) { abrirPantalla(); return }
@@ -48,7 +116,7 @@ class AutomataAjustes(private val svc: AccessibilityService, private val h: Hand
         etapa = Etapa.PANEL
         val panel = if (i == Interruptor.NFC) Settings.Panel.ACTION_NFC else Settings.Panel.ACTION_INTERNET_CONNECTIVITY
         val ok = runCatching { svc.startActivity(Intent(panel).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-        if (!ok) { ocupado = false; fin = null; return }
+        if (!ok) { soltar(); fin = null; return }
         h.postDelayed(paso, PRIMERA_MS)
     }
 
@@ -61,7 +129,7 @@ class AutomataAjustes(private val svc: AccessibilityService, private val h: Hand
             else -> Settings.ACTION_LOCATION_SOURCE_SETTINGS
         }
         val ok = runCatching { svc.startActivity(Intent(accion).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-        if (!ok) { ocupado = false; fin = null; return }
+        if (!ok) { soltar(); fin = null; return }
         h.postDelayed(paso, PRIMERA_PANTALLA_MS)
     }
 
@@ -76,22 +144,53 @@ class AutomataAjustes(private val svc: AccessibilityService, private val h: Hand
             if (etapa != Etapa.MOSAICO && intentos++ > MAX_INTENTOS) {
                 // No se encontró el interruptor: el panel o la pantalla quedan abiertos para tocarlo a mano.
                 Log.w("PixelCaps", "Panel: no se encontró el interruptor de $objetivo ($etapa)")
-                ocupado = false; fin = null
+                enCola.clear()
+                soltar(); fin = null
                 return
             }
             val raices = runCatching { svc.windows.mapNotNull { it.root } }.getOrDefault(emptyList())
                 .filter { it.packageName in PAQUETES }
             val nodo = raices.firstNotNullOfOrNull { buscar(it) }
             if (nodo == null || !nodo.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { h.postDelayed(this, ESPERA_MS); return }
+            // Lo siguiente en la cola está en este mismo panel (Wi‑Fi → datos): se toca sin cerrarlo.
+            val sigue = enCola.firstOrNull()
+            if (etapa == Etapa.PANEL && sigue != null && mismoPanel(objetivo, sigue.first)) {
+                enCola.removeFirst()
+                val antes = fin
+                fin = { antes?.invoke(); sigue.second?.invoke() }
+                objetivo = sigue.first; intentos = 0
+                // Se deja que Android aplique el primer cambio (el interruptor se bloquea un momento).
+                h.postDelayed(this, ESPERA_MISMO_PANEL_MS)
+                return
+            }
             // Tocado: se deja ver el cambio un instante y se cierra el panel.
             h.postDelayed({
                 svc.performGlobalAction(
                     if (etapa == Etapa.MOSAICO) AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
                     else AccessibilityService.GLOBAL_ACTION_BACK,
                 )
-                h.postDelayed({ ocupado = false; fin?.invoke(); fin = null }, AVISO_MS)
-            }, CERRAR_MS)
+                val terminar = {
+                    val f = fin; fin = null
+                    val siguiente = enCola.removeFirstOrNull()
+                    if (siguiente == null) soltar()
+                    f?.invoke()
+                    // Lo que quedó en cola (por ejemplo, Bluetooth después del Wi‑Fi) sigue enseguida
+                    // con la misma captura encima.
+                    if (siguiente != null) { ocupado = false; alternar(siguiente.first, siguiente.second) }
+                }
+                // Los ajustes rápidos son la misma ventana de siempre (se pliega): tiempo fijo.
+                // Un panel o pantalla de Ajustes es una ventana nueva: se quita la captura apenas se
+                // va (más un margen para su animación de salida), sin esperar el tiempo completo.
+                if (etapa == Etapa.MOSAICO) h.postDelayed(terminar, AVISO_MS)
+                else esperarCierre(android.os.SystemClock.uptimeMillis(), terminar)
+            }, if (com.geol.pixelcaps.isla.Cubierta.actual?.visible == true) CERRAR_CUBIERTA_MS else CERRAR_MS)
         }
+    }
+
+    private fun esperarCierre(desde: Long, terminar: () -> Unit) {
+        val transcurrido = android.os.SystemClock.uptimeMillis() - desde
+        if (!quedaPanel() || transcurrido >= AVISO_MS) { h.postDelayed(terminar, if (transcurrido >= AVISO_MS) 0L else MARGEN_SALIDA_MS); return }
+        h.postDelayed({ esperarCierre(desde, terminar) }, REVISAR_CIERRE_MS)
     }
 
     /** El interruptor pedido dentro del panel. */
@@ -171,11 +270,21 @@ class AutomataAjustes(private val svc: AccessibilityService, private val h: Hand
 
     private companion object {
         /** El panel de Internet lo muestra la interfaz del sistema; el de NFC, Ajustes. */
+        val PANEL_INTERNET = setOf(Interruptor.WIFI, Interruptor.DATOS)
         val PAQUETES = setOf("com.android.systemui", "com.android.settings", "com.google.android.settings")
         const val PRIMERA_MS = 120L
         const val ESPERA_MS = 120L
         const val CERRAR_MS = 250L
         const val AVISO_MS = 600L
+        /** Con la captura encima nadie ve el panel: basta un instante para que Android tome el toque. */
+        const val CERRAR_CUBIERTA_MS = 80L
+        /** Cada cuánto se mira si el panel ya se fue. */
+        const val REVISAR_CIERRE_MS = 40L
+        /** Margen para la animación de salida del panel, después de que su ventana se va. */
+        const val MARGEN_SALIDA_MS = 120L
+        /** Tope de seguridad para la captura que tapa el panel. */
+        const val MAX_CUBIERTA_MS = 6000L
+        const val ESPERA_MISMO_PANEL_MS = 600L
         const val MAX_INTENTOS = 18
         /** Los ajustes rápidos tardan un poco más en abrirse que un panel. */
         const val PRIMERA_MOSAICO_MS = 300L

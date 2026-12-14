@@ -77,9 +77,11 @@ fun SelectorColor(
     }
     fun sincronizarHex() { hex = "#%08X".format(actual()) }
 
+    PedirFondoDifuminado()
+    val fondoVidrio = colorVidrio(LocalColores.current.tarjeta)
     Dialog(onDismissRequest = alCerrar) {
         Column(
-            Modifier.clip(RoundedCornerShape(28.dp)).background(LocalColores.current.tarjeta)
+            Modifier.clip(RoundedCornerShape(28.dp)).background(fondoVidrio)
                 .verticalScroll(rememberScrollState()).padding(vertical = 18.dp),
         ) {
             Text(titulo, color = c.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))

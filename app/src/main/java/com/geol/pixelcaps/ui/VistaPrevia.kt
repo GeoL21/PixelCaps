@@ -137,24 +137,43 @@ fun VistaPreviaCompacta(ajustes: Ajustes, estado: EstadoPrevia) {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private val FORMA_BOTON_PREVIA = androidx.compose.foundation.shape.CircleShape.let { ToggleButtonShapes(it, it, it) }
+/** Unión interna de las pestañas conectadas (dp). */
+private val UNION_PESTANA = 6.dp
+private val REDONDA = androidx.compose.foundation.shape.CornerSize(50)
 
-/** Grupo de botones conectados (solo íconos), todos iguales: el activo solo va relleno. */
+/**
+ * Pestaña de un grupo conectado: esquinas de afuera redondas y uniones internas de 6 dp; la
+ * elegida (y la que se presiona) se vuelve píldora completa. ToggleButton anima el cambio de
+ * forma con el resorte del esquema de movimiento expresivo.
+ */
+private fun formasPestana(i: Int, total: Int): ToggleButtonShapes {
+    val u = androidx.compose.foundation.shape.CornerSize(UNION_PESTANA)
+    val izq = if (i == 0) REDONDA else u
+    val der = if (i == total - 1) REDONDA else u
+    val normal = androidx.compose.foundation.shape.RoundedCornerShape(izq, der, der, izq)
+    val pildora = androidx.compose.foundation.shape.RoundedCornerShape(REDONDA, REDONDA, REDONDA, REDONDA)
+    return ToggleButtonShapes(normal, pildora, pildora)
+}
+
+/** Grupo de botones conectados (solo íconos): el activo se separa como píldora completa. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BotonesPrevia(estado: EstadoPrevia) {
     val vista = LocalView.current
+    val total = EstadoPrevia.OPCIONES.size
+    val resorte = androidx.compose.material3.MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         EstadoPrevia.OPCIONES.forEachIndexed { i, (icono, _) ->
+            // La elegida se separa de sus vecinas (con resorte).
+            val aparte by androidx.compose.animation.core.animateDpAsState(if (estado.opcion == i) 4.dp else 0.dp, resorte, label = "aparte")
             ToggleButton(
                 checked = estado.opcion == i,
                 onCheckedChange = { vista.tic(); estado.elegir(i) },
-                modifier = Modifier.weight(1f).height(48.dp),
-                // Todas con la misma forma (como en el bosquejo): la elegida solo cambia de color.
-                shapes = FORMA_BOTON_PREVIA,
+                modifier = Modifier.weight(1f).padding(horizontal = aparte).height(48.dp),
+                shapes = formasPestana(i, total),
             ) { Icon(painterResource(icono), contentDescription = androidx.compose.ui.res.stringResource(EstadoPrevia.NOMBRES[i]), modifier = Modifier.size(22.dp)) }
         }
     }

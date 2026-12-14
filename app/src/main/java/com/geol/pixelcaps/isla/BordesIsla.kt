@@ -9,6 +9,15 @@ import android.graphics.drawable.GradientDrawable
  */
 object BordesIsla {
     const val SEPARACION_DP = 8f
+
+    /** Botón inactivo sobre el vidrio esmerilado: blanco al 15 %. */
+    const val INACTIVO_VIDRIO = 0x26FFFFFF
+
+    /** ¿La isla usa vidrio esmerilado (cualquier estilo que no sea AMOLED)? */
+    fun conVidrio(r: com.geol.pixelcaps.config.Recursos) = r.ajustes.estiloIsla != com.geol.pixelcaps.config.EstiloIsla.AMOLED
+
+    /** Color de un botón inactivo: [normal] en AMOLED, blanco al 15 % con vidrio. */
+    fun inactivo(r: com.geol.pixelcaps.config.Recursos, normal: Int) = if (conVidrio(r)) INACTIVO_VIDRIO else normal
     /** Margen interior de las tarjetas de mensajes y llamadas (borde de la isla → botones). */
     const val MARGEN_INTERIOR_DP = 18f
 

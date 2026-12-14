@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -143,7 +142,7 @@ fun PantallaCarrusel(a: Ajustes, cambiar: Cambiar, revision: Int) {
     Spacer(Modifier.height(24.dp))
 
     explicar?.let { d ->
-        AlertDialog(
+        Alerta(
             onDismissRequest = { explicar = null },
             title = { Text(res.getString(d.nombre)) },
             text = { Text(res.getString(explicacionDe(d))) },

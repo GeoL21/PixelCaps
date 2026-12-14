@@ -109,6 +109,14 @@ data class Ajustes(
     val modoNotificaciones: ModoNotificaciones = ModoNotificaciones.STOCK,
     /** Apps que salen en la isla en el modo "Todo en la isla" (todas marcadas por defecto). */
     val appsIsla: Set<AppIsla> = AppIsla.entries.toSet(),
+    // Estilo de la isla: negro AMOLED o vidrio esmerilado
+    val estiloIsla: EstiloIsla = EstiloIsla.AMOLED,
+    /** Desenfoque del vidrio (0–50 dp). */
+    val desenfoque: Int = 26,
+    /** Capa oscura encima del desenfoque (0–95 %). */
+    val oscuridad: Int = 55,
+    /** La capa oscura toma el tono oscuro del tema (system_accent1_900); si no, gris neutro. */
+    val tenirTema: Boolean = true,
     /** Solo en la APK de prueba (por adb): pinta la zona de toque en rojo. */
     val mostrarAreaToque: Boolean = false,
     // Accesos de la isla expandida
@@ -170,6 +178,7 @@ data class Ajustes(
         put("desplazX", desplazX.toDouble()); put("desplazY", desplazY.toDouble())
         put("anchoReposo", anchoReposo.toDouble()); put("grosorReposo", grosorReposo.toDouble())
         put("mostrarAreaToque", mostrarAreaToque)
+        put("estiloIsla", estiloIsla.name); put("desenfoque", desenfoque); put("oscuridad", oscuridad); put("tenirTema", tenirTema)
         put("modoNotificaciones", modoNotificaciones.name); put("appsIsla", JSONArray(appsIsla.map { it.name }))
         put("accesosActivos", JSONArray(accesosActivos.map { it.name })); put("ordenBotones", JSONArray(ordenBotones.map { it.name }))
         put("vibracionAccesos", vibracionAccesos.name)
@@ -214,6 +223,10 @@ data class Ajustes(
                 anchoReposo = j.optDouble("anchoReposo", 0.6).toFloat().coerceIn(0.4f, 1f),
                 grosorReposo = j.optDouble("grosorReposo", 1.0).toFloat().coerceIn(0.7f, 1f),
                 mostrarAreaToque = j.optBoolean("mostrarAreaToque", false),
+                estiloIsla = enumDe(j.optString("estiloIsla"), d.estiloIsla),
+                desenfoque = j.optInt("desenfoque", d.desenfoque).coerceIn(0, 50),
+                oscuridad = j.optInt("oscuridad", d.oscuridad).coerceIn(0, 95),
+                tenirTema = j.optBoolean("tenirTema", d.tenirTema),
                 modoNotificaciones = enumDe(j.optString("modoNotificaciones"), d.modoNotificaciones),
                 appsIsla = j.optJSONArray("appsIsla")?.let { a ->
                     (0 until a.length()).mapNotNull { i -> AppIsla.entries.firstOrNull { it.name == a.optString(i) } }.toSet()

@@ -1,7 +1,6 @@
 package com.geol.pixelcaps.isla.contenido
 
 import android.animation.ArgbEvaluator
-import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
@@ -209,7 +208,7 @@ class ContenidoAccesos(
     private val conPista = Acceso.BLUETOOTH in botones
     private val alto = arriba + barras.size * dp(38f) + max(0, barras.size - 1) * dp(6f) +
         (if (botones.isNotEmpty()) (if (barras.isNotEmpty()) dp(6f) else 0f) + dp(44f) else 0f) +
-        (if (conPista) dp(20f) else 0f) + dp(10f)
+        (if (conPista) dp(6f + ALTO_PISTA_DP) else 0f) + dp(10f)
     /** Empieza debajo de la barra de estado (no tapa la hora ni los íconos); nace de la cámara. */
     // Borde concéntrico: margen interior (10 dp) + radio de los botones de la orilla (cápsulas de 44 dp),
     // para que la separación entre lo de adentro y el borde de la isla sea pareja también en las esquinas.
@@ -267,7 +266,6 @@ class ContenidoAccesos(
         val fondo = GradientDrawable()
         var activo = false
         private val radios = FloatArray(8)
-        private var anim: ValueAnimator? = null
         val vista = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -276,42 +274,89 @@ class ContenidoAccesos(
             addView(icono, LinearLayout.LayoutParams(lado, lado))
             addView(etiqueta, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2f).toInt() })
         }
-        /** Cápsula redonda en ambos extremos (radio = mitad del alto), encendido o apagado. */
-        private fun radiosDe(@Suppress("UNUSED_PARAMETER") on: Boolean): FloatArray {
+        /**
+         * Grupo conectado (M3 Expressive): las esquinas de afuera siguen la curva de la isla
+         * (concéntricas: radio de la isla − margen = mitad del alto) y las uniones internas son de
+         * [UNION_DP]. El activo se separa como píldora completa.
+         */
+        private fun radiosDe(on: Boolean): FloatArray {
             val r = dp(44f) / 2f
-            return floatArrayOf(r, r, r, r, r, r, r, r)
+            val u = dp(UNION_DP)
+            val izq = if (on || pos == 0) r else u
+            val der = if (on || pos == total - 1) r else u
+            return floatArrayOf(izq, izq, der, der, der, der, izq, izq)
+        }
+        private val desdeR = FloatArray(8)
+        private val hastaR = FloatArray(8)
+        private var desdeC = 0
+        private var hastaC = 0
+        private val ev = ArgbEvaluator()
+        /** Progreso del cambio (0 → 1) con resorte: las esquinas rebotan un poco, el color no. */
+        private val progreso = androidx.dynamicanimation.animation.FloatValueHolder(1f)
+        private val resorte = androidx.dynamicanimation.animation.SpringAnimation(progreso).apply {
+            spring = androidx.dynamicanimation.animation.SpringForce(1f).apply {
+                stiffness = 700f; dampingRatio = 0.62f
+            }
+            setMinimumVisibleChange(0.002f)
+            addUpdateListener { _, f, _ -> dibujarCambio(f) }
+        }
+        private fun dibujarCambio(f: Float) {
+            val max = dp(44f) / 2f
+            for (k in 0 until 8) radios[k] = (desdeR[k] + (hastaR[k] - desdeR[k]) * f).coerceIn(0f, max)
+            fondo.cornerRadii = radios
+            fondo.setColor(ev.evaluate(f.coerceIn(0f, 1f), desdeC, hastaC) as Int)
         }
         fun pintar(on: Boolean, animado: Boolean) {
-            val desdeR = if (anim == null && !animado) radiosDe(on) else radios.copyOf()
-            val hastaR = radiosDe(on)
-            val desdeC = if (activo) colAcento else colApagado
-            val hastaC = if (on) colAcento else colApagado
+            val cambia = on != activo
             activo = on
-            icono.setImageResource(if (tipo == Acceso.LINTERNA && !on) R.drawable.tb_linterna_off else tipo.icono)
-            icono.imageTintList = ColorStateList.valueOf(if (on) colSobre else colTexto)
-            etiqueta.setTextColor(if (on) colSobre else colTexto)
-            anim?.cancel()
-            if (!animado) {
-                hastaR.copyInto(radios); fondo.cornerRadii = radios; fondo.setColor(hastaC); return
+            // Apagado se reconoce sin depender solo del color: ícono tachado y texto atenuado.
+            // Encendido: píldora del color de acento con ícono y texto oscuros.
+            icono.setImageResource(if (on) tipo.icono else iconoApagado(tipo))
+            val tinta = if (on) colSobre else ColorUtils.setAlphaComponent(colTexto, ALFA_APAGADO)
+            icono.imageTintList = ColorStateList.valueOf(tinta)
+            etiqueta.setTextColor(tinta)
+            if (animado && !cambia && resorte.isRunning) return // ya va hacia ese estado
+            if (!animado || !cambia) {
+                // Sin animar (al abrir o con colores nuevos): directo al estado final.
+                resorte.cancel()
+                radiosDe(on).copyInto(hastaR); hastaR.copyInto(desdeR)
+                desdeC = if (on) colAcento else colApagado; hastaC = desdeC
+                progreso.value = 1f; dibujarCambio(1f)
+                return
             }
-            val ev = ArgbEvaluator()
-            anim = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 180
-                addUpdateListener { va ->
-                    val f = va.animatedFraction
-                    for (k in 0 until 8) radios[k] = desdeR[k] + (hastaR[k] - desdeR[k]) * f
-                    fondo.cornerRadii = radios
-                    fondo.setColor(ev.evaluate(f, desdeC, hastaC) as Int)
-                }
-                start()
-            }
+            // Desde donde esté ahora (aunque vaya a medio camino).
+            radios.copyInto(desdeR)
+            radiosDe(on).copyInto(hastaR)
+            desdeC = fondo.color?.defaultColor ?: if (on) colApagado else colAcento
+            hastaC = if (on) colAcento else colApagado
+            resorte.cancel()
+            progreso.value = 0f
+            resorte.setStartValue(0f)
+            resorte.animateToFinalPosition(1f)
+        }
+        /** Al pulsar: el botón se aplasta un poco y rebota (resorte). */
+        fun apretar() {
+            val v = vista
+            v.animate().cancel()
+            v.animate().scaleX(0.9f).scaleY(0.86f).setDuration(70)
+                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                .withEndAction {
+                    for (p in listOf(androidx.dynamicanimation.animation.DynamicAnimation.SCALE_X, androidx.dynamicanimation.animation.DynamicAnimation.SCALE_Y)) {
+                        androidx.dynamicanimation.animation.SpringAnimation(v, p, 1f).apply {
+                            spring.stiffness = 900f; spring.dampingRatio = 0.4f
+                        }.start()
+                    }
+                }.start()
         }
     }
     private val segs = botones.mapIndexed { i, t -> Seg(t, i, botones.size) }
     private val grupo = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+    /** Siempre visible, dentro de una cápsula tonal (blanco al 8 %, radio 14 dp). */
     private val pista = TextView(ctx).apply {
         gravity = Gravity.CENTER; isSingleLine = true; includeFontPadding = false
         text = ctx.getString(R.string.accesos_pista_bluetooth)
+        background = GradientDrawable().apply { setColor(0x14FFFFFF); cornerRadius = dp(14f) }
+        setPadding(dp(12f).toInt(), 0, dp(12f).toInt(), 0)
     }
 
     override val vista: View = LinearLayout(ctx).apply {
@@ -321,12 +366,14 @@ class ContenidoAccesos(
             addView(f.vista, LinearLayout.LayoutParams(-1, dp(38f).toInt()).apply { if (i > 0) topMargin = dp(6f).toInt() })
         }
         segs.forEachIndexed { i, s ->
-            grupo.addView(s.vista, LinearLayout.LayoutParams(0, dp(44f).toInt(), 1f).apply { if (i > 0) marginStart = dp(com.geol.pixelcaps.isla.BordesIsla.SEPARACION_DP).toInt() })
+            grupo.addView(s.vista, LinearLayout.LayoutParams(0, dp(44f).toInt(), 1f).apply { if (i > 0) marginStart = dp(SEPARACION_GRUPO_DP).toInt() })
         }
         if (segs.isNotEmpty()) {
             addView(grupo, LinearLayout.LayoutParams(-1, dp(44f).toInt()).apply { if (filas.isNotEmpty()) topMargin = dp(6f).toInt() })
         }
-        if (conPista) addView(pista, LinearLayout.LayoutParams(-1, dp(14f).toInt()).apply { topMargin = dp(6f).toInt() })
+        if (conPista) addView(pista, LinearLayout.LayoutParams(-2, dp(ALTO_PISTA_DP).toInt()).apply {
+            topMargin = dp(6f).toInt(); gravity = Gravity.CENTER_HORIZONTAL
+        })
     }
 
     // ---- Linterna en la primera fila ----
@@ -410,7 +457,7 @@ class ContenidoAccesos(
         super.aplicar(r)
         colAcento = r.colores.acento
         colSobre = r.sobreAcento
-        colApagado = ColorUtils.blendARGB(0xFF161616.toInt(), colAcento, 0.10f)
+        colApagado = com.geol.pixelcaps.isla.BordesIsla.inactivo(r, ColorUtils.blendARGB(0xFF161616.toInt(), colAcento, 0.10f))
         colTexto = r.colores.texto
         val rellenoBarra = ColorUtils.blendARGB(0xFF000000.toInt(), colAcento, 0.30f)
         val pistaBarra = ColorUtils.blendARGB(0xFF333333.toInt(), colAcento, 0.12f)
@@ -471,6 +518,7 @@ class ContenidoAccesos(
             // Bloqueado: Wallet no hace nada (el NFC sirve para pagar). Una vibración avisa.
             if (g.tipo == Acceso.WALLET && bloqueadoAhora(s)) { s.vibrar(Vibra.MANTENER); return }
             s.vibrar(Vibra.TOQUE)
+            g.apretar()
             when (g.tipo) {
                 Acceso.LINTERNA -> {
                     s.linterna(!estado.linterna, estado.linternaPct)
@@ -585,3 +633,25 @@ class ContenidoAccesos(
         return true
     }
 }
+
+/** Unión interna del grupo de botones conectados de la isla (dp). */
+private const val UNION_DP = 12f
+/** Separación entre botones conectados (dp). */
+private const val SEPARACION_GRUPO_DP = 3f
+/** Alto de la cápsula de la pista de Bluetooth (dp). */
+private const val ALTO_PISTA_DP = 22f
+
+/** Ícono tachado de cada acceso cuando está apagado (Tabler "-off"). */
+private fun iconoApagado(t: Acceso): Int = when (t) {
+    Acceso.WIFI -> R.drawable.tb_wifi_off
+    Acceso.DATOS -> R.drawable.tb_antenna_bars_off
+    Acceso.WALLET -> R.drawable.tb_wallet_off
+    Acceso.LINTERNA -> R.drawable.tb_linterna_off
+    Acceso.BLUETOOTH -> R.drawable.tb_bluetooth_off
+    Acceso.UBICACION -> R.drawable.tb_map_pin_off
+    Acceso.AVION -> R.drawable.tb_plane_off
+    else -> t.icono
+}
+
+/** Opacidad del ícono y el texto de un acceso apagado (de 255). */
+private const val ALFA_APAGADO = 150

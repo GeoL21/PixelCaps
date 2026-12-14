@@ -5,14 +5,15 @@
 Una **isla dinámica** para Android, hecha a medida para el Pixel 9 Pro XL (funciona desde Android 13).
 Sobre la cámara frontal muestra la música, las llamadas, el temporizador, la navegación, la
 grabación de pantalla y los avisos del sistema, al estilo de la Isla Dinámica: una sola forma que
-cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo negro AMOLED.
+cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo negro AMOLED o de vidrio esmerilado.
 
 - **Fluida**: animaciones a 120 Hz sin cuadros saltados (medido en un Pixel 9 Pro XL).
 - **Ahorra batería**: todo por eventos; en reposo no dibuja nada y la pantalla puede bajar a 1 Hz.
   Se oculta con la pantalla apagada, en ahorro de batería, en juegos, en videos a pantalla completa y en horizontal.
 - **Privada**: **no tiene permiso de internet**. Nada de lo que ve sale de tu teléfono.
 - **Material You**: la app y la isla toman sus colores de tu fondo de pantalla y cambian con él
-  (o de tu color favorito, si lo eliges). La isla siempre es negra AMOLED.
+  (o de tu color favorito, si lo eliges). La isla es negra AMOLED o, si lo eliges en *Estilo de la isla*, de vidrio
+  esmerilado (difumina lo que hay detrás), con desenfoque y oscuridad ajustables.
 - **Actividades**: música (carátula, ecualizador y barra que se arrastra), llamadas, temporizador,
   Google Maps, grabación de pantalla, micrófono y cámara en uso. Con dos a la vez, la isla se divide.
 - **Avisos breves**: carga, modo de sonido, No molestar, auriculares (con su batería) y Quick Share.
@@ -73,7 +74,7 @@ notificaciones si no vienen de Play Store, aunque PixelCaps **no tiene permiso d
 
 | Permiso | Para qué | Qué NO hace |
 |---|---|---|
-| Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos, la música de la app abierta) y si la barra de estado está visible (pantalla completa). **Solo cuando tocas Wi‑Fi, Datos, Wallet, Bluetooth, Ubicación o Modo avión en la isla**, abre el panel o los ajustes rápidos de Android y toca ese interruptor por ti (si no lo encuentra, deja abierta la pantalla para que lo toques tú). | No lee lo que escribes ni el contenido de tus apps. En los paneles de Android solo busca el nombre del interruptor que pediste. |
+| Servicio de accesibilidad | Dibujar la isla sobre la cámara sin el permiso de "mostrar sobre otras apps", saber qué app está al frente (juegos, la música de la app abierta) y si la barra de estado está visible (pantalla completa). **Solo cuando tocas Wi‑Fi, Datos, Wallet, Bluetooth, Ubicación o Modo avión en la isla**, abre el panel o los ajustes rápidos de Android y toca ese interruptor por ti (si no lo encuentra, deja abierta la pantalla para que lo toques tú). Mientras tanto toma una captura de la pantalla y la pone encima, para que no veas el panel abrirse y cerrarse. | No lee lo que escribes ni el contenido de tus apps. En los paneles de Android solo busca el nombre del interruptor que pediste. La captura vive solo en la memoria unos instantes: nunca se guarda ni sale del teléfono. |
 | Acceso a notificaciones | Leer la música (MediaSession), las llamadas, el temporizador del Reloj, la navegación de Maps, la grabación de pantalla y Quick Share. En "Todo en la isla", también los mensajes de WhatsApp y Telegram, y responderlos con el botón de respuesta de la propia app. | No guarda el texto de las notificaciones, ni tus respuestas, ni los nombres, y no los envía a ningún lado. |
 | Notificaciones (opcional) | El aviso de seguridad "PixelCaps está apagado" en "Todo en la isla". | No muestra publicidad ni otros avisos. |
 | Ejecutar al iniciar | Revisar al encender el teléfono si PixelCaps quedó activo, para el aviso de seguridad. | No se queda corriendo en segundo plano. |

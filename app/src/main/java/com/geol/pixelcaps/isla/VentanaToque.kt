@@ -31,7 +31,8 @@ class VentanaToque(
     /** Arrastre (x, y, terminó): por ejemplo, la barra de la música. */
     private val alArrastrar: (Float, Float, Boolean) -> Unit = { _, _, _ -> },
     /** Toque fuera de la isla (para contraer la isla expandida). */
-    private val alFuera: Runnable = Runnable {},
+    /** Toque fuera de la isla, con el dispositivo que lo produjo (0 = toque sintético del sistema). */
+    private val alFuera: (Int) -> Unit = {},
     /** Deslizar hacia abajo: abrir la cortina de notificaciones (la isla tapa ese gesto del sistema). */
     private val alDeslizarAbajo: Runnable = Runnable {},
     /** Deslizar de lado (+1 = hacia la izquierda, el siguiente · -1 = hacia la derecha, el anterior). */
@@ -139,7 +140,7 @@ class VentanaToque(
         }, manejador).apply { setIsLongpressEnabled(false) }
         val v = View(ctx).apply {
             setOnTouchListener { _, e ->
-                if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { principal.post(alFuera); return@setOnTouchListener false }
+                if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { val d = e.deviceId; principal.post { alFuera(d) }; return@setOnTouchListener false }
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) {
                     mantenido = false; cortinaAbierta = false; ladoHecho = false; bajoX = e.x; bajoY = e.y
                     manejador.postDelayed(mantener, MANTENER_MS)

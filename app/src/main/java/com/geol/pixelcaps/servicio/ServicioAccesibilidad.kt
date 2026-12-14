@@ -113,6 +113,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         avisos = FuenteAvisos(this, arb, manejador).also { it.iniciar() }
         sensores = FuenteSensores(this, arb, manejador).also { it.iniciar() }
         val au = AutomataAjustes(this, manejador)
+        au.alCambiarOcupado = { si -> ahorro?.aplicandoAcceso(si); presentador?.aplicandoAcceso = si }
         automata = au
         control = ControlAccesos(this, manejador, au) { e -> presentador?.estadoAccesos(e) }.also { it.iniciar() }
         registerReceiver(receptorNfc, IntentFilter(android.nfc.NfcAdapter.ACTION_ADAPTER_STATE_CHANGED), Context.RECEIVER_NOT_EXPORTED)

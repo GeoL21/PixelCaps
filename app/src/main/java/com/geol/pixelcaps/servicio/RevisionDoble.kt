@@ -21,8 +21,13 @@ import org.json.JSONObject
  */
 object RevisionDoble {
 
-    class Canal(val app: AppIsla, val paquete: String, val id: String, val nombre: String, val alta: Boolean) {
-        val clave get() = "$paquete|$id"
+    /**
+     * [conv]: si es el canal propio de una conversación (contacto prioritario o personalizado), su ID
+     * de conversación; entonces [id] es el canal padre. Ese canal ignora el ajuste del padre, así
+     * que "Arreglar" debe abrir la conversación, no el canal general.
+     */
+    class Canal(val app: AppIsla, val paquete: String, val id: String, val nombre: String, val alta: Boolean, val conv: String = "") {
+        val clave get() = "$paquete|$id|$conv"
     }
 
     /** Estado de una app en la lista de revisión. */
@@ -62,11 +67,13 @@ object RevisionDoble {
             for (i in 0 until a.length()) {
                 val o = a.optJSONObject(i) ?: continue
                 val app = AppIsla.entries.firstOrNull { it.name == o.optString("app") } ?: continue
-                val c = Canal(app, o.optString("paquete"), o.optString("id"), o.optString("nombre"), o.optBoolean("alta"))
+                val c = Canal(app, o.optString("paquete"), o.optString("id"), o.optString("nombre"), o.optBoolean("alta"), o.optString("conv"))
                 destino[c.clave] = c
             }
         }
-        lista("canales", canales)
+        // Versión 2: las conversaciones se guardan con su canal padre + ID de conversación. Lo visto
+        // antes (con el ID suelto de la conversación) se descarta y se vuelve a ver con cada notificación.
+        if (p.getInt("version", 1) >= 2) lista("canales", canales)
         lista("cambiados", cambiados)
         fun apps(k: String) = p.getString(k, "")?.split(',')?.mapNotNull { n -> AppIsla.entries.firstOrNull { it.name == n } }.orEmpty()
         ahoraNo.addAll(apps("ahoraNo"))
@@ -75,9 +82,10 @@ object RevisionDoble {
 
     private fun guardar(ctx: Context) {
         fun json(m: Map<String, Canal>) = JSONArray(m.values.map { c ->
-            JSONObject().put("app", c.app.name).put("paquete", c.paquete).put("id", c.id).put("nombre", c.nombre).put("alta", c.alta)
+            JSONObject().put("app", c.app.name).put("paquete", c.paquete).put("id", c.id).put("nombre", c.nombre).put("alta", c.alta).put("conv", c.conv)
         }).toString()
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putInt("version", 2)
             putString("canales", json(canales))
             putString("cambiados", json(cambiados))
             putString("ahoraNo", ahoraNo.joinToString(",") { it.name })
@@ -96,7 +104,10 @@ object RevisionDoble {
         if (ranking == null || !ranking.getRanking(sbn.key, r)) return doble(ctx, app)
         val ch = r.channel ?: return doble(ctx, app)
         val alta = ch.importance >= NotificationManager.IMPORTANCE_HIGH
-        val c = Canal(app, sbn.packageName, ch.id, ch.name?.toString() ?: ch.id, alta)
+        val conv = ch.conversationId
+        val c = if (conv != null && ch.parentChannelId != null) {
+            Canal(app, sbn.packageName, ch.parentChannelId!!, ch.name?.toString() ?: ch.id, alta, conv)
+        } else Canal(app, sbn.packageName, ch.id, ch.name?.toString() ?: ch.id, alta)
         val antes = canales[c.clave]
         // Llegó una notificación real: ya no hace falta el "Revisado" provisional.
         val confirma = revisados.remove(app)
@@ -148,7 +159,7 @@ object RevisionDoble {
         cambiados[cambio.clave] = cambio
         revisados.add(app)
         guardar(ctx)
-        abrirCanal(ctx, paquete, c?.id)
+        abrirCanal(ctx, paquete, c?.id, c?.conv)
     }
 
     /** Paquete instalado de [app] (para abrir sus ajustes cuando aún no se vio ningún canal). */
@@ -157,9 +168,10 @@ object RevisionDoble {
         return candidatos.firstOrNull { runCatching { ctx.packageManager.getPackageInfo(it, 0) }.isSuccess }
     }
 
-    fun abrirCanal(ctx: Context, paquete: String, canal: String?) {
+    fun abrirCanal(ctx: Context, paquete: String, canal: String?, conv: String? = null) {
         val i = if (!canal.isNullOrEmpty()) Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, paquete).putExtra(Settings.EXTRA_CHANNEL_ID, canal)
+            .apply { if (!conv.isNullOrEmpty()) putExtra(Settings.EXTRA_CONVERSATION_ID, conv) }
         else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, paquete)
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { ctx.startActivity(i) }
@@ -173,6 +185,6 @@ object RevisionDoble {
         cargar(ctx)
         cambiados.remove(c.clave)
         guardar(ctx)
-        abrirCanal(ctx, c.paquete, c.id)
+        abrirCanal(ctx, c.paquete, c.id, c.conv)
     }
 }

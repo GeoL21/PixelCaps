@@ -4,7 +4,7 @@
     <string name="app_nombre" translatable="false">PixelCaps</string>
     <string name="servicio_notificaciones" translatable="false">PixelCaps</string>
     <string name="accesibilidad_resumen">Shows the dynamic island over the camera.</string>
-    <string name="accesibilidad_descripcion">PixelCaps uses this service only to draw the island over the front camera and to know when a game or a full-screen video is on, so it can hide. Only when you tap Wi‑Fi, Data or Wallet in the island, it opens quick settings and taps that switch for you. It does not store what is on your screen.</string>
+    <string name="accesibilidad_descripcion">PixelCaps uses this service only to draw the island over the front camera and to know when a game or a full-screen video is on, so it can hide. Only when you tap Wi‑Fi, Data or Wallet in the island, it opens quick settings and taps that switch for you, covering them with a momentary picture of your screen so you don\'t see them. That picture stays in memory only during the change; nothing on your screen is stored or leaves your phone.</string>
 
     <!-- Island: message -->
 
@@ -419,4 +419,24 @@
     <string name="doble_revisado_det">Confirmed with the next message</string>
     <string name="doble_sin_comprobar">Not checked yet: tap Fix or wait for a message</string>
     <string name="doble_reactivar_app">Open its notifications and turn on “Pop on screen”</string>
+    <string name="sec_estilo">Island style</string>
+    <string name="estilo_amoled">AMOLED</string>
+    <string name="estilo_amoled_det">Solid black in every state</string>
+    <string name="estilo_expandida">Blurred when expanded</string>
+    <string name="estilo_expandida_det">Black when compact; blurred when it expands</string>
+    <string name="estilo_degradado">Gradient</string>
+    <string name="estilo_degradado_det">Black around the camera and translucent towards the bottom</string>
+    <string name="estilo_todo">All blurred</string>
+    <string name="estilo_todo_det">Blurred when compact too</string>
+    <string name="estilo_titulo">Style</string>
+    <string name="estilo_vidrio">Glass</string>
+    <string name="estilo_desenfoque">Blur</string>
+    <string name="estilo_oscuridad">Darkness</string>
+    <string name="estilo_tenir">Tint with the theme color</string>
+    <string name="estilo_tenir_det">The dark layer takes the tone of your wallpaper</string>
+    <string name="estilo_tenir_no">Neutral gray</string>
+    <string name="estilo_sin_desenfoque">Your phone turned off blur (for example, with Battery Saver). A dark background is used meanwhile.</string>
+    <string name="estilo_previa">Preview</string>
+    <string name="estilo_previa_cancion">Sample song</string>
+    <string name="estilo_previa_artista">Artist</string>
 </resources>

@@ -51,7 +51,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     var alTocar: ((Float, Float) -> Unit)? = null
     var alMantener: ((Float, Float) -> Unit)? = null
     /** Toque fuera de la isla. */
-    var alFuera: (() -> Unit)? = null
+    /** Toque fuera de la isla; recibe el dispositivo que lo produjo (0 = toque sintético). */
+    var alFuera: ((Int) -> Unit)? = null
     /**
      * Zona sobre la cámara que recibe toques aunque la isla esté oculta (para expandir los
      * accesos). null = con la isla oculta pasan todos los toques.
@@ -88,7 +89,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     /** Un cambio de alfa no activa el voto de 120 Hz: se invalida la isla en cada cuadro del fundido. */
     private val oyenteFundido = android.animation.ValueAnimator.AnimatorUpdateListener { invalidate() }
-    private val oyenteCuadro = DynamicAnimation.OnAnimationUpdateListener { _, _, _ -> revisarFundido() }
+    private val oyenteCuadro = DynamicAnimation.OnAnimationUpdateListener { _, _, _ -> revisarFundido(); revisarVidrioTemprano() }
     private val oyenteFin = DynamicAnimation.OnAnimationEndListener { _, cancelada, _, _ ->
         if (!cancelada && !moviendose()) alTerminar()
     }
@@ -137,6 +138,12 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     /** Lleva la isla a [d] mostrando [contenidos] (pastilla y, si hay, burbuja). */
     fun mostrar(d: Disposicion, contenidos: List<View>, lado: Int = 0) {
+        // Vidrio: si la forma no cambia, se queda; si cambia, se desvanece mientras sale el contenido
+        // y la forma no se mueve hasta que se haya ido (la isla siempre se anima en negro).
+        ventana.vidrio?.cancelarEspera()
+        conservarVidrio = mezclaVidrio > 0f && lado == 0 && quiereVidrio(d, contenidos) && mismaForma(d)
+        vidrioTemprano = false
+        if (mezclaVidrio > 0f && !conservarVidrio) animarVidrio(0f, null)
         destino = d
         siguientes = contenidos
         ladoPendiente = lado
@@ -245,6 +252,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     private fun morph() {
         val d = destino ?: return
+        if (mezclaVidrio > 0f && !conservarVidrio) { animarVidrio(0f, iniciarMorphTrasVidrio); return }
         visibility = VISIBLE
         ventana.crecer()
 
@@ -351,7 +359,134 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
             return
         }
         ventana.ajustar(zonaVentanaToque())
+        encenderVidrio()
         if (!fundidoPendiente) correrPendiente()
+    }
+
+    // ---- Vidrio esmerilado (ver Vidrio) ----
+
+    private var estilo = com.geol.pixelcaps.config.EstiloIsla.AMOLED
+    private var desenfoquePx = 0
+    private var colorCapa = 0
+    private var colorRespaldo = 0
+    private var mezclaVidrio = 0f
+    private var conservarVidrio = false
+    private val iniciarMorphTrasVidrio = Runnable { morph() }
+    private val animVidrio = android.animation.ValueAnimator().apply {
+        interpolator = android.view.animation.DecelerateInterpolator()
+        addUpdateListener { fijarMezcla(it.animatedValue as Float) }
+    }
+    private var trasVidrio: Runnable? = null
+    private val finVidrio = object : android.animation.AnimatorListenerAdapter() {
+        private var cancelada = false
+        override fun onAnimationStart(a: android.animation.Animator) { cancelada = false }
+        override fun onAnimationCancel(a: android.animation.Animator) { cancelada = true }
+        override fun onAnimationEnd(a: android.animation.Animator) {
+            if (cancelada) return
+            val r = trasVidrio ?: return
+            trasVidrio = null
+            r.run()
+        }
+    }.also { animVidrio.addListener(it) }
+
+    /** Estilo de la isla (al aplicar los ajustes o cambiar el fondo de pantalla: el tinte se relee). */
+    fun estiloVidrio(a: com.geol.pixelcaps.config.Ajustes) {
+        val d = resources.displayMetrics.density
+        estilo = a.estiloIsla
+        desenfoquePx = (a.desenfoque * d).toInt()
+        val tono = if (a.tenirTema) context.getColor(android.R.color.system_accent1_900) else 0xFF101014.toInt()
+        colorCapa = androidx.core.graphics.ColorUtils.setAlphaComponent(tono, a.oscuridad * 255 / 100)
+        // Sin desenfoque del sistema: negro si la capa es muy oscura; si no, la capa casi opaca (se lee el texto).
+        colorRespaldo = if (a.oscuridad > 60) 0xFF000000.toInt() else androidx.core.graphics.ColorUtils.setAlphaComponent(tono, 217)
+        ventana.vidrio?.alCambiarDisponible = { refrescarVidrio() }
+        if (mezclaVidrio > 0f) {
+            if (quiereVidrio(destino, actuales)) refrescarVidrio() else animarVidrio(0f, null)
+        } else if (!animando() && !calentando && actuales.isNotEmpty()) encenderVidrio()
+    }
+
+    private fun usaDesenfoque() = ventana.vidrio?.disponible == true && desenfoquePx > 0
+
+    /** ¿Lleva vidrio la forma [d]? (no con la burbuja: el vidrio es un solo rectángulo redondeado). */
+    private fun quiereVidrio(d: Disposicion?, contenidos: List<View>): Boolean {
+        if (d == null || contenidos.isEmpty() || d.burbuja || ventana.vidrio == null) return false
+        return when (estilo) {
+            com.geol.pixelcaps.config.EstiloIsla.AMOLED -> false
+            com.geol.pixelcaps.config.EstiloIsla.TODO -> true
+            else -> d.alto > geo.altoPildora * 1.5f
+        }
+    }
+
+    private fun mismaForma(d: Disposicion) = !d.burbuja && abs(d.izq - izq) < 1f && abs(d.der - der) < 1f &&
+        abs(d.alto - alto) < 1f && abs((d.arriba ?: geo.arriba) - sup) < 1f
+
+    private fun configurarForma() {
+        val d = resources.displayMetrics.density
+        val blur = usaDesenfoque()
+        forma.vidrio(
+            if (blur) colorCapa else colorRespaldo, estilo == com.geol.pixelcaps.config.EstiloIsla.DEGRADADO,
+            34f * d, 80f * d, blur, 0.5f * d,
+        )
+    }
+
+    /** Ya se encendió el vidrio en la cola del resorte (no hace falta esperar a que se detenga). */
+    private var vidrioTemprano = false
+
+    /**
+     * El último tramo del resorte es lento aunque casi no se mueve: cuando a la forma le falta menos
+     * de [CASI_QUIETA_PX] para llegar, el vidrio ya entra con la forma final (metido 1 px hacia
+     * adentro, nunca asoma por fuera del borde).
+     */
+    private fun revisarVidrioTemprano() {
+        if (vidrioTemprano || mezclaVidrio > 0f || fundidoPendiente) return
+        val d = destino ?: return
+        if (!quiereVidrio(d, siguientes)) return
+        val arriba = d.arriba ?: geo.arriba
+        if (abs(izq - d.izq) > CASI_QUIETA_PX || abs(der - d.der) > CASI_QUIETA_PX ||
+            abs(alto - d.alto) > CASI_QUIETA_PX || abs(sup - arriba) > CASI_QUIETA_PX || burbuja > 0.01f
+        ) return
+        vidrioTemprano = true
+        val r = min(d.alto * 0.5f, d.radioMax ?: geo.radioTarjeta)
+        encenderVidrio(RectF(d.izq, arriba, d.der, arriba + d.alto), r, siguientes)
+    }
+
+    /** Coloca el vidrio sobre [rect] y lo hace aparecer (desvanecido). */
+    private fun encenderVidrio(rect: RectF = RectF(forma.rect), radio: Float = forma.radio, contenidos: List<View> = actuales) {
+        if (!quiereVidrio(destino, contenidos)) { if (mezclaVidrio > 0f) animarVidrio(0f, null); return }
+        // Ya está entrando o puesto (encendido en la cola del resorte): no se reinicia.
+        if (objetivoVidrio == 1f && (animVidrio.isRunning || mezclaVidrio >= 1f)) return
+        configurarForma()
+        val v = ventana.vidrio ?: return
+        if (usaDesenfoque()) v.colocar(rect, radio) { animarVidrio(1f, null) } else animarVidrio(1f, null)
+    }
+
+    /** Cambió la disponibilidad del desenfoque o el estilo, con el vidrio puesto: sin desvanecer. */
+    private fun refrescarVidrio() {
+        if (mezclaVidrio <= 0f) return
+        configurarForma()
+        val v = ventana.vidrio ?: return
+        if (usaDesenfoque()) v.colocar(RectF(forma.rect), forma.radio) { fijarMezcla(mezclaVidrio, forzar = true) }
+        else fijarMezcla(mezclaVidrio, forzar = true)
+    }
+
+    private var objetivoVidrio = 0f
+
+    private fun animarVidrio(hasta: Float, despues: Runnable?) {
+        objetivoVidrio = hasta
+        trasVidrio = despues
+        animVidrio.cancel()
+        if (mezclaVidrio == hasta) { trasVidrio = null; despues?.run(); return }
+        animVidrio.setFloatValues(mezclaVidrio, hasta)
+        animVidrio.duration = maxOf(1L, (DURACION_VIDRIO * abs(hasta - mezclaVidrio)).toLong())
+        animVidrio.start()
+    }
+
+    private fun fijarMezcla(f: Float, forzar: Boolean = false) {
+        if (f == mezclaVidrio && !forzar) return
+        mezclaVidrio = f
+        forma.mezcla(f)
+        ventana.vidrio?.radio(if (usaDesenfoque()) (desenfoquePx * f).toInt() else 0)
+        if (f <= 0f) ventana.vidrio?.ocultar()
+        invalidate()
     }
 
     /** Isla oculta y quieta: la zona de la cámara recibe toques solo si hay accesos. */
@@ -421,6 +556,9 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     /** Oculta al instante, sin animación (pantalla apagada, juego, pantalla completa…). */
     fun ocultarYa() {
         coreografo.removeFrameCallback(esperarFrecuencia)
+        ventana.vidrio?.cancelarEspera()
+        trasVidrio = null; animVidrio.cancel(); conservarVidrio = false
+        fijarMezcla(0f)
         calentando = false
         resorteIzq.cancel(); resorteDer.cancel(); resorteAlto.cancel(); resorteBurbuja.cancel(); resorteSup.cancel()
         for (v in actuales + saliendo) {
@@ -509,6 +647,10 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         const val DURACION_ENTRADA = 180L
         const val DURACION_SALIDA_LADO = 130L
         const val DURACION_ENTRADA_LADO = 220L
+        /** Aparición y desaparición del vidrio. */
+        const val DURACION_VIDRIO = 100L
+        /** Distancia (px) que le falta a la forma para que el vidrio ya pueda entrar. */
+        const val CASI_QUIETA_PX = 1.5f
         /** El contenido empieza a aparecer cuando falta menos del 20 % del recorrido. */
         const val UMBRAL_FUNDIDO = 0.2f
         const val INTERVALO_120 = 9_000_000L

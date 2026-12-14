@@ -318,6 +318,7 @@ class TarjetaMensaje(
         super.aplicar(r)
         nombre.typeface = Typeface.create(r.tipoPrincipal, 700, false)
         for (t in listOf(texto, mas, ahora, responder, leer, textoResultado, abrirChat)) t.typeface = Typeface.create(r.tipoPrincipal, 500, false)
+        (leer.background as? GradientDrawable)?.setColor(BordesIsla.inactivo(r, ColMsj.GRIS))
     }
 
     override fun tocar(x: Float, y: Float) {
@@ -494,5 +495,7 @@ class TarjetaRespuesta(
         nombre.typeface = Typeface.create(r.tipoPrincipal, 700, false)
         texto.typeface = Typeface.create(r.tipoPrincipal, 500, false)
         campo.typeface = Typeface.create(r.tipoPrincipal, 400, false)
+        fondoCampo.setColor(BordesIsla.inactivo(r, ColMsj.GRIS))
+        (cerrar.background as? GradientDrawable)?.setColor(BordesIsla.inactivo(r, ColMsj.GRIS))
     }
 }

@@ -108,7 +108,16 @@ data class Ajustes(
     /** Mensajes y llamadas: como siempre (Stock) o en la isla. */
     val modoNotificaciones: ModoNotificaciones = ModoNotificaciones.STOCK,
     /** Apps que salen en la isla en el modo "Todo en la isla" (todas marcadas por defecto). */
-    val appsIsla: Set<AppIsla> = AppIsla.entries.toSet(),
+    val appsIsla: Set<AppIsla> = AppIsla.FIJAS.toSet(),
+    /** Otras apps agregadas por el usuario (paquetes): sus notificaciones salen como mensajes. */
+    val appsExtra: Set<String> = emptySet(),
+    /** Al llegar un mensaje: la isla avisa en compacto (al tocar) o se despliega sola. */
+    val modoExpansion: ModoExpansion = ModoExpansion.AL_TOCAR,
+    /** Animación de aviso en la compacta (modo "Al tocar"). */
+    val animacionAviso: Boolean = true,
+    val estiloAviso: EstiloAviso = EstiloAviso.PISTA,
+    /** 1 (muy lenta) – 5 (muy rápida); 3 = media. */
+    val velocidadAviso: Int = 3,
     // Estilo de la isla: negro AMOLED o vidrio esmerilado
     val estiloIsla: EstiloIsla = EstiloIsla.AMOLED,
     /** Desenfoque del vidrio (0–50 dp). */
@@ -127,7 +136,10 @@ data class Ajustes(
     val tamPorcentaje: Float = 8f,
     val tamEtiqueta: Float = 9f,
     /** Ancho de la isla expandida (dp). */
-    val anchoAccesos: Float = 330f,
+    val anchoAccesos: Float = 372f,
+    /** Ancho de la notificación desplegada y de la tarjeta de música (dp; se limita a pantalla − 8 dp). */
+    val anchoNotificacion: Float = 372f,
+    val anchoMusica: Float = 372f,
     // Carrusel de la isla (deslizar ← → sobre la cámara)
     val ordenDatos: List<Dato> = Dato.entries,
     val datosActivos: Set<Dato> = Dato.POR_DEFECTO,
@@ -146,10 +158,13 @@ data class Ajustes(
         desplazX != otro.desplazX || desplazY != otro.desplazY || anchoReposo != otro.anchoReposo ||
             grosorReposo != otro.grosorReposo || accesosActivos != otro.accesosActivos || ordenBotones != otro.ordenBotones ||
             tamPorcentaje != otro.tamPorcentaje || tamEtiqueta != otro.tamEtiqueta || anchoAccesos != otro.anchoAccesos ||
+            anchoNotificacion != otro.anchoNotificacion || anchoMusica != otro.anchoMusica ||
             mostrarAreaToque != otro.mostrarAreaToque
 
     /** ¿Sale [app] en la isla? Solo en el modo "Todo en la isla" y si está marcada. */
-    fun enIsla(app: AppIsla) = modoNotificaciones == ModoNotificaciones.ISLA && app in appsIsla
+    // Llamadas (solo la píldora de la llamada en curso desde 2.3.0) ya no se elige aquí: se apaga en Estados.
+    fun enIsla(app: AppIsla) = modoNotificaciones == ModoNotificaciones.ISLA &&
+        (app in appsIsla || app == AppIsla.OTRA || app == AppIsla.LLAMADAS)
 
     /** Accesos visibles en la isla: barras (brillo, volumen) y botones en el orden elegido. */
     val barrasActivas get() = Acceso.BARRAS.filter { it in accesosActivos }
@@ -180,9 +195,12 @@ data class Ajustes(
         put("mostrarAreaToque", mostrarAreaToque)
         put("estiloIsla", estiloIsla.name); put("desenfoque", desenfoque); put("oscuridad", oscuridad); put("tenirTema", tenirTema)
         put("modoNotificaciones", modoNotificaciones.name); put("appsIsla", JSONArray(appsIsla.map { it.name }))
+        put("appsExtra", JSONArray(appsExtra.toList()))
+        put("modoExpansion", modoExpansion.name); put("animacionAviso", animacionAviso); put("estiloAviso", estiloAviso.name); put("velocidadAviso", velocidadAviso)
         put("accesosActivos", JSONArray(accesosActivos.map { it.name })); put("ordenBotones", JSONArray(ordenBotones.map { it.name }))
         put("vibracionAccesos", vibracionAccesos.name)
         put("tamPorcentaje", tamPorcentaje.toDouble()); put("tamEtiqueta", tamEtiqueta.toDouble()); put("anchoAccesos", anchoAccesos.toDouble())
+        put("anchoNotificacion", anchoNotificacion.toDouble()); put("anchoMusica", anchoMusica.toDouble())
         put("ordenDatos", JSONArray(ordenDatos.map { it.name })); put("datosActivos", JSONArray(datosActivos.map { it.name }))
         put("paletas", JSONArray(paletas.map { JSONObject().put("nombre", it.nombre).put("colores", it.colores.aJson()) }))
     }
@@ -218,16 +236,22 @@ data class Ajustes(
                 avisosMs = j.optLong("avisosMs", d.avisosMs).coerceIn(1000, 10000),
                 musicaTarjetaMs = j.optLong("musicaTarjetaMs", d.musicaTarjetaMs).coerceIn(1000, 10000),
                 velocidad = enumDe(j.optString("velocidad"), d.velocidad),
-                desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-40f, 40f),
-                desplazY = j.optDouble("desplazY", 0.0).toFloat().coerceIn(-20f, 40f),
+                desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-6f, 6f),
+                desplazY = j.optDouble("desplazY", 0.0).toFloat().coerceIn(-6f, 6f),
                 anchoReposo = j.optDouble("anchoReposo", 0.6).toFloat().coerceIn(0.4f, 1f),
                 grosorReposo = j.optDouble("grosorReposo", 1.0).toFloat().coerceIn(0.7f, 1f),
                 mostrarAreaToque = j.optBoolean("mostrarAreaToque", false),
-                estiloIsla = enumDe(j.optString("estiloIsla"), d.estiloIsla),
+                // 2.3.0: solo negro AMOLED (se quitaron los estilos de vidrio).
+                estiloIsla = EstiloIsla.AMOLED,
                 desenfoque = j.optInt("desenfoque", d.desenfoque).coerceIn(0, 50),
                 oscuridad = j.optInt("oscuridad", d.oscuridad).coerceIn(0, 95),
                 tenirTema = j.optBoolean("tenirTema", d.tenirTema),
                 modoNotificaciones = enumDe(j.optString("modoNotificaciones"), d.modoNotificaciones),
+                appsExtra = j.optJSONArray("appsExtra")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }.toSet() } ?: d.appsExtra,
+                modoExpansion = enumDe(j.optString("modoExpansion"), d.modoExpansion),
+                animacionAviso = j.optBoolean("animacionAviso", d.animacionAviso),
+                estiloAviso = enumDe(j.optString("estiloAviso"), d.estiloAviso),
+                velocidadAviso = j.optInt("velocidadAviso", d.velocidadAviso).coerceIn(1, 5),
                 appsIsla = j.optJSONArray("appsIsla")?.let { a ->
                     (0 until a.length()).mapNotNull { i -> AppIsla.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
                 } ?: d.appsIsla,
@@ -243,7 +267,9 @@ data class Ajustes(
                 vibracionAccesos = enumDe(j.optString("vibracionAccesos"), d.vibracionAccesos),
                 tamPorcentaje = j.optDouble("tamPorcentaje", 8.0).toFloat().coerceIn(6f, 14f),
                 tamEtiqueta = j.optDouble("tamEtiqueta", 9.0).toFloat().coerceIn(7f, 14f),
-                anchoAccesos = j.optDouble("anchoAccesos", 330.0).toFloat().coerceIn(280f, 380f),
+                anchoAccesos = j.optDouble("anchoAccesos", 372.0).toFloat().coerceIn(240f, 600f),
+                anchoNotificacion = j.optDouble("anchoNotificacion", 372.0).toFloat().coerceIn(240f, 600f),
+                anchoMusica = j.optDouble("anchoMusica", 372.0).toFloat().coerceIn(240f, 600f),
                 ordenDatos = j.optJSONArray("ordenDatos")?.let { a ->
                     val l = (0 until a.length()).mapNotNull { i -> Dato.entries.firstOrNull { it.name == a.optString(i) } }.distinct()
                     l + Dato.entries.filter { it !in l }

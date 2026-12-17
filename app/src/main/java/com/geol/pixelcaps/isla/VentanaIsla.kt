@@ -99,7 +99,8 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
         { dir -> vista.alDeslizarLado?.invoke(dir) },
     )
 
-    override val vidrio = Vidrio(ctx)
+    /** 2.3.0: sin vidrio (la isla es siempre negro AMOLED): no se agrega su ventana. */
+    override val vidrio: Vidrio? = null
 
     /** Tapa el panel de Android con una captura mientras se toca un interruptor (ver Cubierta). */
     private val cubierta = Cubierta(ctx)
@@ -129,7 +130,6 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
         medidasFijas()
         // La cubierta y el vidrio primero: las ventanas del mismo tipo se apilan en el orden en que se agregan.
         cubierta.agregar()
-        vidrio.agregar()
         raiz.isForceDarkAllowed = false // la isla ya es oscura: sin oscurecimiento automático
         wm.addView(raiz, params)
         toque.agregar()
@@ -139,7 +139,6 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
     fun quitar() {
         if (!agregada) return
         wm.removeViewImmediate(raiz)
-        vidrio.quitar()
         cubierta.quitar()
         toque.quitar()
         agregada = false

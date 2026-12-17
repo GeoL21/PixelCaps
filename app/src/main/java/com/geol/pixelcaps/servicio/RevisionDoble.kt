@@ -74,6 +74,10 @@ object RevisionDoble {
         // Versión 2: las conversaciones se guardan con su canal padre + ID de conversación. Lo visto
         // antes (con el ID suelto de la conversación) se descarta y se vuelve a ver con cada notificación.
         if (p.getInt("version", 1) >= 2) lista("canales", canales)
+        // 2.3.0: las llamadas entrantes ya no salen en la isla; su ventana emergente debe quedar
+        // encendida (es la que prende la pantalla al timbrar). Se olvida lo visto de llamadas;
+        // lo ya "arreglado" sigue en la lista de Stock para poder reactivarlo.
+        canales.values.removeAll { it.app == AppIsla.LLAMADAS }
         lista("cambiados", cambiados)
         fun apps(k: String) = p.getString(k, "")?.split(',')?.mapNotNull { n -> AppIsla.entries.firstOrNull { it.name == n } }.orEmpty()
         ahoraNo.addAll(apps("ahoraNo"))

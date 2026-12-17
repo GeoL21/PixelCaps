@@ -263,7 +263,10 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun onUnbind(intent: Intent?): Boolean {
         Log.i(TAG, "Servicio desvinculado (${System.identityHashCode(this)})")
-        AvisoSeguridad.revisar(this, islaCaida = true)
+        // Se espera un momento: si el servicio solo se reinició (o el sistema lo pausó un instante),
+        // no hay aviso. Si de verdad se apagó la accesibilidad, el ajuste ya no está y se avisa.
+        val app = applicationContext
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ AvisoSeguridad.revisar(app) }, 3000L)
         return super.onUnbind(intent)
     }
 
@@ -408,6 +411,26 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     }
 
     private fun musicaFalsa(sonando: Boolean) { arbitro?.fijar(Ejemplos.musica(this, sonando)) }
+
+    /**
+     * "Probar" y los chips de estilo: un mensaje de ejemplo en la isla. [reemplazar] deja el
+     * contador como estaba (el chip solo vuelve a mostrar el aviso con el estilo nuevo).
+     */
+    fun probarAviso(app: com.geol.pixelcaps.config.AppIsla, reemplazar: Boolean) {
+        val a = arbitro ?: return
+        val m = Ejemplos.mensaje(this, app)
+        if (reemplazar) com.geol.pixelcaps.estado.Bandeja.quitarConversacion(m.clave, a)
+        com.geol.pixelcaps.estado.Bandeja.agregar(listOf(m), a)
+    }
+
+    /** "Tamaño de la isla": la isla real se queda en [estado] mientras se ajusta (null = normal). */
+    fun previaTamano(estado: String?) { presentador?.fijarPreviaTamano(estado) }
+
+    /** "Probar" de una app agregada. */
+    fun probarAvisoExtra(paquete: String) {
+        val a = arbitro ?: return
+        com.geol.pixelcaps.estado.Bandeja.agregar(listOf(Ejemplos.mensajeExtra(this, paquete)), a)
+    }
 
     internal fun probar(estado: String) {
         val a = arbitro ?: return

@@ -64,21 +64,19 @@ object Centro {
     }
 
     /**
-     * ¿Sale doble? Solo apps elegidas en "Todo en la isla": mensajes y llamadas ENTRANTES (la
-     * notificación de llamada en curso no tiene ventana emergente). Solo se mira el canal.
+     * ¿Sale doble? Solo apps elegidas en "Todo en la isla" y solo mensajes (las llamadas
+     * entrantes las muestra Android). Solo se mira el canal.
      */
     private fun revisarDoble(sbn: StatusBarNotification, ranking: android.service.notification.NotificationListenerService.RankingMap?) {
         val l = lector ?: return
         val a = com.geol.pixelcaps.config.Config.actual
         val n = sbn.notification
         val x = n.extras
-        val app = if (n.category == android.app.Notification.CATEGORY_CALL || x.containsKey("android.callType")) {
-            val tipo = x.getInt("android.callType", 0)
-            if (tipo == 1 || tipo == 3 || (tipo == 0 && n.fullScreenIntent != null)) com.geol.pixelcaps.config.AppIsla.LLAMADAS else return
-        } else {
-            if ((n.flags and (android.app.Notification.FLAG_GROUP_SUMMARY or android.app.Notification.FLAG_ONGOING_EVENT)) != 0) return
-            com.geol.pixelcaps.config.AppIsla.mensajesDe(sbn.packageName) ?: return
-        }
+        // Llamadas: la isla ya no muestra la entrante, así que su ventana emergente no sale doble.
+        if (n.category == android.app.Notification.CATEGORY_CALL || x.containsKey("android.callType")) return
+        if ((n.flags and (android.app.Notification.FLAG_GROUP_SUMMARY or android.app.Notification.FLAG_ONGOING_EVENT)) != 0) return
+        val app = com.geol.pixelcaps.config.AppIsla.mensajesDe(sbn.packageName) ?: return
+        if (app == com.geol.pixelcaps.config.AppIsla.OTRA) return
         if (!a.enIsla(app)) return
         seguro { RevisionDoble.observar(l, app, sbn, ranking) }
     }

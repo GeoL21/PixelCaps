@@ -30,7 +30,7 @@ private fun ImageView.portada(ctx: Context, m: Musica) {
  * con el tiempo transcurrido y el total a los lados.
  */
 class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: Acciones) : Contenido() {
-    override val forma: Forma = geo.tarjeta
+    override val forma: Forma = geo.tarjetaMusica
 
     private val arte = imagenRedondeada(ctx, ctx.dp(56f), ctx.dp(14f).toFloat())
     private val titulo = texto(ctx, 17f, Colores.ROSA, grueso = true).rol(Rol.PRINCIPAL, 1f).apply {

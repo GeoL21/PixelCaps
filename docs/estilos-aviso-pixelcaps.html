@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelCaps · animaciones de aviso</title>
+<meta name="claude:search" content="Galería de diez animaciones de aviso para la isla compacta de PixelCaps: pista de carreras, cometas, respiración, onda, trazado, latido, barrido de brillo, degradado giratorio, destello del logo y vaivén. Cada tarjeta muestra una isla negra animada con el color de WhatsApp o Telegram, con letras para votar.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f2fa,#000);--card:light-dark(#fff,#141218);--s2:light-dark(#ece6f0,#211f26);--on:light-dark(#1d1b20,#e6e0e9);--onv:light-dark(#49454f,#cac4d0);--pri:light-dark(#6750a4,#d0bcff);--pc:light-dark(#eaddff,#4f378b);--opc:light-dark(#21005d,#eaddff);--ac:#25d366;--spd:1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.45 "Google Sans",Roboto,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+h1{text-align:center;font-size:40px;line-height:1.05;font-weight:500;margin:0 0 6px}
+.sub{text-align:center;color:var(--onv);margin:0 auto 20px;font-size:14px;max-width:46ch}
+.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+.seg{display:flex;gap:3px}
+.seg button{min-height:44px;padding:0 16px;border:0;background:var(--s2);color:var(--on);font:inherit;font-size:14px;font-weight:500;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:border-radius .3s}
+.seg button:first-child{border-radius:22px 8px 8px 22px}.seg button:last-child{border-radius:8px 22px 22px 8px}
+.seg button.on{background:var(--pri);color:light-dark(#fff,#381e72);border-radius:22px}
+.seg button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.card{background:var(--card);border-radius:26px;overflow:hidden}
+.stage{isolation:isolate;height:120px;background:#000;display:grid;place-items:center;position:relative}
+.info{padding:14px 18px 18px}
+.info b{display:flex;align-items:center;gap:10px;font-weight:500;font-size:17px}
+.info b span{width:30px;height:30px;border-radius:10px;background:var(--pc);color:var(--opc);display:grid;place-items:center;font-size:15px;font-weight:700}
+.info p{margin:6px 0 0;color:var(--onv);font-size:14px}
+</style>
+<main>
+<h1>Animaciones de aviso</h1>
+<p class="sub">Los cinco estilos elegidos para la isla compacta cuando llega un mensaje. Cada uno usa el color y el logo de la app.</p>
+<div class="bar">
+  <div class="seg" id="app"><button class="on" data-c="#25d366" data-i="ti-brand-whatsapp"><i class="ti ti-brand-whatsapp"></i>WhatsApp</button><button data-c="#2aabee" data-i="ti-brand-telegram"><i class="ti ti-brand-telegram"></i>Telegram</button></div>
+  <div class="seg" id="spd"><button data-s="1.6">Lenta</button><button class="on" data-s="1">Media</button><button data-s=".6">Rápida</button></div>
+</div>
+
+<style>
+.isl{position:relative;width:168px;height:34px;border-radius:17px;background:#000;color:#fff;box-shadow:0 0 0 1px #ffffff1c}
+.clip{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.cp{position:relative;display:flex;align-items:center;justify-content:space-between;height:100%;padding:0 5px;z-index:2}
+.logo{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;font-size:15px;position:relative}
+.cnt{min-width:24px;height:22px;padding:0 7px;border-radius:11px;background:#ffffff1f;font-weight:600;font-size:13px;display:grid;place-items:center;color:var(--ac)}
+.cam{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#2a3550,#0b0d14 60%);box-shadow:inset 0 0 0 2px #15171f;z-index:3}
+svg.r{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);overflow:visible;pointer-events:none}
+svg.r rect{x:3px;y:3px;width:calc(100% - 6px);height:calc(100% - 6px);rx:20px;fill:none;stroke:var(--ac);stroke-width:2.5;stroke-linecap:round}
+svg.r rect.g{stroke-width:7;filter:blur(4px);opacity:.75}
+@keyframes run{to{stroke-dashoffset:-100}}
+@keyframes runB{to{stroke-dashoffset:100}}
+/* A pista */
+.a rect{stroke-dasharray:22 78;animation:run calc(2.4s*var(--spd)) linear infinite}
+/* B dos cometas */
+.b rect{stroke-dasharray:14 36;animation:run calc(3s*var(--spd)) linear infinite}
+/* C encuentro */
+.c .f rect{stroke-dasharray:16 84;animation:run calc(2.2s*var(--spd)) ease-in-out infinite}
+.c .k rect{stroke-dasharray:16 84;animation:runB calc(2.2s*var(--spd)) ease-in-out infinite}
+/* D respiración */
+.d rect{animation:breath calc(2.2s*var(--spd)) ease-in-out infinite}
+.d rect.g{animation:breathG calc(2.2s*var(--spd)) ease-in-out infinite}
+@keyframes breath{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes breathG{0%,100%{opacity:0;stroke-width:3}50%{opacity:.8;stroke-width:10}}
+/* E onda */
+.e::before,.e::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--ac);animation:wave calc(1.8s*var(--spd)) ease-out infinite;opacity:0}
+.e::after{animation-delay:calc(.9s*var(--spd))}
+@keyframes wave{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.28,1.9);opacity:0}}
+/* F trazado */
+.f2 rect{stroke-dasharray:100 100;animation:draw calc(2.6s*var(--spd)) cubic-bezier(.6,0,.3,1) infinite}
+@keyframes draw{0%{stroke-dashoffset:100;opacity:1}60%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}
+/* G latido */
+.g2{animation:beat calc(1.6s*var(--spd)) ease-in-out infinite}
+.g2 .logo{animation:beatL calc(1.6s*var(--spd)) ease-in-out infinite}
+@keyframes beat{0%,40%,100%{transform:scale(1)}10%,30%{transform:scale(1.06,1.1)}20%{transform:scale(1.01)}}
+@keyframes beatL{0%,40%,100%{box-shadow:0 0 0 0 var(--ac)}15%{box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 45%,transparent)}}
+/* H barrido */
+.h .clip::before{content:"";position:absolute;top:0;bottom:0;width:60px;left:-70px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ac) 55%,transparent),transparent);animation:sweep calc(2s*var(--spd)) ease-in-out infinite}
+@keyframes sweep{0%{left:-70px}60%,100%{left:180px}}
+/* I degradado giratorio */
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+.i::before{content:"";position:absolute;inset:-3px;border-radius:20px;padding:2.5px;background:conic-gradient(from var(--ang),var(--ac),#fff,color-mix(in srgb,var(--ac) 40%,#000),var(--ac));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:spin calc(2.6s*var(--spd)) linear infinite}
+.i::after{content:"";position:absolute;inset:-3px;border-radius:20px;background:conic-gradient(from var(--ang),var(--ac),transparent 40%,var(--ac));filter:blur(9px);opacity:.45;z-index:-1;animation:spin calc(2.6s*var(--spd)) linear infinite}
+@keyframes spin{to{--ang:360deg}}
+/* J destello del logo */
+.j .logo::before,.j .logo::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--ac);animation:ping calc(1.6s*var(--spd)) ease-out infinite}
+.j .logo::after{animation-delay:calc(.8s*var(--spd))}
+.j .clip{overflow:visible}
+@keyframes ping{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+/* K vaivén */
+.k2{animation:shake calc(2.2s*var(--spd)) ease-in-out infinite}
+.k2 rect{animation:shakeR calc(2.2s*var(--spd)) ease-in-out infinite}
+@keyframes shake{0%,30%,100%{transform:translateX(0)}5%{transform:translateX(-4px)}10%{transform:translateX(4px)}15%{transform:translateX(-3px)}20%{transform:translateX(2px)}25%{transform:translateX(-1px)}}
+.hero{grid-column:1/-1}
+.clip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero .stage{height:auto;padding:22px 12px}
+.wst{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
+.isl.w{background:#000}
+.isl.wb{width:min(372px,100%);height:150px;border-radius:42px;background:#000}
+.seg.pt button{background:#211f26;color:#e6e0e9}.seg.pt button.on{background:var(--ac);color:#04121a}
+@keyframes shakeR{0%,35%,100%{opacity:0}5%,20%{opacity:1}}
+</style>
+<div class="grid" id="grid"></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const R=(cls='')=>'<svg class="r '+cls+'"><rect class="g" pathLength="100"/><rect pathLength="100"/></svg>';
+const ITEMS=[
+ ['A','Pista','Un tramo de luz recorre todo el borde a velocidad constante.','a',R()],
+ ['B','Gota de agua','La isla es una superficie de agua real: la gota cae, las ondas se abren lento, rebotan en los bordes y se cruzan entre sí, con brillo y sombra del color de la app. Arriba en compacta, abajo desplegada.','w',''],
+ ['C','Barrido de brillo','Un reflejo del color de la app cruza la isla por dentro, de izquierda a derecha.','h',''],
+ ['D','Destello del logo','Solo el logo emite anillos; la isla queda quieta. Muy limpia.','j',''],
+ ['E','Onda','Anillos del color de la app que salen de la isla como una gota en el agua.','e',''],
+];
+function isl(cls,extra){return '<div class="isl '+cls+'">'+extra+'<div class="clip"></div><div class="cp"><div class="logo"><i class="ti '+icon+'"></i></div><span class="cnt">2</span></div><div class="cam"></div></div>'}
+let icon='ti-brand-whatsapp',AC='#25d366',SPD=1,PT='centro';
+function isl2(c,x){return c==='w'?heroHTML():isl(c,x)}
+function heroHTML(){return '<div class="wst"><div class="isl w"><div class="clip"><canvas></canvas></div><div class="cp"><div class="logo"><i class="ti '+icon+'"></i></div><span class="cnt">2</span></div><div class="cam"></div></div>'+
+ '<div class="isl wb"><div class="clip"><canvas></canvas></div><div class="cam" style="top:17px"></div></div>'+'</div>'}
+let sims=[];
+function draw(){sims.forEach(s=>s.stop());sims=[];
+  $('grid').innerHTML=ITEMS.map(([l,n,d,c,x])=>'<div class="card'+(c==='w'?' hero':'')+'"><div class="stage">'+isl2(c,x)+'</div><div class="info"><b><span>'+l+'</span>'+n+'</b><p>'+d+'</p></div></div>').join('');
+  document.querySelectorAll('.hero .isl').forEach((el,k)=>sims.push(Sim(el,k)));
+  document.querySelectorAll('.pt button').forEach(b=>b.onclick=()=>{PT=b.dataset.p;draw()})}
+function Sim(el,k){
+  const cv=el.querySelector('canvas'),ctx=cv.getContext('2d'),lg=el.querySelector('.logo'),Q=2;
+  const W=el.clientWidth,H=el.clientHeight,w=Math.round(W*Q),h=Math.round(H*Q);
+  cv.width=w;cv.height=h;
+  let a=new Float32Array(w*h),b=new Float32Array(w*h);const m=new Uint8Array(w*h);
+  const R=Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius)*Q,h/2);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const cx=x+.5,cy=y+.5;let dx=cx<R?R-cx:cx>w-R?cx-(w-R):0,dy=cy<R?R-cy:cy>h-R?cy-(h-R):0;
+    if(x>0&&y>0&&x<w-1&&y<h-1&&dx*dx+dy*dy<=R*R)m[y*w+x]=1}
+  const img=ctx.createImageData(w,h),d=img.data;
+  const n=parseInt(AC.slice(1),16),cr=n>>16,cg=n>>8&255,cb=n&255;
+  const px=PT==='centro'?w/2:(k===0?17*Q:40*Q),py=h/2;
+  const RATE=[0,0,0][0]||(SPD>1.2?42:SPD<.8?95:62),DAMP=.9965,PERIOD=6.5*SPD,PRE=.5;
+  let run=true,last=performance.now(),acc=0,t=0,next=.2,flash=-1;
+  let src=-1;const SR=Math.round(3.2*Q),G=[];
+  for(let y=-SR*2;y<=SR*2;y++)for(let x=-SR*2;x<=SR*2;x++){const X=Math.round(px+x),Y=Math.round(py+y),i=Y*w+X;if(X<1||Y<1||X>=w-1||Y>=h-1||!m[i])continue;G.push(i,Math.exp(-(x*x+y*y)/(2*SR*SR*.6)))}
+  function drop(){for(let j=0;j<G.length;j+=2)a[G[j]]-=1.1*G[j+1];src=0;
+    if(lg){lg.animate([{transform:'scale(1)'},{transform:'scale(1.22)'},{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:700,easing:'ease-out'})}}
+  function inject(){if(src<0)return;const tau=src/RATE;if(tau>1.6){src=-1;return}src++;
+    const amp=.16*Math.sin(2*Math.PI*1.7*tau)*Math.exp(-tau/.5);for(let j=0;j<G.length;j+=2)a[G[j]]+=amp*G[j+1]}
+  function step(){for(let y=1;y<h-1;y++){let i=y*w+1;for(let x=1;x<w-1;x++,i++){if(!m[i]){b[i]=0;continue}b[i]=((a[i-1]+a[i+1]+a[i-w]+a[i+w])*.5-b[i])*DAMP}}const s=a;a=b;b=s}
+  function render(){
+    const br=cr*.06,bgc=cg*.06,bb=cb*.06;
+    for(let i=0,p=0;i<w*h;i++,p+=4){
+      if(!m[i]){d[p+3]=0;continue}
+      const s=(a[i-1]-a[i+1])+(a[i-w]-a[i+w])*1.1,L=s*3.6,ht=-a[i];
+      let k1=L>0?(L>1?1:L):0,k2=L>.75?(L-.75)*.9:0,sh=L<0?1+L*.55:1;if(sh<.3)sh=.3;
+      const tint=.05+Math.max(0,Math.min(.35,ht*.35));
+      d[p]=Math.min(255,(br+cr*(k1*.7+tint)+255*k2)*sh);
+      d[p+1]=Math.min(255,(bgc+cg*(k1*.7+tint)+255*k2)*sh);
+      d[p+2]=Math.min(255,(bb+cb*(k1*.7+tint)+255*k2)*sh);
+      d[p+3]=255}
+    ctx.putImageData(img,0,0);
+    if(flash>=0&&flash<1){const g=ctx.createRadialGradient(px,py,0,px,py,(3+5*flash)*Q);g.addColorStop(0,'rgba(255,255,255,'+(.9*flash)+')');g.addColorStop(.45,'rgba('+cr+','+cg+','+cb+','+(.85*flash)+')');g.addColorStop(1,'rgba('+cr+','+cg+','+cb+',0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}}
+  function frame(now){if(!run||!cv.isConnected)return;let dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+    if(t>=next-PRE&&t<next)flash=1-(next-t)/PRE;else flash=-1;
+    if(t>=next){drop();next+=PERIOD}
+    acc+=dt*RATE;let c=0;while(acc>=1&&c<4){inject();step();acc--;c++}
+    render();requestAnimationFrame(frame)}
+  requestAnimationFrame(frame);
+  return{stop(){run=false}}}
+document.querySelectorAll('#app button').forEach(b=>b.onclick=()=>{document.documentElement.style.setProperty('--ac',b.dataset.c);icon=b.dataset.i;AC=b.dataset.c;document.querySelectorAll('#app button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+document.querySelectorAll('#spd button').forEach(b=>b.onclick=()=>{document.documentElement.style.setProperty('--spd',b.dataset.s);SPD=+b.dataset.s;document.querySelectorAll('#spd button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+draw();
+}
+</script>
+</body>
+</html>

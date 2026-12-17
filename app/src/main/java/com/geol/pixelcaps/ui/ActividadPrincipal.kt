@@ -119,7 +119,6 @@ private enum class Seccion(@androidx.annotation.StringRes val titulo: Int) {
     PRIORIDAD(R.string.sec_prioridad), POSICION(R.string.sec_posicion), PERMISOS(R.string.sec_permisos), RESPALDO(R.string.sec_respaldo), ACCESOS(R.string.sec_accesos),
     CARRUSEL(R.string.sec_carrusel),
     NOTIFICACIONES(R.string.sec_notificaciones),
-    ESTILO(R.string.sec_estilo),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,7 +130,6 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
     var seccion by rememberSaveable { mutableStateOf<Seccion?>(null) }
     BackHandler(enabled = seccion != null) { seccion = null }
     // "Estilo de la isla" se abre como hoja de vidrio sobre la pantalla principal.
-    var hojaEstilo by rememberSaveable { mutableStateOf(false) }
     val difuminar = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val conDesenfoque = desenfoqueDisponible()
     val fuente = rememberFuenteVidrio()
@@ -209,11 +207,11 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                     Column(Modifier.padding(horizontal = 16.dp)) { Bienvenida(revision) { asistenteCerrado = true } }
                 } else {
                     Inicio(a, cambiar, previa, revision, alAbrirAsistente = { asistenteCerrado = false }) {
-                        if (it == Seccion.ESTILO) hojaEstilo = true else seccion = it
+                        seccion = it
                     }
                 }
                 else -> {
-                    if (s == Seccion.COLORES || s == Seccion.POSICION) {
+                    if (s == Seccion.COLORES) {
                         Spacer(Modifier.height(4.dp))
                         VistaPreviaCompacta(a, previa)
                         BotonesPrevia(previa)
@@ -224,13 +222,12 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                             Seccion.COLORES -> PantallaColores(a, cambiar)
                             Seccion.TIEMPOS -> PantallaTiempos(a, cambiar)
                             Seccion.PRIORIDAD -> PantallaPrioridad(a, cambiar)
-                            Seccion.POSICION -> PantallaPosicion(a, cambiar)
+                            Seccion.POSICION -> PantallaTamano(a, cambiar)
                             Seccion.PERMISOS -> PantallaPermisos(revision)
                             Seccion.RESPALDO -> PantallaRespaldo(a, cambiar)
                             Seccion.ACCESOS -> PantallaAccesos(a, cambiar, revision)
                             Seccion.CARRUSEL -> PantallaCarrusel(a, cambiar, revision)
                             Seccion.NOTIFICACIONES -> PantallaNotificaciones(a, cambiar, revision)
-                            Seccion.ESTILO -> PantallaEstilo(a, cambiar)
                         }
                     }
                 }
@@ -238,9 +235,6 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
             Spacer(Modifier.height(24.dp))
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
-    }
-    HojaVidrio(hojaEstilo, res.getString(R.string.sec_estilo), alCerrar = { hojaEstilo = false }) {
-        PantallaEstilo(a, cambiar)
     }
     }
     }
@@ -293,7 +287,6 @@ private fun Inicio(
                 a.origenColor == OrigenColor.FAVORITO -> res.getString(R.string.colores_favorito)
                 else -> res.getString(R.string.colores_fondo_pantalla)
             } + " · " + res.getString(a.modoApp.nombre), R.drawable.tb_palette) { ir(Seccion.COLORES) }
-            FilaNavegar(res.getString(R.string.sec_estilo), res.getString(a.estiloIsla.nombre), R.drawable.tb_blur, forma = FORMA_ESTILO) { ir(Seccion.ESTILO) }
             FilaNavegar(res.getString(R.string.sec_posicion), if (a.desplazX == 0f && a.desplazY == 0f && a.anchoReposo == Ajustes.POR_DEFECTO.anchoReposo && a.grosorReposo == Ajustes.POR_DEFECTO.grosorReposo) res.getString(R.string.posicion_centrada) else res.getString(R.string.posicion_ajustada), R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
         }
         Encabezado(res.getString(R.string.grupo_comportamiento))

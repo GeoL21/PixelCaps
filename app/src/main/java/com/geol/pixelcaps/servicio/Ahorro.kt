@@ -41,7 +41,6 @@ class Ahorro(
                 Intent.ACTION_SCREEN_OFF -> { bloqueada = true; evaluarPantallaCompleta(); poner(PANTALLA_APAGADA, true) }
                 Intent.ACTION_SCREEN_ON -> { bloqueada = km.isKeyguardLocked; evaluarPantallaCompleta(); poner(PANTALLA_APAGADA, false) }
                 Intent.ACTION_USER_PRESENT -> { bloqueada = false; evaluarPantallaCompleta() }
-                PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> poner(AHORRO, pm.isPowerSaveMode)
             }
         }
     }
@@ -54,12 +53,11 @@ class Ahorro(
         ctx.registerReceiver(receptor, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
-            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             addAction(Intent.ACTION_USER_PRESENT)
         })
         bloqueada = km.isKeyguardLocked
         poner(PANTALLA_APAGADA, !pm.isInteractive)
-        poner(AHORRO, pm.isPowerSaveMode)
+        // El ahorro de batería ya no oculta la isla (desde 2.3.0): sigue igual con el ahorro activo.
     }
 
     fun detener() {
@@ -139,7 +137,6 @@ class Ahorro(
 
     private fun nombres() = buildList {
         if (motivos and PANTALLA_APAGADA != 0) add("pantalla apagada")
-        if (motivos and AHORRO != 0) add("ahorro de batería")
         if (motivos and PANTALLA_COMPLETA != 0) add("pantalla completa")
         if (motivos and JUEGO != 0) add("juego")
         if (motivos and HORIZONTAL != 0) add("horizontal")
@@ -148,7 +145,6 @@ class Ahorro(
 
     private companion object {
         const val PANTALLA_APAGADA = 1
-        const val AHORRO = 2
         const val PANTALLA_COMPLETA = 4
         const val JUEGO = 8
         const val HORIZONTAL = 16

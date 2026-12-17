@@ -34,8 +34,7 @@ abstract class TarjetaDosBotones(protected val ctx: Context, protected val geo: 
     protected val titulo = textoMsj(ctx, 16f, ColMsj.BLANCO, 700)
     protected val subtitulo = textoMsj(ctx, 14f, ColMsj.TEXTO2, 500, lineas = 2).apply { setLineSpacing(0f, 1.15f) }
     private val altoArriba = altoEncabezado(ctx, avatar, titulo, subtitulo)
-    private val disp = Disposicion(
-        ctx.px(8f), geo.anchoPantalla - ctx.px(8f),
+    private val disp = geo.notificacion(
         geo.despejeCamara + altoArriba + ctx.px(11f + 36f + 14f),
     )
     override val forma = Forma(disp.ancho, disp.alto)

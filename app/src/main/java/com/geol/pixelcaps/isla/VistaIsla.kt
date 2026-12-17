@@ -165,6 +165,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
      * como siempre). Si ya está oculta, no hace nada.
      */
     fun ocultar() {
+        aviso.detener()
         if (visibility != VISIBLE && !calentando) return
         mostrar(geo.ocultaEnCamara, emptyList())
     }
@@ -555,6 +556,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
 
     /** Oculta al instante, sin animación (pantalla apagada, juego, pantalla completa…). */
     fun ocultarYa() {
+        aviso.detener()
         coreografo.removeFrameCallback(esperarFrecuencia)
         ventana.vidrio?.cancelarEspera()
         trasVidrio = null; animVidrio.cancel(); conservarVidrio = false
@@ -603,8 +605,13 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         animPuntos.setFloatValues(alfaPuntos, 0f); animPuntos.duration = 220; animPuntos.start()
     }
 
+    /** Animación de aviso de la compacta (modo "Al tocar"); la maneja el Presentador. */
+    val aviso = EfectoAviso(this)
+
     override fun dispatchDraw(c: android.graphics.Canvas) {
+        if (aviso.activo) aviso.dibujarDentro(c, forma.rect, forma.radio)
         super.dispatchDraw(c)
+        if (aviso.activo) aviso.dibujarFuera(c, forma.rect, forma.radio)
         if (alfaPuntos <= 0.01f || nPuntos < 2) return
         val d = resources.displayMetrics.density
         val radio = 2.6f * d

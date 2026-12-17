@@ -26,6 +26,9 @@ class Geometria(
     val horizontal: Boolean = false,
     /** Alto de la barra de estado (px): la isla expandida con accesos empieza debajo, sin tapar los íconos. */
     val barraEstado: Float = 0f,
+    /** Ancho elegido (dp) de la notificación desplegada y de la tarjeta de música. */
+    anchoNotifDp: Float = 372f,
+    anchoMusicaDp: Float = 372f,
 ) {
     private fun dp(v: Float) = v * densidad
 
@@ -64,6 +67,14 @@ class Geometria(
     val pildoraAncha = Forma(max(dp(244f) * anchoEscala, anchoMinimo), altoPildora)
     val carga = Forma(anchoTarjeta, despejeCamara + dp(74f))
     val tarjeta = Forma(anchoTarjeta, despejeCamara + dp(104f))
+
+    /** Lo más ancha que puede ser la isla: la pantalla menos 4 dp por lado (nunca toca los bordes). */
+    val anchoTope = anchoPantalla - dp(8f)
+    /** Notificación desplegada (mensaje, llamada en curso, aviso doble): ancho elegido, centrada. */
+    val anchoNotif = minOf(dp(anchoNotifDp), anchoTope)
+    fun notificacion(alto: Float) = Disposicion(anchoPantalla / 2f - anchoNotif / 2f, anchoPantalla / 2f + anchoNotif / 2f, alto)
+    /** Tarjeta de música con el ancho elegido. */
+    val tarjetaMusica = Forma(minOf(dp(anchoMusicaDp), anchoTope), tarjeta.alto)
 
     // ---- Formas de la isla (catálogo): A reposo, B alargada, C dividida, D tarjeta ----
 
@@ -157,7 +168,10 @@ class Geometria(
                 metricas.windowInsets.getInsets(android.view.WindowInsets.Type.statusBars()).top,
                 cutout?.boundingRectTop?.takeIf { !it.isEmpty }?.bottom ?: 0,
             ).toFloat()
-            return Geometria(cx, cy, diametro, ancho, densidad, a.desplazX, a.desplazY, a.anchoReposo, a.grosorReposo, barraEstado = barra)
+            return Geometria(
+                cx, cy, diametro, ancho, densidad, a.desplazX, a.desplazY, a.anchoReposo, a.grosorReposo, barraEstado = barra,
+                anchoNotifDp = a.anchoNotificacion, anchoMusicaDp = a.anchoMusica,
+            )
         }
     }
 }

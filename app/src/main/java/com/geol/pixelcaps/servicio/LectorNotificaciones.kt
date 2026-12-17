@@ -153,6 +153,12 @@ object LectorNotificaciones {
         val nombre = x.getParcelable("android.callPerson", Person::class.java)?.name?.toString()
             ?: x.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "" // el nombre no se muestra en la píldora
         val entrante = tipoLlamada == 1 || tipoLlamada == 3
+        // 2.3.0: la llamada entrante la muestra Android (enciende la pantalla y timbra como siempre).
+        // La isla solo muestra la llamada en curso.
+        if (entrante) {
+            if (claveLlamada == sbn.key) { claveLlamada = null; a.quitar(TipoEstado.LLAMADA) }
+            return
+        }
         val corre = !entrante && n.`when` > 0 &&
             (x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) || tipoLlamada == 2)
         val colgar = x.getParcelable("android.hangUpIntent", PendingIntent::class.java)

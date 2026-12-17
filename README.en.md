@@ -5,15 +5,14 @@
 A **dynamic island** for Android, tailored to the Pixel 9 Pro XL (works on Android 13 and later).
 Over the front camera it shows your music, calls, the timer, navigation, screen recording and
 system alerts, in the style of the Dynamic Island: a single shape that morphs with 120 Hz springs
-(elongated, split in two or a card), with an AMOLED black or frosted glass background.
+(elongated, split in two or a card), with an AMOLED black background.
 
 - **Smooth**: 120 Hz animations with no dropped frames (measured on a Pixel 9 Pro XL).
 - **Battery friendly**: everything is event-driven; at rest it draws nothing and the screen can drop to 1 Hz.
-  It hides when the screen is off, in battery saver, in games, in full-screen videos and in landscape.
+  It hides when the screen is off, in games, in full-screen videos and in landscape.
 - **Private**: **no internet permission**. Nothing it sees ever leaves your phone.
 - **Material You**: the app and the island take their colors from your wallpaper and follow it
-  (or from your favorite color, if you pick one). The island is AMOLED black or, if you choose it in *Island style*, frosted
-  glass (it blurs what is behind), with adjustable blur and darkness.
+  (or from your favorite color, if you pick one). The island is AMOLED black. It keeps working in battery saver.
 - **Activities**: music (artwork, equalizer and a draggable bar), calls, timer, Google Maps,
   screen recording, microphone and camera in use. With two at once, the island splits.
 - **Brief alerts**: charging, sound mode, Do Not Disturb, headphones (with their battery) and Quick Share.
@@ -27,14 +26,17 @@ system alerts, in the style of the Dynamic Island: a single shape that morphs wi
 - **Notification mode** (Settings → Notifications):
   - **Stock** (default): every app shows its own notification, as if there were no island.
     Messages and calls from WhatsApp, Telegram and the phone don't go to the island.
-  - **All in the island**: WhatsApp and Telegram messages arrive in the island with a counter; reply
-    from the island (with quick replies) or mark them as read. Answer, decline, hang up or switch to
-    speaker from the island. If the app still shows its pop-up (double notification), the island
+  - **All in the island**: messages from WhatsApp, Telegram and any apps you add arrive in the island
+    with a counter. **On tap** (default): the island alerts you in compact form with an animation in the
+    app's color (Track, Shine sweep, Logo flash or Wave) and keeps its edge lit; a tap opens the message
+    and another tap opens it in the app; touch and hold opens the shortcuts. **Automatic**: the message
+    expands by itself. Incoming calls are shown by Android (they wake the screen); the island shows the
+    ongoing call with its timer and a hang-up button. If the app still shows its pop-up (double notification), the island
     takes you to the exact setting to turn it off. If PixelCaps turns off, a notification warns you
     so you don't miss anything.
 - **Light and dark mode** for the settings app (light by default; dark is pure black).
 - **In your language**: English and Spanish, following the phone (or the language you choose for the app).
-- **Customizable**: colors, timing, priority between states, position and size, with a live preview.
+- **Customizable**: colors, timing, priority between states, island size (compact, shortcuts, notification and music) with a live preview on the real island.
   Font: Google Sans Flex. Icons: Tabler Icons.
 
 > PixelCaps is an independent project and is **not affiliated with Google**. "Pixel" and "Google Sans Flex"
@@ -74,7 +76,7 @@ when they don't come from the Play Store, even though PixelCaps **has no interne
 | Permission | What for | What it does NOT do |
 |---|---|---|
 | Accessibility service | Draw the island over the camera without the "display over other apps" permission, know which app is in front (games, music of the open app) and whether the status bar is visible (full screen). **Only when you tap Wi‑Fi, Data, Wallet, Bluetooth, Location or Airplane mode in the island**, it opens the Android panel or Quick Settings and taps that switch for you (if it can't find it, it leaves the screen open for you to tap). Meanwhile it takes a screenshot and places it on top, so you don't see the panel open and close. | It does not read what you type or the content of your apps. In the Android panels it only looks for the name of the switch you asked for. The screenshot lives only in memory for a moment: it is never saved and never leaves the phone. |
-| Notification access | Read music (MediaSession), calls, the Clock timer, Maps navigation, screen recording and Quick Share. In "All in the island", also WhatsApp and Telegram messages, and reply with the app's own reply button. | It does not store notification text, your replies or names, and never sends them anywhere. |
+| Notification access | Read music (MediaSession), calls, the Clock timer, Maps navigation, screen recording and Quick Share. In "All in the island", also messages from WhatsApp, Telegram and the apps you add. | It does not store notification text, your replies or names, and never sends them anywhere. |
 | Notifications (optional) | The "PixelCaps is off" safety notice in "All in the island". | No ads or other notices. |
 | Run at startup | Checking at boot whether PixelCaps is active, for the safety notice. | It doesn't keep running in the background. |
 | Modify system settings (optional) | The brightness bar and the auto-brightness button of the shortcuts. | It only changes brightness. |

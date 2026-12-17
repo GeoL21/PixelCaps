@@ -149,9 +149,7 @@ fun PantallaAccesos(a: Ajustes, cambiar: Cambiar, revision: Int) {
                 cambiar { it.copy(tamEtiqueta = v) }
             }
         }
-        Deslizador(res.getString(R.string.accesos_ancho), a.anchoAccesos, 280f..380f, 5f, { "${it.roundToInt()} dp" }) { v ->
-            cambiar { it.copy(anchoAccesos = v) }
-        }
+        // El ancho de los accesos se ajusta en "Tamaño de la isla" (con vista previa en vivo).
     }
 
     Encabezado(res.getString(R.string.accesos_permisos))

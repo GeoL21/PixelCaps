@@ -74,13 +74,35 @@ internal fun insignia(ctx: Context, lado: Int, anillo: Int = 0) = ImageView(ctx)
     }
     val p = anillo + (lado - 2 * anillo) / 5
     setPadding(p, p, p, p)
+    tag = intArrayOf(p, anillo)
     imageTintList = ColorStateList.valueOf(ColMsj.BLANCO)
 }
 
 internal fun ImageView.app(a: AppIsla) {
+    val (p, _) = (tag as? IntArray) ?: intArrayOf(paddingLeft, 0)
+    setPadding(p, p, p, p)
+    clipToOutline = false
+    imageTintList = ColorStateList.valueOf(ColMsj.BLANCO)
     setImageResource(a.icono)
     (background as GradientDrawable).setColor(a.color)
 }
+
+/** Insignia de un mensaje: las apps agregadas muestran su ícono real, recortado en círculo. */
+internal fun ImageView.app(m: Mensaje) {
+    if (m.app != AppIsla.OTRA) { app(m.app); return }
+    val icono = com.geol.pixelcaps.config.AppsExtra.icono(context, m.paquete)?.let { it.constantState?.newDrawable()?.mutate() ?: it }
+    if (icono == null) { app(AppIsla.OTRA); return }
+    val (_, anillo) = (tag as? IntArray) ?: intArrayOf(0, 0)
+    setPadding(anillo, anillo, anillo, anillo)
+    imageTintList = null
+    setImageDrawable(icono)
+    (background as GradientDrawable).setColor(ColMsj.NEGRO)
+    clipToOutline = true
+}
+
+/** Color de la app del mensaje (el de la marca o, en las agregadas, el dominante de su ícono). */
+internal fun colorDe(ctx: Context, m: Mensaje): Int =
+    if (m.app == AppIsla.OTRA) com.geol.pixelcaps.config.AppsExtra.color(ctx, m.paquete) else m.app.color
 
 /**
  * Avatar de 46 dp (foto del contacto o iniciales sobre lila) con el ícono de la app de 20 dp abajo
@@ -115,7 +137,7 @@ internal class Avatar(private val ctx: Context) {
     /** Medida que ocupa (con la chapa). */
     val medida = lado + ctx.dp(4f) + anillo
 
-    fun mostrar(m: Mensaje) = mostrar(m.quien, m.foto, m.app)
+    fun mostrar(m: Mensaje) { mostrar(m.quien, m.foto, m.app); chapa.app(m) }
 
     fun mostrar(quien: String, icono: android.graphics.drawable.Icon?, app: AppIsla) {
         letras.text = iniciales(quien)
@@ -190,8 +212,12 @@ class PildoraMensajes(private val ctx: Context, geo: Geometria, private val alTo
     }
 
     fun mostrar(m: Mensajes) {
-        icono.app(m.ultimo.app)
+        icono.app(m.ultimo)
         contador.text = if (m.lista.size > 99) "99+" else m.lista.size.toString()
+        // "Al tocar": contador sobre blanco al 12 % con el número del color de la app.
+        val alTocar = com.geol.pixelcaps.config.Config.actual.modoExpansion == com.geol.pixelcaps.config.ModoExpansion.AL_TOCAR
+        (contador.background as GradientDrawable).setColor(if (alTocar) 0x1FFFFFFF else ColMsj.LILA)
+        contador.setTextColor(if (alTocar) colorDe(ctx, m.ultimo) else ColMsj.TINTA)
     }
 
     override fun tocar(x: Float, y: Float) = alTocar()
@@ -223,17 +249,12 @@ class TarjetaMensaje(
     private val mas = textoMsj(ctx, 13f, ColMsj.MAS, 500)
     private val texto = textoMsj(ctx, 14f, ColMsj.TEXTO2, 500, lineas = 2).apply { setLineSpacing(0f, 1.15f) }
     private val altoArriba = altoEncabezado(ctx, avatar, nombre, texto)
-    private val disp = Disposicion(
-        ctx.px(8f), geo.anchoPantalla - ctx.px(8f),
-        geo.despejeCamara + altoArriba + ctx.px(11f + 36f + 14f),
-    )
+    // Sin botones (2.3.0): un toque en cualquier parte abre el chat en la app.
+    private val disp = geo.notificacion(geo.despejeCamara + altoArriba + ctx.px(14f))
     override val forma = Forma(disp.ancho, disp.alto)
     override fun disposicion(g: Geometria): Disposicion = disp
 
     private val ahora = textoMsj(ctx, 13f, ColMsj.HORA, 500).apply { text = ctx.getString(R.string.msj_ahora) }
-    private val responder = boton(ctx, ctx.getString(R.string.msj_responder), ColMsj.LILA, ColMsj.TINTA)
-    private val leer = boton(ctx, ctx.getString(R.string.msj_marcar_leido), ColMsj.GRIS, ColMsj.BLANCO)
-    private val botones = parDeBotones(ctx, 36f, responder, leer, ColMsj.LILA, ColMsj.GRIS)
 
     private val mensaje = columna(ctx).apply {
         addView(fila(ctx).apply {
@@ -249,7 +270,6 @@ class TarjetaMensaje(
             }, pesoUno())
             addView(ahora)
         }, LinearLayout.LayoutParams(-1, altoArriba))
-        addView(botones, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(11f) })
     }
 
     // "Enviado a X" (círculo verde con check) o "No se pudo enviar" con "Abrir chat".
@@ -317,8 +337,7 @@ class TarjetaMensaje(
     override fun aplicar(r: Recursos) {
         super.aplicar(r)
         nombre.typeface = Typeface.create(r.tipoPrincipal, 700, false)
-        for (t in listOf(texto, mas, ahora, responder, leer, textoResultado, abrirChat)) t.typeface = Typeface.create(r.tipoPrincipal, 500, false)
-        (leer.background as? GradientDrawable)?.setColor(BordesIsla.inactivo(r, ColMsj.GRIS))
+        for (t in listOf(texto, mas, ahora, textoResultado, abrirChat)) t.typeface = Typeface.create(r.tipoPrincipal, 500, false)
     }
 
     override fun tocar(x: Float, y: Float) {
@@ -327,9 +346,7 @@ class TarjetaMensaje(
         when {
             f != null && abrirChat.isVisible && dentro(abrirChat, vista, x, y, extra) -> alAbrirChat(f)
             resultado.isVisible -> alCerrar()
-            dentro(responder, vista, x, y, extra) -> actual?.let(alResponder)
-            dentro(leer, vista, x, y, extra) -> alLeer()
-            // Toque en cualquier otro lugar de la tarjeta: abre el chat en la app (como la notificación).
+            // Toque en cualquier lugar de la tarjeta: abre el chat en la app (como la notificación).
             else -> actual?.takeIf { it.abrir != null }?.let(alAbrirChat) ?: alCerrar()
         }
     }
@@ -352,8 +369,7 @@ class TarjetaRespuesta(
 ) : Contenido() {
     private val margen = ctx.dp(BordesIsla.MARGEN_INTERIOR_DP)
     private val avatar = Avatar(ctx)
-    private val disp = Disposicion(
-        ctx.px(8f), geo.anchoPantalla - ctx.px(8f),
+    private val disp = geo.notificacion(
         geo.despejeCamara + avatar.medida + ctx.px(10f + 32f + 10f + 44f + 14f),
     )
     override val forma = Forma(disp.ancho, disp.alto)

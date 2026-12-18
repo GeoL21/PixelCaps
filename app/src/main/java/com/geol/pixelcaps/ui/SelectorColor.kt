@@ -81,8 +81,8 @@ fun SelectorColor(
     val fondoVidrio = colorVidrio(LocalColores.current.tarjeta)
     Dialog(onDismissRequest = alCerrar) {
         Column(
-            Modifier.clip(RoundedCornerShape(28.dp)).background(fondoVidrio)
-                .verticalScroll(rememberScrollState()).padding(vertical = 18.dp),
+            Modifier.entradaAlerta().clip(RoundedCornerShape(28.dp)).background(fondoVidrio)
+                .verticalScroll(rememberScrollState(), flingBehavior = FlingIos).padding(vertical = 18.dp),
         ) {
             Text(titulo, color = c.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))
             Spacer(Modifier.height(12.dp))

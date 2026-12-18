@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.isla.contenido
 
+import com.geol.pixelcaps.movimiento.Movimiento
 import android.animation.ArgbEvaluator
 import android.content.Context
 import android.content.res.ColorStateList
@@ -294,10 +295,10 @@ class ContenidoAccesos(
         /** Progreso del cambio (0 → 1) con resorte: las esquinas rebotan un poco, el color no. */
         private val progreso = androidx.dynamicanimation.animation.FloatValueHolder(1f)
         private val resorte = androidx.dynamicanimation.animation.SpringAnimation(progreso).apply {
-            spring = androidx.dynamicanimation.animation.SpringForce(1f).apply {
-                stiffness = 700f; dampingRatio = 0.62f
+            spring = androidx.dynamicanimation.animation.SpringForce(1f).also {
+                Movimiento.aplicar(it, Movimiento.MICRO_K, Movimiento.MICRO_Z)
             }
-            setMinimumVisibleChange(0.002f)
+            setMinimumVisibleChange(Movimiento.UMBRAL_ESCALA)
             addUpdateListener { _, f, _ -> dibujarCambio(f) }
         }
         private fun dibujarCambio(f: Float) {
@@ -334,19 +335,24 @@ class ContenidoAccesos(
             resorte.setStartValue(0f)
             resorte.animateToFinalPosition(1f)
         }
-        /** Al pulsar: el botón se aplasta un poco y rebota (resorte). */
+        /** Escala del toque: un solo resorte por eje, creado una vez (interrumpible). */
+        private val escalas = listOf(
+            androidx.dynamicanimation.animation.DynamicAnimation.SCALE_X,
+            androidx.dynamicanimation.animation.DynamicAnimation.SCALE_Y,
+        ).map { p ->
+            androidx.dynamicanimation.animation.SpringAnimation(vista, p, 1f).apply {
+                Movimiento.aplicar(spring, Movimiento.BOTON_K, Movimiento.BOTON_Z)
+                setMinimumVisibleChange(Movimiento.UMBRAL_ESCALA)
+            }
+        }
+        /**
+         * Al pulsar: 1 → 0,92 → 1 con el resorte de botón de iOS (sin rebote de más). Es un solo
+         * resorte hacia 1 con un impulso hacia adentro: si se toca otra vez a medio camino, sigue
+         * desde donde está, sin saltos.
+         */
         fun apretar() {
-            val v = vista
-            v.animate().cancel()
-            v.animate().scaleX(0.9f).scaleY(0.86f).setDuration(70)
-                .setInterpolator(android.view.animation.DecelerateInterpolator())
-                .withEndAction {
-                    for (p in listOf(androidx.dynamicanimation.animation.DynamicAnimation.SCALE_X, androidx.dynamicanimation.animation.DynamicAnimation.SCALE_Y)) {
-                        androidx.dynamicanimation.animation.SpringAnimation(v, p, 1f).apply {
-                            spring.stiffness = 900f; spring.dampingRatio = 0.4f
-                        }.start()
-                    }
-                }.start()
+            vista.animate().cancel()
+            for (s in escalas) { s.cancel(); s.setStartVelocity(-Movimiento.IMPULSO_BOTON); s.animateToFinalPosition(1f) }
         }
     }
     private val segs = botones.mapIndexed { i, t -> Seg(t, i, botones.size) }
@@ -383,7 +389,7 @@ class ContenidoAccesos(
     private fun fundir() {
         val f = filas.firstOrNull()?.vista ?: return
         f.alpha = 0.2f
-        f.animate().alpha(1f).setDuration(150).start()
+        f.animate().alpha(1f).setDuration(Movimiento.FUNDIDO_MS).setInterpolator(Movimiento.easeOut).start()
     }
 
     // ---- Datos y dibujo ----

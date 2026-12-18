@@ -43,14 +43,11 @@
     <string name="colores_fondo_pantalla">Fondo de pantalla</string>
     <string name="posicion_centrada">Centrada</string>
     <string name="posicion_ajustada">Ajustada</string>
-    <string name="inicio_tiempos_detalle">Avisos %1$s · %2$s</string>
+    <string name="inicio_tiempos_detalle">Avisos %1$s</string>
     <string name="inicio_prioridad_detalle">%1$s primero</string>
     <string name="permisos_todo_listo">Todo listo</string>
     <string name="permisos_falta">Falta activar</string>
     <string name="respaldo_detalle">Exportar, importar, restaurar</string>
-    <string name="velocidad_suave">Suave</string>
-    <string name="velocidad_normal">Normal</string>
-    <string name="velocidad_rapida">Rápido</string>
     <string name="modo_claro">Claro</string>
     <string name="modo_oscuro">Oscuro</string>
     <string name="modo_sistema_largo">Según el sistema</string>
@@ -106,9 +103,6 @@
     <string name="tiempos_encabezado">Cuánto dura cada aviso</string>
     <string name="enc_musica">Música</string>
     <string name="tarjeta_antes_pildora">Tarjeta grande antes de pasar a píldora</string>
-    <string name="enc_animacion">Animación</string>
-    <string name="velocidad_rebote">Velocidad y rebote</string>
-    <string name="siempre_120">Siempre a 120 Hz</string>
     <string name="prioridad_encabezado">Mantén una fila y muévela. El de arriba gana.</string>
     <string name="prioridad_explica">Los mensajes y la carga interrumpen unos segundos lo que se esté viendo; solo una llamada los bloquea. Si llegan varios a la vez, esperan en este orden.</string>
     <string name="restaurar_orden">Restaurar orden por defecto</string>
@@ -227,7 +221,6 @@
     <string name="accesos_texto_det">Porcentajes %1$s sp · etiquetas %2$s sp</string>
     <string name="accesos_tam_pct">Porcentajes</string>
     <string name="accesos_tam_etiq">Etiquetas</string>
-    <string name="accesos_ancho">Ancho de la isla expandida</string>
     <string name="accesos_permisos">Permisos necesarios</string>
     <string name="accesos_perm_acc">Accesibilidad</string>
     <string name="accesos_perm_acc_det">Wi‑Fi, datos y NFC</string>
@@ -373,8 +366,6 @@
     <string name="app_llamadas">Llamadas</string>
     <string name="msj_ahora">ahora</string>
     <string name="msj_mas">+%1$d más</string>
-    <string name="msj_responder">Responder</string>
-    <string name="msj_marcar_leido">Marcar como leído</string>
     <string name="msj_responder_a">Responder a %1$s</string>
     <string name="msj_escribe_primero">Escribe un mensaje primero</string>
     <string name="msj_enviado_a">Enviado a %1$s</string>
@@ -418,7 +409,6 @@
     <string name="doble_revisado_det">Se confirma con el próximo mensaje</string>
     <string name="doble_sin_comprobar">Sin comprobar: toca Arreglar o espera un mensaje</string>
     <string name="doble_reactivar_app">Abre sus notificaciones y enciende “Mostrar en pantalla”</string>
-    <string name="sec_estilo">Estilo de la isla</string>
     <string name="estilo_amoled">AMOLED</string>
     <string name="estilo_amoled_det">Negro sólido en todos los estados</string>
     <string name="estilo_expandida">Expandida difuminada</string>
@@ -427,17 +417,6 @@
     <string name="estilo_degradado_det">Negra alrededor de la cámara y translúcida hacia abajo</string>
     <string name="estilo_todo">Todo difuminado</string>
     <string name="estilo_todo_det">Difuminada también en la compacta</string>
-    <string name="estilo_titulo">Estilo</string>
-    <string name="estilo_vidrio">Vidrio</string>
-    <string name="estilo_desenfoque">Desenfoque</string>
-    <string name="estilo_oscuridad">Oscuridad</string>
-    <string name="estilo_tenir">Teñir con el color del tema</string>
-    <string name="estilo_tenir_det">La capa oscura toma el tono de tu fondo de pantalla</string>
-    <string name="estilo_tenir_no">Gris neutro</string>
-    <string name="estilo_sin_desenfoque">Tu teléfono desactivó el desenfoque (por ejemplo, con el ahorro de batería). Se usa un fondo oscuro mientras tanto.</string>
-    <string name="estilo_previa">Vista previa</string>
-    <string name="estilo_previa_cancion">Canción de ejemplo</string>
-    <string name="estilo_previa_artista">Artista</string>
     <string name="notif_aviso_titulo">Al llegar un mensaje</string>
     <string name="notif_expansion">Modo de expansión</string>
     <string name="notif_exp_tocar">Al tocar</string>
@@ -453,6 +432,8 @@
     <string name="aviso_barrido_det">Un reflejo de color cruza la isla por dentro</string>
     <string name="aviso_destello">Destello del logo</string>
     <string name="aviso_destello_det">El logo emite anillos; la isla queda quieta</string>
+    <string name="aviso_gota">Gota de agua</string>
+    <string name="aviso_gota_det">La isla es agua: caen gotas y las ondas rebotan en los bordes</string>
     <string name="aviso_onda">Onda</string>
     <string name="aviso_onda_det">Anillos de color salen de la isla</string>
     <string name="aviso_velocidad">Velocidad de la animación</string>
@@ -477,7 +458,6 @@
     <string name="notif_cancelar">Cancelar</string>
     <string name="notif_buscar">Buscar</string>
     <string name="ejemplo_otra_texto">Mensaje de ejemplo: así se verá en la isla</string>
-    <string name="tam_encabezado">Tamaño de la isla</string>
     <string name="tam_que">¿Qué quieres ajustar?</string>
     <string name="tam_que_det">La isla se queda desplegada mientras ajustas</string>
     <string name="tam_compacta">Compacta</string>

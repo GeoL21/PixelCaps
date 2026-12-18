@@ -223,8 +223,8 @@ internal class CambioCaratula(
     }
 
     private companion object {
-        const val SALE_MS = 110L
-        const val ENTRA_MS = 180L
+        val SALE_MS = com.geol.pixelcaps.movimiento.Movimiento.SALIDA_MS
+        val ENTRA_MS = com.geol.pixelcaps.movimiento.Movimiento.FUNDIDO_MS
         const val ESPERA_NOTA_MS = 500L
     }
 }

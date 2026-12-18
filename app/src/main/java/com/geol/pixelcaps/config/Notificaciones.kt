@@ -16,6 +16,7 @@ enum class ModoExpansion { AL_TOCAR, AUTOMATICA }
 /** Animación de aviso de la compacta (se reproduce una vez y queda el borde encendido). */
 enum class EstiloAviso(@StringRes val nombre: Int, @StringRes val detalle: Int) {
     PISTA(R.string.aviso_pista, R.string.aviso_pista_det),
+    GOTA(R.string.aviso_gota, R.string.aviso_gota_det),
     BARRIDO(R.string.aviso_barrido, R.string.aviso_barrido_det),
     DESTELLO(R.string.aviso_destello, R.string.aviso_destello_det),
     ONDA(R.string.aviso_onda, R.string.aviso_onda_det);

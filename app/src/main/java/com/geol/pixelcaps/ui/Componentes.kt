@@ -115,14 +115,14 @@ private val LocalContadorFormas = androidx.compose.runtime.staticCompositionLoca
  * detrás de cada fila según su posición (primera, del medio, última).
  */
 @Composable
-fun Grupo(contenido: @Composable () -> Unit) {
+fun Grupo(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
     val fondo = LocalColores.current.tarjeta
     val franjas = remember { ArrayList<IntArray>() }
     val contador = remember { ContadorFormas() }
     Layout(
         content = { androidx.compose.runtime.CompositionLocalProvider(LocalContadorFormas provides contador, content = contenido) },
         // El recorte de afuera hace que el efecto al tocar siga las esquinas de 28 dp.
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(RADIO_EXTERIOR)).drawBehind {
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(RADIO_EXTERIOR)).drawBehind {
             val n = franjas.size
             for (i in 0 until n) {
                 val (y, h) = franjas[i].let { it[0] to it[1] }
@@ -175,10 +175,12 @@ fun Fila(
     forma: RoundedPolygon? = null,
 ) {
     val c = LocalColores.current
+    val fuente = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
         Modifier.fillMaxWidth()
+            .then(if (alPulsar != null) Modifier.escalaAlTocar(fuente) else Modifier)
             .clip(RoundedCornerShape(RADIO_INTERIOR))
-            .then(if (alPulsar != null) Modifier.clickable(onClick = alPulsar) else Modifier)
+            .then(if (alPulsar != null) Modifier.clickable(fuente, androidx.compose.foundation.LocalIndication.current, onClick = alPulsar) else Modifier)
             .padding(horizontal = 16.dp, vertical = if (detalle != null) 14.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -204,7 +206,7 @@ fun Interruptor(valor: Boolean, alCambiar: (Boolean) -> Unit) =
         checked = valor,
         onCheckedChange = alCambiar,
         thumbContent = if (valor) {
-            { Icon(painterResource(R.drawable.tb_check), null, Modifier.size(SwitchDefaults.IconSize)) }
+            { Icon(painterResource(R.drawable.tb_check), null, Modifier.size(SwitchDefaults.IconSize).entradaExito()) }
         } else null,
     )
 
@@ -283,7 +285,7 @@ fun Deslizador(
     }
     var arrastrando by remember { mutableStateOf(false) }
     val escala by animateFloatAsState(
-        if (arrastrando) 0.5f else 1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow), label = "indicador",
+        if (arrastrando) 0.5f else 1f, com.geol.pixelcaps.movimiento.Movimiento.micro(com.geol.pixelcaps.movimiento.Movimiento.UMBRAL_ESCALA), label = "indicador",
     )
     var ancho by remember { mutableIntStateOf(0) }
     val actual by rememberUpdatedState(valor)

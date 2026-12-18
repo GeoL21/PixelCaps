@@ -2,7 +2,6 @@ package com.geol.pixelcaps.config
 
 import com.geol.pixelcaps.estado.Dato
 import com.geol.pixelcaps.estado.TipoEstado
-import com.geol.pixelcaps.isla.Resortes
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -98,7 +97,6 @@ data class Ajustes(
     /** Avisos breves del sistema (sonido, No molestar, auriculares, Quick Share). */
     val avisosMs: Long = 2000,
     val musicaTarjetaMs: Long = 5000,
-    val velocidad: Resortes = Resortes.NORMAL,
     // Posición (dp) y tamaño de la isla: ancho (0,4–1) y grosor (0,7–1) respecto al tamaño normal
     val desplazX: Float = 0f,
     val desplazY: Float = 0f,
@@ -189,7 +187,7 @@ data class Ajustes(
         put("grosorSecundario", grosorSecundario); put("tamSecundario", tamSecundario.toDouble())
         put("cargaMs", cargaMs); put("avisosMs", avisosMs)
         // Estados que existían al guardar: los que se agreguen después entran encendidos.
-        put("conocidos", JSONArray(TipoEstado.entries.map { it.name })); put("musicaTarjetaMs", musicaTarjetaMs); put("velocidad", velocidad.name)
+        put("conocidos", JSONArray(TipoEstado.entries.map { it.name })); put("musicaTarjetaMs", musicaTarjetaMs)
         put("desplazX", desplazX.toDouble()); put("desplazY", desplazY.toDouble())
         put("anchoReposo", anchoReposo.toDouble()); put("grosorReposo", grosorReposo.toDouble())
         put("mostrarAreaToque", mostrarAreaToque)
@@ -235,7 +233,6 @@ data class Ajustes(
                 cargaMs = j.optLong("cargaMs", d.cargaMs).coerceIn(1000, 10000),
                 avisosMs = j.optLong("avisosMs", d.avisosMs).coerceIn(1000, 10000),
                 musicaTarjetaMs = j.optLong("musicaTarjetaMs", d.musicaTarjetaMs).coerceIn(1000, 10000),
-                velocidad = enumDe(j.optString("velocidad"), d.velocidad),
                 desplazX = j.optDouble("desplazX", 0.0).toFloat().coerceIn(-6f, 6f),
                 desplazY = j.optDouble("desplazY", 0.0).toFloat().coerceIn(-6f, 6f),
                 anchoReposo = j.optDouble("anchoReposo", 0.6).toFloat().coerceIn(0.4f, 1f),

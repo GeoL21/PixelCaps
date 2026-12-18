@@ -13,7 +13,7 @@ cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo ne
 - **Privada**: **no tiene permiso de internet**. Nada de lo que ve sale de tu teléfono.
 - **Material You**: la app y la isla toman sus colores de tu fondo de pantalla y cambian con él
   (o de tu color favorito, si lo eliges). La isla es negra AMOLED. Sigue funcionando con el ahorro de batería.
-- **Actividades**: música (carátula, ecualizador y barra que se arrastra), llamadas, temporizador,
+- **Actividades**: música (carátula, ecualizador, barra que se arrastra y una gota de agua con los colores de la carátula al tocar sus botones), llamadas, temporizador,
   Google Maps, grabación de pantalla, micrófono y cámara en uso. Con dos a la vez, la isla se divide.
 - **Avisos breves**: carga, modo de sonido, No molestar, auriculares (con su batería) y Quick Share.
 - **Accesos rápidos**: toca la cámara con la isla en reposo y se expande con brillo, volumen y
@@ -29,7 +29,7 @@ cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo ne
     Los mensajes y las llamadas de WhatsApp, Telegram y el teléfono no van a la isla.
   - **Todo en la isla**: los mensajes de WhatsApp, Telegram y las apps que agregues llegan a la isla
     con un contador. **Al tocar** (por defecto): la isla avisa en compacto con una animación del color
-    de la app (Pista, Barrido de brillo, Destello del logo u Onda) y queda con el borde encendido;
+    de la app (Pista, Gota de agua, Barrido de brillo, Destello del logo u Onda) y queda con el borde encendido;
     un toque abre el mensaje y otro toque lo abre en la app; mantener presionada abre los accesos.
     **Automática**: el mensaje se despliega solo. La llamada entrante la muestra Android (enciende la
     pantalla); la isla muestra la llamada en curso con su tiempo y el botón de colgar. Si la app todavía muestra su

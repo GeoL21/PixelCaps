@@ -263,7 +263,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             if (fin) arrastreUsado = false
         }
         // El deslizar llega en pleno gesto: se ignora si este arrastre lo usa una barra (la de la música).
-        vista.alDeslizarLado = { dir -> if (!arrastreUsado && previaTam == null) deslizar(dir) }
+        vista.alDeslizarLado = { dx, fin, vx -> alLado(dx, fin, vx) }
     }
 
     private var pruebas: PruebaFormas? = null
@@ -352,7 +352,6 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     fun aplicar(r: Recursos, geometria: Geometria?) {
         vista.cuandoQuieta {
             recursos = r
-            vista.resortes = r.ajustes.velocidad
             vista.colores(r.colores)
             vista.estiloVidrio(r.ajustes)
             if (geometria != null) {
@@ -551,6 +550,50 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     /** ¿Se ve ahora una tarjeta grande fuera del carrusel (música, llamada, grabación)? */
     private fun expandidaAhora(): Boolean = musicaExpandida || expandida != null
 
+    /** Este gesto ya cambió de página desde el reposo (lo que queda del gesto no arrastra). */
+    private var ladoCambiado = false
+    private val dpx = ctx.resources.displayMetrics.density
+
+    /** ¿Hay una página hacia [dir]? Dentro del carrusel no da la vuelta: en los extremos, efecto liga. */
+    private fun puedeIr(dir: Int): Boolean {
+        val n = construirPaginas().size
+        if (n == 0) return false
+        val p = pagina ?: return true
+        return p + dir in 0 until n
+    }
+
+    /**
+     * Deslizar de lado, 1:1 con el dedo. Con la isla en reposo cambia en cuanto se reconoce el
+     * gesto; con algo a la vista, el contenido sigue al dedo y al soltar decide la distancia más
+     * la inercia (r = 0,998): cambia de página o vuelve con .snappy y la velocidad del dedo.
+     */
+    private fun alLado(dx: Float, fin: Boolean, vx: Float) {
+        if (arrastreUsado || previaTam != null || suspendida || accesosAbiertos || prueba) {
+            if (fin) { ladoCambiado = false; vista.soltarLado(vx) }
+            return
+        }
+        if (ladoCambiado) { if (fin) ladoCambiado = false; return }
+        val total = dx + com.geol.pixelcaps.movimiento.Movimiento.proyeccion(vx)
+        if (vista.visibility != android.view.View.VISIBLE || actual == null) {
+            val d = if (fin) total else dx
+            if (kotlin.math.abs(d) > UMBRAL_LADO_REPOSO_DP * dpx) {
+                if (!fin) ladoCambiado = true
+                deslizar(if (d < 0) 1 else -1)
+            }
+            return
+        }
+        val dirDedo = if (dx < 0) 1 else -1
+        if (!fin) {
+            vista.arrastrarLado(if (puedeIr(dirDedo)) dx else com.geol.pixelcaps.movimiento.Movimiento.liga(dx, vista.ancho))
+            return
+        }
+        val dir = if (total < 0) 1 else -1
+        if (kotlin.math.abs(total) > vista.ancho * FRACCION_CAMBIO && puedeIr(dir)) {
+            vista.velocidadLado = vx.coerceIn(-VEL_MAX_LADO, VEL_MAX_LADO)
+            deslizar(dir)
+        } else vista.soltarLado(vx)
+    }
+
     /** Deslizar de lado: entra al carrusel o pasa a la página siguiente o anterior. */
     fun deslizar(dir: Int) {
         if (suspendida || accesosAbiertos || prueba) return
@@ -579,7 +622,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             expandida = null
             fuenteDatos.preparar(datosCarrusel())
         } else {
-            destino = Math.floorMod(p + dir, nuevas.size)
+            destino = (p + dir).coerceIn(0, nuevas.size - 1)
         }
         paginas = nuevas
         vista.puntos(nuevas.size, destino, Carrusel.PUNTOS_MS)
@@ -962,6 +1005,12 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     }
 
     private companion object {
+        /** Con la isla en reposo, el deslizar cuenta pasados estos dp (más los 10 del umbral). */
+        const val UMBRAL_LADO_REPOSO_DP = 6f
+        /** Con contenido a la vista: cambia de página si dedo + inercia pasan esta fracción del ancho. */
+        const val FRACCION_CAMBIO = 0.3f
+        /** Tope de la velocidad que hereda el contenido (px/s): un fling fuerte no lo lanza lejos. */
+        const val VEL_MAX_LADO = 4000f
         /** Margen a cada lado de la cámara para el toque y el deslizar en reposo. */
         const val MARGEN_CAMARA_DP = 15f
         /** Cuánto se ve sola la parte tocada de la isla dividida antes de volver a dividirse. */

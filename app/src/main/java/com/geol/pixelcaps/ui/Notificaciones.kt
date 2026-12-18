@@ -164,7 +164,7 @@ private fun IconoApp(app: AppIsla) {
 private fun Listo(texto: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(texto, color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Box(Modifier.size(26.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(26.dp).entradaExito().clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.tb_check), null, tint = Color.White, modifier = Modifier.size(16.dp))
         }
     }
@@ -213,6 +213,7 @@ private fun ElegirApp(ya: Set<String>, alCerrar: () -> Unit, alElegir: (String) 
     var filtro by remember { androidx.compose.runtime.mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = alCerrar,
+        modifier = Modifier.entradaAlerta(),
         title = { Text(res.getString(R.string.notif_elegir_app)) },
         text = {
             Column {
@@ -222,7 +223,7 @@ private fun ElegirApp(ya: Set<String>, alCerrar: () -> Unit, alElegir: (String) 
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.height(380.dp)) {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.height(380.dp), flingBehavior = FlingIos) {
                     val lista = apps.filter { (p, n) -> p !in ya && (filtro.isBlank() || n.contains(filtro.trim(), ignoreCase = true)) }
                     items(lista.size, key = { lista[it].first }) { k ->
                         val (p, n) = lista[k]

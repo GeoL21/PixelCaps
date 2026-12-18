@@ -11,6 +11,7 @@ import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import com.geol.pixelcaps.movimiento.Movimiento
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -45,8 +46,6 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     val ancho get() = der - izq
     val centroX get() = (izq + der) / 2f
 
-    var resortes = Resortes.NORMAL
-
     /** Los toques llegan desde [VentanaToque], ya en el hilo principal (x, y relativos a la forma). */
     var alTocar: ((Float, Float) -> Unit)? = null
     var alMantener: ((Float, Float) -> Unit)? = null
@@ -64,7 +63,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     var alDeslizarAbajo: (() -> Unit)? = null
     var alArrastrar: ((Float, Float, Boolean) -> Unit)? = null
     /** Deslizar de lado sobre la isla o la cámara (+1 siguiente, -1 anterior): el carrusel. */
-    var alDeslizarLado: ((Int) -> Unit)? = null
+    /** Arrastre de lado (dx en px desde que pasó los 10 dp, terminó, velocidad del dedo en px/s). */
+    var alDeslizarLado: ((Float, Boolean, Float) -> Unit)? = null
 
     /** Avisa cuando un contenido empieza a verse (true) o deja de verse (false). */
     var alCambiarVisible: ((View, Boolean) -> Unit)? = null
@@ -166,6 +166,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
      */
     fun ocultar() {
         aviso.detener()
+        gotaMusica.detener()
         if (visibility != VISIBLE && !calentando) return
         mostrar(geo.ocultaEnCamara, emptyList())
     }
@@ -228,8 +229,11 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
                 alCambiarVisible?.invoke(v, false)
                 saliendo.add(v)
                 v.setRenderEffect(desenfoque)
-                v.animate().alpha(0f).translationX(-ladoActual * desplazamiento).scaleX(1f).scaleY(1f)
-                    .setDuration(DURACION_SALIDA_LADO).setInterpolator(null).setUpdateListener(oyenteFundido)
+                // Sigue desde donde lo dejó el dedo, con su velocidad (resorte .snappy), y se desvanece.
+                resorteX(v).setStartVelocity(velocidadLado)
+                    .animateToFinalPosition(v.translationX - ladoActual * desplazamiento)
+                v.animate().alpha(0f).scaleX(1f).scaleY(1f)
+                    .setDuration(Movimiento.SALIDA_MS).setInterpolator(null).setUpdateListener(oyenteFundido)
                     .withEndAction { saliendo.remove(v); v.visibility = INVISIBLE; limpiar(v) }
                     .start()
             }
@@ -241,7 +245,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
             fundiendo = true
             for ((i, v) in salen.withIndex()) {
                 alCambiarVisible?.invoke(v, false)
-                val anim = v.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(DURACION_SALIDA).withLayer().setInterpolator(null)
+                val anim = v.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(Movimiento.SALIDA_MS).withLayer().setInterpolator(null)
                     .setUpdateListener(oyenteFundido)
                 if (i == salen.lastIndex) anim.withEndAction(iniciarMorph)
                 anim.start()
@@ -281,8 +285,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         pendientesDeEntrar = nuevos
         val elastico = d.elastico
         for (r in listOf(resorteIzq, resorteDer, resorteAlto, resorteSup)) aplicarResorte(r.spring, elastico, d.sinRebote)
-        // La burbuja brota con un rebote más elástico que el resto (al ocultarse, sin rebote).
-        aplicarResorte(resorteBurbuja.spring, true, d.sinRebote)
+        // La burbuja brota con el mismo resorte que la forma (al ocultarse, sin rebote).
+        aplicarResorte(resorteBurbuja.spring, elastico, d.sinRebote)
         resorteIzq.animateToFinalPosition(d.izq)
         resorteDer.animateToFinalPosition(d.der)
         resorteAlto.animateToFinalPosition(d.alto)
@@ -307,15 +311,42 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     )
 
     private fun limpiar(v: View) {
+        resortesX[v]?.cancel()
         v.translationX = 0f
         v.setRenderEffect(null)
     }
 
-    private fun aplicarResorte(f: SpringForce, elastico: Boolean, sinRebote: Boolean = false) {
-        resortes.aplicar(f)
-        if (elastico) f.dampingRatio = min(f.dampingRatio, 0.52f)
-        // Al ocultarse: misma rigidez (mismo ritmo), pero sin pasarse del tamaño final.
-        if (sinRebote) f.dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY
+    private fun aplicarResorte(f: SpringForce, elastico: Boolean, sinRebote: Boolean = false) = when {
+        // Al cerrar u ocultarse: misma rigidez (mismo ritmo), pero sin pasarse del tamaño final.
+        sinRebote -> Movimiento.aplicar(f, Movimiento.ISLA_K, Movimiento.CERRAR_Z)
+        elastico -> Movimiento.aplicar(f, Movimiento.BOUNCY_K, Movimiento.BOUNCY_Z)
+        else -> Movimiento.aplicar(f, Movimiento.ISLA_K, Movimiento.ISLA_Z)
+    }
+
+    // ---- Carrusel que sigue al dedo ----
+
+    /** Resorte horizontal de cada contenido (se crea una vez por vista, nunca por cuadro). */
+    private val resortesX = HashMap<View, SpringAnimation>()
+    private fun resorteX(v: View): SpringAnimation = resortesX.getOrPut(v) {
+        SpringAnimation(v, DynamicAnimation.TRANSLATION_X).apply {
+            spring = SpringForce().also { Movimiento.aplicar(it, Movimiento.SNAPPY_K, Movimiento.SNAPPY_Z) }
+            minimumVisibleChange = Movimiento.UMBRAL_PX
+        }
+    }
+    /** Velocidad del dedo (px/s) con la que se soltó el último deslizar: la usa el contenido que sale y el que entra. */
+    var velocidadLado = 0f
+
+    /** El contenido visible sigue al dedo 1:1 ([px] ya trae el efecto liga si no hay a dónde ir). */
+    fun arrastrarLado(px: Float) {
+        for (v in actuales) if (v !in saliendo && v.visibility == VISIBLE) {
+            resortesX[v]?.cancel()
+            v.translationX = px
+        }
+    }
+
+    /** Se soltó sin cambiar de página: vuelve a su lugar con .snappy y la velocidad del dedo. */
+    fun soltarLado(vx: Float) {
+        for (v in actuales) if (v !in saliendo && v.translationX != 0f) resorteX(v).setStartVelocity(vx).animateToFinalPosition(0f)
     }
 
     private fun revisarFundido() {
@@ -337,10 +368,12 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         for ((i, v) in nuevos.withIndex()) {
             alCambiarVisible?.invoke(v, true)
             val anim = if (deLado) {
-                v.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(DURACION_ENTRADA_LADO)
-                    .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+                // Entra de lado con .snappy y la velocidad del dedo; el alfa, fundido easeOut.
+                resorteX(v).setStartVelocity(velocidadLado).animateToFinalPosition(0f)
+                v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Movimiento.FUNDIDO_MS)
+                    .setInterpolator(Movimiento.easeOut)
             } else {
-                v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(DURACION_ENTRADA).withLayer().setInterpolator(null)
+                v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Movimiento.FUNDIDO_MS).withLayer().setInterpolator(Movimiento.easeOut)
             }
             anim.setUpdateListener(oyenteFundido)
             if (i == nuevos.lastIndex) {
@@ -348,6 +381,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
             }
             anim.start()
         }
+        if (deLado) velocidadLado = 0f
     }
 
     private fun alTerminar() {
@@ -557,6 +591,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     /** Oculta al instante, sin animación (pantalla apagada, juego, pantalla completa…). */
     fun ocultarYa() {
         aviso.detener()
+        gotaMusica.detener()
         coreografo.removeFrameCallback(esperarFrecuencia)
         ventana.vidrio?.cancelarEspera()
         trasVidrio = null; animVidrio.cancel(); conservarVidrio = false
@@ -594,7 +629,7 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         nPuntos = n; iPunto = i
         removeCallbacks(apagarPuntos)
         animPuntos.cancel()
-        animPuntos.setFloatValues(alfaPuntos, 1f); animPuntos.duration = 140; animPuntos.start()
+        animPuntos.setFloatValues(alfaPuntos, 1f); animPuntos.duration = Movimiento.FUNDIDO_MS; animPuntos.interpolator = Movimiento.easeOut; animPuntos.start()
         postDelayed(apagarPuntos, ms)
     }
 
@@ -602,14 +637,32 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         removeCallbacks(apagarPuntos)
         animPuntos.cancel()
         if (inmediato || alfaPuntos <= 0f) { alfaPuntos = 0f; invalidate(); return }
-        animPuntos.setFloatValues(alfaPuntos, 0f); animPuntos.duration = 220; animPuntos.start()
+        animPuntos.setFloatValues(alfaPuntos, 0f); animPuntos.duration = Movimiento.SALIDA_MS; animPuntos.interpolator = null; animPuntos.start()
     }
 
     /** Animación de aviso de la compacta (modo "Al tocar"); la maneja el Presentador. */
     val aviso = EfectoAviso(this)
+    /** Gota del reproductor (al tocar ▶/⏸, ⏭ o ⏮). */
+    val gotaMusica = GotaMusica(this)
+
+    /** Recorte con la forma de la isla (un solo Path, se rehace en el mismo objeto). */
+    private val recorte = android.graphics.Path()
+
+    /** Lo que se mueve de lado (el dedo o el carrusel) no se sale de la isla. */
+    override fun drawChild(c: android.graphics.Canvas, child: View, t: Long): Boolean {
+        if (child.translationX == 0f) return super.drawChild(c, child, t)
+        recorte.rewind()
+        recorte.addRoundRect(forma.rect, forma.radio, forma.radio, android.graphics.Path.Direction.CW)
+        val n = c.save()
+        c.clipPath(recorte)
+        val r = super.drawChild(c, child, t)
+        c.restoreToCount(n)
+        return r
+    }
 
     override fun dispatchDraw(c: android.graphics.Canvas) {
         if (aviso.activo) aviso.dibujarDentro(c, forma.rect, forma.radio)
+        if (gotaMusica.activo) gotaMusica.dibujar(c, forma.rect, forma.radio)
         super.dispatchDraw(c)
         if (aviso.activo) aviso.dibujarFuera(c, forma.rect, forma.radio)
         if (alfaPuntos <= 0.01f || nPuntos < 2) return
@@ -650,12 +703,8 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
     }
 
     private companion object {
-        const val DURACION_SALIDA = 100L
-        const val DURACION_ENTRADA = 180L
-        const val DURACION_SALIDA_LADO = 130L
-        const val DURACION_ENTRADA_LADO = 220L
         /** Aparición y desaparición del vidrio. */
-        const val DURACION_VIDRIO = 100L
+        const val DURACION_VIDRIO = Movimiento.SALIDA_MS
         /** Distancia (px) que le falta a la forma para que el vidrio ya pueda entrar. */
         const val CASI_QUIETA_PX = 1.5f
         /** El contenido empieza a aparecer cuando falta menos del 20 % del recorrido. */

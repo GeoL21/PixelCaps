@@ -1,7 +1,6 @@
 package com.geol.pixelcaps.isla
 
 import android.animation.ValueAnimator
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -41,6 +40,8 @@ class EfectoAviso(private val vista: View) {
     /** Cuándo empieza a encenderse el borde final. */
     private var inicioBorde = 0f
 
+    private val agua = AguaAviso(d)
+
     private val reloj = ValueAnimator.ofFloat(0f, 1f).apply {
         interpolator = LinearInterpolator()
         addUpdateListener { t = it.animatedFraction * total; vista.invalidate() }
@@ -50,15 +51,11 @@ class EfectoAviso(private val vista: View) {
     private val easeInOut = PathInterpolator(0.42f, 0f, 0.58f, 1f)
 
     private val trazo = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private val brillo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
-        maskFilter = BlurMaskFilter(3f * d, BlurMaskFilter.Blur.NORMAL)
-    }
     private val banda = Paint(Paint.ANTI_ALIAS_FLAG)
     private var degradado: LinearGradient? = null
     private val matriz = Matrix()
 
-    // Contorno de la pista (3 dp por fuera de la isla), medido solo cuando cambia la forma.
+    // Contorno de la pista y del borde (sobre el borde de la isla), medido solo cuando cambia la forma.
     private val camino = Path()
     private val tramo = Path()
     private val medida = PathMeasure()
@@ -92,6 +89,7 @@ class EfectoAviso(private val vista: View) {
             EstiloAviso.BARRIDO -> { inicioBorde = n * 2f * k + 0.96f * k; total = n * 2f * k + 1.7f * k }
             EstiloAviso.DESTELLO -> { inicioBorde = VECES * 1.6f * k; total = (2 * VECES + 1) * 0.8f * k }
             EstiloAviso.ONDA -> { inicioBorde = VECES * 1.8f * k; total = (2 * VECES + 1) * 0.9f * k }
+            EstiloAviso.GOTA -> { agua.reiniciar(color, k); inicioBorde = agua.inicioBorde; total = agua.total }
         }
         activo = true
         reloj.cancel()
@@ -111,9 +109,11 @@ class EfectoAviso(private val vista: View) {
         vista.invalidate()
     }
 
-    /** Barrido de brillo: por dentro, detrás del logo y el contador. */
+    /** Barrido de brillo y gota de agua: por dentro, detrás del logo y el contador. */
     fun dibujarDentro(c: Canvas, rect: RectF, radio: Float) {
-        if (!activo || estilo != EstiloAviso.BARRIDO) return
+        if (!activo) return
+        if (estilo == EstiloAviso.GOTA) { gota(c, rect, radio); return }
+        if (estilo != EstiloAviso.BARRIDO) return
         // Cada barrido: cruza en 1,2 s × k y espera 0,8 s × k.
         val vez = (t / (2f * k)).toInt()
         val tt = t - vez * 2f * k
@@ -131,6 +131,18 @@ class EfectoAviso(private val vista: View) {
         c.restore()
     }
 
+    /** El agua llena la isla y, al final, se desvanece al negro mientras se enciende el borde. */
+    private fun gota(c: Canvas, rect: RectF, radio: Float) {
+        if (t >= total) return
+        val alfa = if (t <= inicioBorde) 1f else 1f - easeInOut.getInterpolation(((t - inicioBorde) / (total - inicioBorde)).coerceIn(0f, 1f))
+        recorte.rewind()
+        recorte.addRoundRect(rect, radio, radio, Path.Direction.CW)
+        val n = c.save()
+        c.clipPath(recorte)
+        agua.dibujar(c, t, rect, radio, alfa)
+        c.restoreToCount(n)
+    }
+
     /** Pista, onda, destello y el borde final: por fuera (o encima) de la isla. */
     fun dibujarFuera(c: Canvas, rect: RectF, radio: Float) {
         if (!activo) return
@@ -139,7 +151,7 @@ class EfectoAviso(private val vista: View) {
             EstiloAviso.PISTA -> if (t < VECES * vuelta) pista(c)
             EstiloAviso.ONDA -> anillos(c, 1.8f * k) { f -> onda(c, rect, radio, f) }
             EstiloAviso.DESTELLO -> anillos(c, 1.6f * k) { f -> destello(c, rect, f) }
-            EstiloAviso.BARRIDO -> Unit
+            EstiloAviso.BARRIDO, EstiloAviso.GOTA -> Unit
         }
         // Borde final: se enciende suave y queda quieto.
         val b = if (total <= inicioBorde) 1f else ((t - inicioBorde) / (total - inicioBorde)).coerceIn(0f, 1f)
@@ -158,7 +170,7 @@ class EfectoAviso(private val vista: View) {
         largo = medida.length
     }
 
-    /** Un tramo de luz del 22 % del contorno a velocidad constante; al final de la vuelta crece y cierra el borde. */
+    /** Un tramo sólido del color de la app (22 % del contorno, sin resplandor) a velocidad constante; al final de la vuelta crece y cierra el borde. */
     private fun pista(c: Canvas) {
         if (largo <= 0f) return
         val f = t / vuelta
@@ -168,9 +180,7 @@ class EfectoAviso(private val vista: View) {
         val fraccion = 0.22f + 0.78f * easeInOut.getInterpolation(crece)
         val cabeza = inicio + largo * f
         segmento(cabeza - largo * fraccion, cabeza)
-        brillo.color = color; brillo.alpha = (255 * 0.6f).toInt(); brillo.strokeWidth = 5f * d
-        c.drawPath(tramo, brillo)
-        trazo.color = color; trazo.alpha = 255; trazo.strokeWidth = 1.6f * d
+        trazo.color = color; trazo.alpha = 255; trazo.strokeWidth = GROSOR * d
         c.drawPath(tramo, trazo)
     }
 
@@ -210,17 +220,20 @@ class EfectoAviso(private val vista: View) {
         c.drawCircle(cx, cy, 12f * d * (1f + 1.4f * f) - 1f * d, trazo)
     }
 
-    /** Borde encendido: trazo fino del color de la app con un resplandor suave. */
+    /** Borde encendido: trazo fino y sólido del color de la app, sin resplandor. */
     private fun borde(c: Canvas, b: Float) {
-        brillo.color = color; brillo.alpha = (255 * 0.26f * b).toInt(); brillo.strokeWidth = 3.5f * d
-        c.drawPath(camino, brillo)
-        trazo.color = color; trazo.alpha = (255 * 0.95f * b).toInt(); trazo.strokeWidth = 1f * d
+        trazo.color = color; trazo.alpha = (255 * b).toInt(); trazo.strokeWidth = GROSOR * d
         c.drawPath(camino, trazo)
     }
 
     private companion object {
-        /** La pista y el borde van 2,5 dp por fuera de la isla. */
-        const val FUERA = 2.5f
+        /** Grosor (dp) de la pista y del borde final: el mismo, para que no cambie al encenderse. */
+        const val GROSOR = 1.8f
+        /**
+         * La pista y el borde van pegados a la isla, por dentro de su orilla: un solo contorno
+         * sólido, sin hueco (sobre pantallas claras el hueco se veía como un anillo blanco).
+         */
+        const val FUERA = -GROSOR / 2f
         const val ANCHO_BANDA = 60f
         /** Veces que se repite la animación antes de quedar el borde fijo. */
         const val VECES = 3

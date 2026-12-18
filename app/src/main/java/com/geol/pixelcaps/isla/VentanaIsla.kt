@@ -96,7 +96,7 @@ class VentanaIsla(private val ctx: Context) : AnfitrionIsla {
         ctx, { x, y -> vista.alTocar?.invoke(x + vista.toqueDx, y + vista.toqueDy) },
         { x, y -> vista.alMantener?.invoke(x + vista.toqueDx, y + vista.toqueDy) }, { vista.alDeslizarArriba?.invoke() },
         { x, y, fin -> vista.alArrastrar?.invoke(x + vista.toqueDx, y + vista.toqueDy, fin) }, { d -> vista.alFuera?.invoke(d) }, { vista.alDeslizarAbajo?.invoke() },
-        { dir -> vista.alDeslizarLado?.invoke(dir) },
+        { dx, fin, vx -> vista.alDeslizarLado?.invoke(dx, fin, vx) },
     )
 
     /** 2.3.0: sin vidrio (la isla es siempre negro AMOLED): no se agrega su ventana. */

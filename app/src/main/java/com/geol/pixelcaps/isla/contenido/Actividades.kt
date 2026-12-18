@@ -149,7 +149,7 @@ class PildoraMusica(ctx: Context, geo: Geometria, private val acc: Acciones) : P
         eq.color = if (m.colorArte != 0) m.colorArte else (recursos?.colores?.acento ?: Avisos.VERDE)
         eq.activo = m.sonando
         // En pausa la carátula pierde opacidad (catálogo [02:54]).
-        arte.animate().alpha(if (m.sonando) 1f else 0.45f).setDuration(250).start()
+        arte.animate().alpha(if (m.sonando) 1f else 0.45f).setDuration(com.geol.pixelcaps.movimiento.Movimiento.FUNDIDO_MS).setInterpolator(com.geol.pixelcaps.movimiento.Movimiento.easeOut).start()
     }
 
     override fun visible(si: Boolean) { eq.enPantalla = si }
@@ -378,7 +378,7 @@ class PildoraGrabacion(ctx: Context, geo: Geometria, private val acc: Acciones) 
     }
 
     private fun latir() {
-        pulso.animate().alpha(if (pulso.alpha > 0.6f) 0.35f else 1f).setDuration(700).withEndAction {
+        pulso.animate().alpha(if (pulso.alpha > 0.6f) 0.35f else 1f).setDuration(com.geol.pixelcaps.movimiento.Movimiento.LATIDO_MS).withEndAction {
             if (pulso.isShown) latir()
         }.start()
     }

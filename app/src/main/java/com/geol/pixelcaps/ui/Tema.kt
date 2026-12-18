@@ -144,9 +144,15 @@ private fun tipografia(assets: android.content.res.AssetManager): Typography {
 fun TemaApp(esquema: ColorScheme, contenido: @Composable () -> Unit) {
     val assets = androidx.compose.ui.platform.LocalContext.current.assets
     val tipo = androidx.compose.runtime.remember(assets) { tipografia(assets) }
-    // Movimiento de Material 3 Expressive: resortes con rebote en lugar de curvas fijas.
-    @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-    MaterialTheme(colorScheme = esquema, motionScheme = androidx.compose.material3.MotionScheme.expressive(), typography = tipo) {
-        CompositionLocalProvider(LocalColores provides ColoresApp.de(esquema), content = contenido)
+    // Movimiento de iOS 27 (movimiento/Movimiento.kt): todos los componentes de Material 3 usan sus resortes.
+    val reducido = com.geol.pixelcaps.movimiento.Movimiento.reducido
+    val movimiento = androidx.compose.runtime.remember(reducido) { com.geol.pixelcaps.movimiento.Movimiento.esquema() }
+    MaterialTheme(colorScheme = esquema, motionScheme = movimiento, typography = tipo) {
+        CompositionLocalProvider(
+            LocalColores provides ColoresApp.de(esquema),
+            // Efecto liga de iOS en lugar del estiramiento de Android.
+            androidx.compose.foundation.LocalOverscrollFactory provides FabricaLiga,
+            content = contenido,
+        )
     }
 }

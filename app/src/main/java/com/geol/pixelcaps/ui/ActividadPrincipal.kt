@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -57,7 +58,6 @@ import com.geol.pixelcaps.config.Almacen
 import com.geol.pixelcaps.config.Config
 import com.geol.pixelcaps.config.ModoApp
 import com.geol.pixelcaps.config.OrigenColor
-import com.geol.pixelcaps.isla.Resortes
 import kotlinx.coroutines.launch
 
 /** App de configuración de PixelCaps, al estilo de los Ajustes del Pixel (M3 Expressive). */
@@ -68,6 +68,7 @@ class ActividadPrincipal : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.geol.pixelcaps.movimiento.Movimiento.leerReducido(this)
         val flujo = Almacen.flujo(this)
         volverStock(intent)
         val cambiar: Cambiar = { f -> lifecycleScope.launch { Almacen.cambiar(this@ActividadPrincipal, f) } }
@@ -93,6 +94,7 @@ class ActividadPrincipal : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.geol.pixelcaps.movimiento.Movimiento.leerReducido(this)
         revision++
         com.geol.pixelcaps.servicio.AvisoSeguridad.revisar(this)
     }
@@ -199,10 +201,24 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
     ) { relleno ->
         // La lista pasa por debajo de la barra (que la difumina): el espacio de arriba va dentro del scroll.
         Column(
-            Modifier.fillMaxSize().fuenteVidrio(fuente, activa = conDesenfoque).background(c.fondo).verticalScroll(desplazamiento),
+            Modifier.fillMaxSize().fuenteVidrio(fuente, activa = conDesenfoque).background(c.fondo).verticalScroll(desplazamiento, flingBehavior = FlingIos),
         ) {
             Spacer(Modifier.height(relleno.calculateTopPadding()))
-            when (val s = seccion) {
+            // Entrar a una sección y volver: como el push/pop de iOS (438,65 sin rebote).
+            androidx.compose.animation.AnimatedContent(
+                seccion,
+                transitionSpec = {
+                    val entra = targetState != null
+                    val pos = com.geol.pixelcaps.movimiento.Movimiento.pantalla<androidx.compose.ui.unit.IntOffset>(androidx.compose.ui.unit.IntOffset(1, 1))
+                    val alfa = com.geol.pixelcaps.movimiento.Movimiento.pantalla<Float>(com.geol.pixelcaps.movimiento.Movimiento.UMBRAL_ESCALA)
+                    (androidx.compose.animation.slideInHorizontally(pos) { if (entra) it else -it / 3 } + androidx.compose.animation.fadeIn(alfa))
+                        .togetherWith(androidx.compose.animation.slideOutHorizontally(pos) { if (entra) -it / 3 else it } + androidx.compose.animation.fadeOut(alfa))
+                        .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() })
+                },
+                label = "seccion",
+            ) { s ->
+            Column {
+            when (s) {
                 null -> if (enAsistente) {
                     Column(Modifier.padding(horizontal = 16.dp)) { Bienvenida(revision) { asistenteCerrado = true } }
                 } else {
@@ -232,6 +248,8 @@ private fun Raiz(a: Ajustes, cambiar: Cambiar, revision: Int, forzarAsistente: B
                     }
                 }
             }
+            }
+            }
             Spacer(Modifier.height(24.dp))
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
@@ -260,11 +278,14 @@ private fun Inicio(
     // Tarjeta principal, como "Usar ahorro de batería" del Pixel.
     val encendida = a.activa && permisosOk
     val esq = MaterialTheme.colorScheme
+    // La primera vez que se abre: tarjeta y grupos entran escalonados.
+    val esc = recordarEscalonado()
+    val fuente = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
         // Píldora completa (radio = mitad del alto).
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(50))
+        Modifier.padding(horizontal = 16.dp).escalonado(0, esc).escalaAlTocar(fuente).fillMaxWidth().clip(RoundedCornerShape(50))
             .background(esq.primaryContainer)
-            .clickable {
+            .clickable(fuente, androidx.compose.foundation.LocalIndication.current) {
                 if (!permisosOk) alAbrirAsistente() else cambiar { it.copy(activa = !it.activa) }
             }
             .padding(horizontal = 24.dp, vertical = 20.dp),
@@ -281,7 +302,7 @@ private fun Inicio(
 
     Column(Modifier.padding(horizontal = 16.dp)) {
         Encabezado(res.getString(R.string.grupo_apariencia))
-        Grupo {
+        Grupo(Modifier.escalonado(1, esc)) {
             FilaNavegar(res.getString(R.string.sec_colores), when {
                 a.personalizados.isNotEmpty() -> res.getString(R.string.colores_personalizados)
                 a.origenColor == OrigenColor.FAVORITO -> res.getString(R.string.colores_favorito)
@@ -290,9 +311,9 @@ private fun Inicio(
             FilaNavegar(res.getString(R.string.sec_posicion), if (a.desplazX == 0f && a.desplazY == 0f && a.anchoReposo == Ajustes.POR_DEFECTO.anchoReposo && a.grosorReposo == Ajustes.POR_DEFECTO.grosorReposo) res.getString(R.string.posicion_centrada) else res.getString(R.string.posicion_ajustada), R.drawable.tb_layout_align_top) { ir(Seccion.POSICION) }
         }
         Encabezado(res.getString(R.string.grupo_comportamiento))
-        Grupo {
+        Grupo(Modifier.escalonado(2, esc)) {
             FilaNavegar(res.getString(R.string.sec_estados), (a.habilitados - com.geol.pixelcaps.estado.TipoEstado.MENSAJES).size.let { n -> res.getQuantityString(R.plurals.estados_activos, n, n) }, R.drawable.tb_apps) { ir(Seccion.ESTADOS) }
-            FilaNavegar(res.getString(R.string.sec_tiempos), res.getString(R.string.inicio_tiempos_detalle, segundos(a.avisosMs.toFloat()), res.getString(nombreVelocidad(a.velocidad))), R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
+            FilaNavegar(res.getString(R.string.sec_tiempos), res.getString(R.string.inicio_tiempos_detalle, segundos(a.avisosMs.toFloat())), R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
             FilaNavegar(res.getString(R.string.sec_prioridad), res.getString(R.string.inicio_prioridad_detalle, res.getString(a.orden.first().nombre)), R.drawable.tb_arrows_sort) { ir(Seccion.PRIORIDAD) }
             val nAccesos = a.accesosActivos.size
             FilaNavegar(res.getString(R.string.sec_accesos), res.getQuantityString(R.plurals.estados_activos, nAccesos, nAccesos), R.drawable.tb_adjustments_horizontal) { ir(Seccion.ACCESOS) }
@@ -305,7 +326,7 @@ private fun Inicio(
             ) { ir(Seccion.NOTIFICACIONES) }
         }
         Encabezado(res.getString(R.string.grupo_sistema))
-        Grupo {
+        Grupo(Modifier.escalonado(3, esc)) {
             FilaNavegar(res.getString(R.string.sec_permisos), if (permisosOk) res.getString(R.string.permisos_todo_listo) else res.getString(R.string.permisos_falta), R.drawable.tb_shield_check) { ir(Seccion.PERMISOS) }
             FilaNavegar(res.getString(R.string.sec_respaldo), res.getString(R.string.respaldo_detalle), R.drawable.tb_cloud_upload) { ir(Seccion.RESPALDO) }
         }
@@ -317,12 +338,5 @@ private fun Inicio(
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
-}
-
-@androidx.annotation.StringRes
-private fun nombreVelocidad(r: Resortes): Int = when (r) {
-    Resortes.SUAVE -> R.string.velocidad_suave
-    Resortes.NORMAL -> R.string.velocidad_normal
-    Resortes.RAPIDO -> R.string.velocidad_rapida
 }
 

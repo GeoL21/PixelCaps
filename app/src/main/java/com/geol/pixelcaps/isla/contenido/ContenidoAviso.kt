@@ -8,7 +8,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.Gravity
 import android.view.View
-import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -127,9 +126,18 @@ class ContenidoAviso(
         ultimo?.invoke()
     }
 
+    /** El texto de la derecha entra de lado con el resorte de microinteracción (creado una vez). */
+    private val entradaDerecha by lazy {
+        androidx.dynamicanimation.animation.SpringAnimation(derecha, androidx.dynamicanimation.animation.DynamicAnimation.TRANSLATION_X, 0f).apply {
+            com.geol.pixelcaps.movimiento.Movimiento.aplicar(spring, com.geol.pixelcaps.movimiento.Movimiento.MICRO_K, com.geol.pixelcaps.movimiento.Movimiento.MICRO_Z)
+            setMinimumVisibleChange(com.geol.pixelcaps.movimiento.Movimiento.UMBRAL_PX)
+        }
+    }
+
     override fun visible(si: Boolean) {
-        if (!si || !deslizarTexto) { derecha.animate().cancel(); derecha.translationX = 0f; return }
+        if (!si || !deslizarTexto) { entradaDerecha.cancel(); derecha.animate().cancel(); derecha.translationX = 0f; return }
         derecha.translationX = vista.context.dp(16f).toFloat()
-        derecha.animate().translationX(0f).setDuration(260).setInterpolator(OvershootInterpolator(1.2f)).start()
+        entradaDerecha.cancel()
+        entradaDerecha.animateToFinalPosition(0f)
     }
 }

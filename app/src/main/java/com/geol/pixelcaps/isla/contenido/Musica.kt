@@ -160,6 +160,8 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
             dentro(arte, vista, x, y, ctx.dp(3f)) || dentro(titulo, vista, x, y, ctx.dp(3f)) -> { acc.abrirMusica(m); return }
             else -> acc.pausarOReanudar(m)
         }
+        // Gota de agua donde se tocó, con un velo de los colores de la carátula.
+        (vista.parent as? com.geol.pixelcaps.isla.VistaIsla)?.gotaMusica?.soltar(x, y, m.arte, recursos?.tonal ?: 0xFF303030.toInt())
         acc.expandirMusica()
     }
 
@@ -210,6 +212,7 @@ class TarjetaMusica(private val ctx: Context, geo: Geometria, private val acc: A
     }
 
     override fun visible(si: Boolean) {
+        if (!si) (vista.parent as? com.geol.pixelcaps.isla.VistaIsla)?.gotaMusica?.detener()
         barra.enPantalla = si
         transcurrido.activo = si
         titulo.isSelected = si // el desplazamiento del título solo corre mientras se ve

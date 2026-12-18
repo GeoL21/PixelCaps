@@ -45,14 +45,11 @@
     <string name="colores_fondo_pantalla">Wallpaper</string>
     <string name="posicion_centrada">Centered</string>
     <string name="posicion_ajustada">Adjusted</string>
-    <string name="inicio_tiempos_detalle">Alerts %1$s · %2$s</string>
+    <string name="inicio_tiempos_detalle">Alerts %1$s</string>
     <string name="inicio_prioridad_detalle">%1$s first</string>
     <string name="permisos_todo_listo">All set</string>
     <string name="permisos_falta">Needs setup</string>
     <string name="respaldo_detalle">Export, import, reset</string>
-    <string name="velocidad_suave">Gentle</string>
-    <string name="velocidad_normal">Normal</string>
-    <string name="velocidad_rapida">Fast</string>
     <string name="modo_claro">Light</string>
     <string name="modo_oscuro">Dark</string>
     <string name="modo_sistema_largo">Follow system</string>
@@ -108,9 +105,6 @@
     <string name="tiempos_encabezado">How long each alert lasts</string>
     <string name="enc_musica">Music</string>
     <string name="tarjeta_antes_pildora">Big card before turning into a pill</string>
-    <string name="enc_animacion">Animation</string>
-    <string name="velocidad_rebote">Speed and bounce</string>
-    <string name="siempre_120">Always at 120 Hz</string>
     <string name="prioridad_encabezado">Hold a row and move it. The top one wins.</string>
     <string name="prioridad_explica">Messages and charging interrupt whatever is showing for a few seconds; only a call blocks them. If several arrive at once, they wait in this order.</string>
     <string name="restaurar_orden">Restore default order</string>
@@ -228,7 +222,6 @@
     <string name="accesos_texto_det">Percentages %1$s sp · labels %2$s sp</string>
     <string name="accesos_tam_pct">Percentages</string>
     <string name="accesos_tam_etiq">Labels</string>
-    <string name="accesos_ancho">Expanded island width</string>
     <string name="accesos_permisos">Required permissions</string>
     <string name="accesos_perm_acc">Accessibility</string>
     <string name="accesos_perm_acc_det">Wi‑Fi, data and NFC</string>
@@ -374,8 +367,6 @@
     <string name="app_llamadas">Calls</string>
     <string name="msj_ahora">now</string>
     <string name="msj_mas">+%1$d more</string>
-    <string name="msj_responder">Reply</string>
-    <string name="msj_marcar_leido">Mark as read</string>
     <string name="msj_responder_a">Reply to %1$s</string>
     <string name="msj_escribe_primero">Write a message first</string>
     <string name="msj_enviado_a">Sent to %1$s</string>
@@ -419,7 +410,6 @@
     <string name="doble_revisado_det">Confirmed with the next message</string>
     <string name="doble_sin_comprobar">Not checked yet: tap Fix or wait for a message</string>
     <string name="doble_reactivar_app">Open its notifications and turn on “Pop on screen”</string>
-    <string name="sec_estilo">Island style</string>
     <string name="estilo_amoled">AMOLED</string>
     <string name="estilo_amoled_det">Solid black in every state</string>
     <string name="estilo_expandida">Blurred when expanded</string>
@@ -428,17 +418,6 @@
     <string name="estilo_degradado_det">Black around the camera and translucent towards the bottom</string>
     <string name="estilo_todo">All blurred</string>
     <string name="estilo_todo_det">Blurred when compact too</string>
-    <string name="estilo_titulo">Style</string>
-    <string name="estilo_vidrio">Glass</string>
-    <string name="estilo_desenfoque">Blur</string>
-    <string name="estilo_oscuridad">Darkness</string>
-    <string name="estilo_tenir">Tint with the theme color</string>
-    <string name="estilo_tenir_det">The dark layer takes the tone of your wallpaper</string>
-    <string name="estilo_tenir_no">Neutral gray</string>
-    <string name="estilo_sin_desenfoque">Your phone turned off blur (for example, with Battery Saver). A dark background is used meanwhile.</string>
-    <string name="estilo_previa">Preview</string>
-    <string name="estilo_previa_cancion">Sample song</string>
-    <string name="estilo_previa_artista">Artist</string>
     <string name="notif_aviso_titulo">When a message arrives</string>
     <string name="notif_expansion">Expansion mode</string>
     <string name="notif_exp_tocar">On tap</string>
@@ -454,6 +433,8 @@
     <string name="aviso_barrido_det">A colored reflection crosses the island from inside</string>
     <string name="aviso_destello">Logo flash</string>
     <string name="aviso_destello_det">The logo sends out rings; the island stays still</string>
+    <string name="aviso_gota">Water drop</string>
+    <string name="aviso_gota_det">The island turns to water: drops fall and ripples bounce off the edges</string>
     <string name="aviso_onda">Wave</string>
     <string name="aviso_onda_det">Colored rings spread out from the island</string>
     <string name="aviso_velocidad">Animation speed</string>
@@ -478,7 +459,6 @@
     <string name="notif_cancelar">Cancel</string>
     <string name="notif_buscar">Search</string>
     <string name="ejemplo_otra_texto">Sample message: this is how it will look in the island</string>
-    <string name="tam_encabezado">Island size</string>
     <string name="tam_que">What do you want to adjust?</string>
     <string name="tam_que_det">The island stays expanded while you adjust</string>
     <string name="tam_compacta">Compact</string>

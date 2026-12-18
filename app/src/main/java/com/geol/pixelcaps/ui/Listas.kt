@@ -1,5 +1,6 @@
 package com.geol.pixelcaps.ui
 
+import kotlinx.coroutines.launch
 import com.geol.pixelcaps.R
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -143,25 +144,44 @@ fun <T : Any> ListaOrdenable(
     var desplaz by remember { mutableFloatStateOf(0f) }
     val altoFila = with(LocalDensity.current) { 82.dp.toPx() }
     val ordenar by rememberUpdatedState(alOrdenar)
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
         lista.forEachIndexed { i, e ->
             androidx.compose.runtime.key(e) {
                 val f = fila(e)
                 val activo = e == arrastrado
+                // Las vecinas se corren con el resorte de microinteracción (desde donde estaban).
+                val previo = remember { intArrayOf(i) }
+                val vecina = remember { androidx.compose.animation.core.Animatable(0f) }
+                androidx.compose.runtime.LaunchedEffect(i) {
+                    val antes = previo[0]; previo[0] = i
+                    if (antes != i && !activo) {
+                        vecina.snapTo((antes - i) * altoFila + vecina.value)
+                        vecina.animateTo(0f, com.geol.pixelcaps.movimiento.Movimiento.micro(com.geol.pixelcaps.movimiento.Movimiento.UMBRAL_PX))
+                    }
+                }
                 val forma = when {
                     lista.size == 1 -> RoundedCornerShape(20.dp)
                     i == 0 -> RoundedCornerShape(20.dp, 20.dp, 5.dp, 5.dp)
                     i == lista.lastIndex -> RoundedCornerShape(5.dp, 5.dp, 20.dp, 20.dp)
                     else -> RoundedCornerShape(5.dp)
                 }
-                var m = Modifier.fillMaxWidth().height(80.dp).zIndex(if (activo) 1f else 0f)
-                    .graphicsLayer { translationY = if (activo) desplaz else 0f; scaleX = if (activo) 1.02f else 1f; scaleY = scaleX }
+                val fuenteFila = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                var m = Modifier.fillMaxWidth().height(80.dp).zIndex(if (activo) 1f else 0f).escalaAlTocar(fuenteFila)
+                    .graphicsLayer { translationY = if (activo) desplaz else vecina.value; scaleX = if (activo) 1.02f else 1f; scaleY = scaleX }
                     .clip(forma)
                     .background(if (activo) c.contenedor else c.tarjeta)
                 if (f.arrastrable) m = m.pointerInput(e) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { arrastrado = e; desplaz = 0f; vista.tic() },
-                        onDragEnd = { arrastrado = null; desplaz = 0f; ordenar(lista.toList()) },
+                        onDragEnd = {
+                            ordenar(lista.toList())
+                            // Al soltar: a su lugar con el resorte interactivo.
+                            alcance.launch {
+                                androidx.compose.animation.core.animate(desplaz, 0f, animationSpec = com.geol.pixelcaps.movimiento.Movimiento.inter(com.geol.pixelcaps.movimiento.Movimiento.UMBRAL_PX)) { v, _ -> desplaz = v }
+                                if (arrastrado == e) arrastrado = null
+                            }
+                        },
                         onDragCancel = { arrastrado = null; desplaz = 0f },
                         onDrag = { ch, d ->
                             ch.consume()
@@ -176,7 +196,7 @@ fun <T : Any> ListaOrdenable(
                     )
                 }
                 Row(
-                    m.clickable { alActivar(e, !f.activo) }.padding(start = 10.dp, end = 16.dp),
+                    m.clickable(fuenteFila, androidx.compose.foundation.LocalIndication.current) { alActivar(e, !f.activo) }.padding(start = 10.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     androidx.compose.material3.Icon(

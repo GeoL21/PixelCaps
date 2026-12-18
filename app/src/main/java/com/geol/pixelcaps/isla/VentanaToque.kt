@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams as LP
@@ -35,27 +36,26 @@ class VentanaToque(
     private val alFuera: (Int) -> Unit = {},
     /** Deslizar hacia abajo: abrir la cortina de notificaciones (la isla tapa ese gesto del sistema). */
     private val alDeslizarAbajo: Runnable = Runnable {},
-    /** Deslizar de lado (+1 = hacia la izquierda, el siguiente · -1 = hacia la derecha, el anterior). */
-    private val alDeslizarLado: (Int) -> Unit = {},
+    /**
+     * Deslizar de lado, 1:1 con el dedo: dx (px, negativo = hacia la izquierda) medido desde que
+     * pasó [Movimiento.TOUCH_SLOP_DP]; al soltar llega con fin = true y la velocidad real del dedo (px/s).
+     */
+    private val alDeslizarLado: (Float, Boolean, Float) -> Unit = { _, _, _ -> },
 ) {
     private var cortinaAbierta = false
     private var arrastrando = false
     /** Unos 24 dp hacia abajo bastan para abrir la cortina. */
     private val umbralCortina = 24f * ctx.resources.displayMetrics.density
-    /**
-     * Recorrido horizontal para que cuente como deslizar de lado (carrusel). Corto a propósito:
-     * el cambio ocurre en cuanto se reconoce, sin esperar a levantar el dedo.
-     */
-    private val umbralLado = 16f * ctx.resources.displayMetrics.density
-    /** Este gesto ya cambió de página (una sola vez por gesto). */
-    private var ladoHecho = false
-
-    private fun deslizarLado(dx: Float) {
-        if (ladoHecho) return
-        ladoHecho = true
-        val dir = if (dx < 0) 1 else -1
-        principal.post { alDeslizarLado(dir) }
-    }
+    /** Desde aquí el dedo manda: el contenido lo sigue 1:1 (umbral de arrastre de iOS). */
+    private val umbralLado = com.geol.pixelcaps.movimiento.Movimiento.TOUCH_SLOP_DP * ctx.resources.displayMetrics.density
+    /** Este gesto es un deslizar de lado (y dónde empezó, para que el contenido no salte). */
+    private var deLado = false
+    /** Este gesto ya fue un deslizar de lado (el fling del final no cuenta otra vez). */
+    private var ladoUsado = false
+    private var origenLado = 0f
+    private var ultimoLado = 0f
+    /** Velocidad real del dedo (una sola instancia, se reinicia en cada gesto). */
+    private var rastreo: VelocityTracker? = null
     /** Mantener presionado propio (450 ms, como la referencia) con las coordenadas del dedo. */
     private var bajoX = 0f
     private var bajoY = 0f
@@ -117,16 +117,20 @@ class VentanaToque(
                 arrastrando = true
                 val x = e2.x; val y = e2.y
                 principal.post { alArrastrar(x, y, false) }
-                // Sobre todo horizontal y con recorrido suficiente: deslizar de lado, ya (el
+                // Sobre todo horizontal y pasado el umbral: el contenido sigue al dedo 1:1 (el
                 // presentador lo ignora si el arrastre lo está usando una barra, como la de la música).
                 val dx = e2.x - (e1?.x ?: bajoX)
-                if (!mantenido && kotlin.math.abs(dx) > umbralLado && mx > my) deslizarLado(dx)
+                if (!deLado && !mantenido && kotlin.math.abs(dx) > umbralLado && mx > my) {
+                    deLado = true; ladoUsado = true
+                    origenLado = (e1?.x ?: bajoX) + if (dx > 0) umbralLado else -umbralLado
+                }
+                if (deLado) { val d = e2.x - origenLado; ultimoLado = d; principal.post { alDeslizarLado(d, false, 0f) } }
                 return true
             }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
-                // Un movimiento rápido y corto de lado también cuenta.
-                if (!cortinaAbierta && !mantenido && kotlin.math.abs(vx) > 600f && kotlin.math.abs(vx) > kotlin.math.abs(vy)) {
-                    deslizarLado(-vx)
+                // Un movimiento rápido y corto de lado (sin llegar al umbral) también cuenta: decide su inercia.
+                if (!ladoUsado && !cortinaAbierta && !mantenido && kotlin.math.abs(vx) > 600f && kotlin.math.abs(vx) > kotlin.math.abs(vy)) {
+                    principal.post { alDeslizarLado(0f, true, vx) }
                     return true
                 }
                 if (arrastrando) return false
@@ -142,8 +146,18 @@ class VentanaToque(
             setOnTouchListener { _, e ->
                 if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { val d = e.deviceId; principal.post { alFuera(d) }; return@setOnTouchListener false }
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) {
-                    mantenido = false; cortinaAbierta = false; ladoHecho = false; bajoX = e.x; bajoY = e.y
+                    mantenido = false; cortinaAbierta = false; deLado = false; ladoUsado = false; bajoX = e.x; bajoY = e.y
                     manejador.postDelayed(mantener, MANTENER_MS)
+                    (rastreo ?: VelocityTracker.obtain().also { rastreo = it }).clear()
+                }
+                rastreo?.addMovement(e)
+                if (deLado && (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL)) {
+                    // Al soltar: la velocidad real del dedo pasa al resorte.
+                    val t = rastreo
+                    val vx = if (t != null && e.actionMasked == MotionEvent.ACTION_UP) { t.computeCurrentVelocity(1000); t.xVelocity } else 0f
+                    val d = ultimoLado
+                    deLado = false
+                    principal.post { alDeslizarLado(d, true, vx) }
                 }
                 if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) manejador.removeCallbacks(mantener)
                 val r = gestos.onTouchEvent(e)
@@ -204,6 +218,7 @@ class VentanaToque(
         manejador.post {
             vista?.let { wm.removeViewImmediate(it) }
             vista = null
+            rastreo?.recycle(); rastreo = null
             hilo.quitSafely()
         }
     }

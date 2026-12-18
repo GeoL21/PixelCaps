@@ -53,7 +53,6 @@ import com.geol.pixelcaps.config.OrigenColor
 import com.geol.pixelcaps.config.PaletaGuardada
 import com.geol.pixelcaps.config.Recursos
 import com.geol.pixelcaps.estado.TipoEstado
-import com.geol.pixelcaps.isla.Resortes
 import com.geol.pixelcaps.servicio.ServicioAccesibilidad
 import com.geol.pixelcaps.servicio.ServicioNotificaciones
 import java.io.File
@@ -109,11 +108,15 @@ private val ESTILOS: List<Pair<Int, Int?>> = listOf(
 private fun CirculoEstilo(texto: Int, fondo: Int, elegido: Boolean, descripcion: String, alPulsar: () -> Unit, alMantener: (() -> Unit)? = null) {
     val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
+    val fuente = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    // Borde de selección con el resorte de microinteracción; el toque, con el de botón.
+    val borde by androidx.compose.animation.core.animateDpAsState(if (elegido) 3.dp else 0.dp, com.geol.pixelcaps.movimiento.Movimiento.micro(), label = "borde")
+    val hueco by androidx.compose.animation.core.animateDpAsState(if (elegido) 6.dp else 0.dp, com.geol.pixelcaps.movimiento.Movimiento.micro(), label = "hueco")
     androidx.compose.foundation.layout.Box(
-        Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .then(if (elegido) Modifier.border(3.dp, c.acento, androidx.compose.foundation.shape.CircleShape) else Modifier)
-            .padding(if (elegido) 6.dp else 0.dp)
-            .combinedClickable(onClick = alPulsar, onLongClick = alMantener, onClickLabel = descripcion),
+        Modifier.size(52.dp).escalaAlTocar(fuente, com.geol.pixelcaps.movimiento.Movimiento.ESCALA_BOTON).clip(androidx.compose.foundation.shape.CircleShape)
+            .then(if (borde > 0.dp) Modifier.border(borde, c.acento, androidx.compose.foundation.shape.CircleShape) else Modifier)
+            .padding(hueco.coerceAtLeast(0.dp))
+            .combinedClickable(fuente, androidx.compose.foundation.LocalIndication.current, onClick = alPulsar, onLongClick = alMantener, onClickLabel = descripcion),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawArc(androidx.compose.ui.graphics.Color(texto), 90f, 180f, useCenter = true)
@@ -319,13 +322,6 @@ fun PantallaTiempos(a: Ajustes, cambiar: Cambiar) {
     Grupo {
         Deslizador(res.getString(R.string.tarjeta_antes_pildora), a.musicaTarjetaMs.toFloat(), 1000f..10000f, 500f, ::segundos) { v ->
             cambiar { it.copy(musicaTarjetaMs = v.toLong()) }
-        }
-    }
-    Encabezado(res.getString(R.string.enc_animacion))
-    Grupo {
-        Fila(res.getString(R.string.velocidad_rebote), res.getString(R.string.siempre_120))
-        Segmentado(listOf(Resortes.SUAVE to res.getString(R.string.velocidad_suave), Resortes.NORMAL to res.getString(R.string.velocidad_normal), Resortes.RAPIDO to res.getString(R.string.velocidad_rapida)), a.velocidad) { v ->
-            cambiar { it.copy(velocidad = v) }
         }
     }
 }

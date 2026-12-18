@@ -37,7 +37,6 @@ import com.geol.pixelcaps.estado.Musica
 import com.geol.pixelcaps.estado.Tiempo
 import com.geol.pixelcaps.estado.TipoEstado
 import com.geol.pixelcaps.isla.Presentador
-import com.geol.pixelcaps.isla.Resortes
 import com.geol.pixelcaps.isla.VentanaIsla
 import com.geol.pixelcaps.isla.contenido.Acciones
 
@@ -80,6 +79,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     override fun onServiceConnected() {
         AvisoSeguridad.revisar(this) // la isla volvió: quita el aviso si estaba
+        com.geol.pixelcaps.movimiento.Movimiento.leerReducido(this)
         super.onServiceConnected()
         Log.i(TAG, "Servicio de accesibilidad conectado (${System.identityHashCode(this)})")
         // Las alarmas se borran al reiniciar: la de los pasos de medianoche se vuelve a poner aquí.
@@ -401,7 +401,6 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
 
     private var quitarPruebas: (() -> Unit)? = null
 
-    internal fun pruebaVelocidad(r: Resortes) { ventana?.vista?.resortes = r }
 
     internal fun diagnostico(): String =
         "servicio=${System.identityHashCode(this)} ventana=${ventana != null} vista=${ventana?.vista?.visibility} ${ahorro?.describir()}"

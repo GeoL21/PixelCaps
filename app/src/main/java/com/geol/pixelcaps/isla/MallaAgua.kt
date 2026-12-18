@@ -38,6 +38,13 @@ internal class MallaAgua(private val celda: Float) {
     var ritmo = 50f
     private var pasos = 0
 
+    /** Celdas del agua pegadas al borde de la isla: a lo largo (arriba y abajo) y en las puntas redondeadas. */
+    private var bordeLado = IntArray(0)
+    private var bordePunta = IntArray(0)
+    /** Mayor altura del agua en el borde durante el último [avanzar] (para sentir el choque de las ondas). */
+    var choqueLado = 0f; private set
+    var choquePunta = 0f; private set
+
     /** Ajusta la malla a [rect] (solo si cambió de verdad). Devuelve true si se rehízo (agua quieta). */
     fun medir(rect: RectF, radio: Float): Boolean {
         val nw = ceil(rect.width() / celda).toInt().coerceAtLeast(4)
@@ -53,6 +60,15 @@ internal class MallaAgua(private val celda: Float) {
             val dy = if (cy < r) r - cy else if (cy > h - r) cy - (h - r) else 0f
             m[y * w + x] = dx * dx + dy * dy <= r * r
         }
+        // Celdas dentro con algún vecino fuera: el borde contra el que chocan las ondas.
+        var nl = 0; var np = 0
+        val lado = IntArray(n); val punta = IntArray(n)
+        for (y in 1 until h - 1) for (x in 1 until w - 1) {
+            val i = y * w + x
+            if (!m[i] || (m[i - 1] && m[i + 1] && m[i - w] && m[i + w])) continue
+            if (x + 0.5f < r || x + 0.5f > w - r) punta[np++] = i else lado[nl++] = i
+        }
+        bordeLado = lado.copyOf(nl); bordePunta = punta.copyOf(np)
         for (k in 0 until MAX_GOTAS) latido[k] = -1
         return true
     }
@@ -105,12 +121,15 @@ internal class MallaAgua(private val celda: Float) {
             }
         }
         val s = a; a = b; b = s
+        for (i in bordeLado) { val v = abs(a[i]); if (v > choqueLado) choqueLado = v }
+        for (i in bordePunta) { val v = abs(a[i]); if (v > choquePunta) choquePunta = v }
     }
 
     /** Avanza la física hasta [t] s y deja en [v] el estado interpolado. */
     fun avanzar(t: Float) {
         val objetivo = t * ritmo
         var hechos = 0
+        choqueLado = 0f; choquePunta = 0f
         while (pasos + 1 <= objetivo && hechos < MAX_PASOS_CUADRO) { inyectar(); paso(); pasos++; hechos++ }
         if (pasos + 1 <= objetivo) pasos = objetivo.toInt() // se atrasó mucho: no intenta alcanzarlo
         val f = (objetivo - pasos).coerceIn(0f, 1f)

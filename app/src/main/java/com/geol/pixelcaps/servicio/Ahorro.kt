@@ -40,7 +40,11 @@ class Ahorro(
             when (i.action) {
                 Intent.ACTION_SCREEN_OFF -> { bloqueada = true; evaluarPantallaCompleta(); poner(PANTALLA_APAGADA, true) }
                 Intent.ACTION_SCREEN_ON -> { bloqueada = km.isKeyguardLocked; evaluarPantallaCompleta(); poner(PANTALLA_APAGADA, false) }
-                Intent.ACTION_USER_PRESENT -> { bloqueada = false; evaluarPantallaCompleta() }
+                Intent.ACTION_USER_PRESENT -> {
+                    bloqueada = false; evaluarPantallaCompleta()
+                    // Al desbloquear: si el lector de notificaciones quedó suelto, se vuelve a unir.
+                    if (!Centro.lectorConectado) ServicioNotificaciones.reconectar(ctx)
+                }
             }
         }
     }

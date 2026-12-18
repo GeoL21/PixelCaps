@@ -26,9 +26,24 @@ object RevisionDoble {
      * de conversación; entonces [id] es el canal padre. Ese canal ignora el ajuste del padre, así
      * que "Arreglar" debe abrir la conversación, no el canal general.
      */
-    class Canal(val app: AppIsla, val paquete: String, val id: String, val nombre: String, val alta: Boolean, val conv: String = "") {
-        val clave get() = "$paquete|$id|$conv"
+    class Canal(
+        val app: AppIsla, val paquete: String, val id: String, val nombre: String, val alta: Boolean, val conv: String = "",
+        /** Última vez que se vio una notificación en este canal (ms). */
+        val visto: Long = System.currentTimeMillis(),
+    ) {
+        /**
+         * Telegram y WhatsApp borran su canal y crean otro con un número nuevo al final cada vez
+         * que se cambia un ajuste (por ejemplo `..._private_b9fad_-47…` → `..._b9fad_50…`). Con la
+         * base sin ese número, el canal nuevo reemplaza al viejo en vez de quedar "doble" para siempre.
+         */
+        val clave get() = "$paquete|${base(id)}|$conv"
     }
+
+    /** ID del canal sin el número de versión del final. */
+    internal fun base(id: String): String = id.replace(Regex("[_-]+-?\\d+$"), "")
+
+    /** Un canal que no da señales en este tiempo probablemente ya no existe: se olvida. */
+    private const val OLVIDAR_MS = 14L * 24 * 60 * 60 * 1000
 
     /** Estado de una app en la lista de revisión. */
     sealed interface Estado {
@@ -67,17 +82,28 @@ object RevisionDoble {
             for (i in 0 until a.length()) {
                 val o = a.optJSONObject(i) ?: continue
                 val app = AppIsla.entries.firstOrNull { it.name == o.optString("app") } ?: continue
-                val c = Canal(app, o.optString("paquete"), o.optString("id"), o.optString("nombre"), o.optBoolean("alta"), o.optString("conv"))
-                destino[c.clave] = c
+                val c = Canal(
+                    app, o.optString("paquete"), o.optString("id"), o.optString("nombre"), o.optBoolean("alta"), o.optString("conv"),
+                    o.optLong("visto", System.currentTimeMillis()),
+                )
+                // Con la clave por base, de dos versiones del mismo canal queda la vista más tarde.
+                val antes = destino[c.clave]
+                if (antes == null || c.visto >= antes.visto) destino[c.clave] = c
             }
         }
         // Versión 2: las conversaciones se guardan con su canal padre + ID de conversación. Lo visto
         // antes (con el ID suelto de la conversación) se descarta y se vuelve a ver con cada notificación.
-        if (p.getInt("version", 1) >= 2) lista("canales", canales)
+        // 2.5.0: lo guardado antes podía ser un canal que la app ya borró (Telegram cambia el número
+        // del canal al tocar un ajuste) y quedaba "doble" para siempre. Se olvida una vez: los canales
+        // se vuelven a aprender de las próximas notificaciones, con su importancia real. (Versión 4:
+        // también se olvida el canal "en la app" de Telegram, que ya no cuenta.)
+        if (p.getInt("version", 1) >= 4) lista("canales", canales)
         // 2.3.0: las llamadas entrantes ya no salen en la isla; su ventana emergente debe quedar
         // encendida (es la que prende la pantalla al timbrar). Se olvida lo visto de llamadas;
         // lo ya "arreglado" sigue en la lista de Stock para poder reactivarlo.
         canales.values.removeAll { it.app == AppIsla.LLAMADAS }
+        val ahora = System.currentTimeMillis()
+        canales.values.removeAll { ahora - it.visto > OLVIDAR_MS }
         lista("cambiados", cambiados)
         fun apps(k: String) = p.getString(k, "")?.split(',')?.mapNotNull { n -> AppIsla.entries.firstOrNull { it.name == n } }.orEmpty()
         ahoraNo.addAll(apps("ahoraNo"))
@@ -86,10 +112,10 @@ object RevisionDoble {
 
     private fun guardar(ctx: Context) {
         fun json(m: Map<String, Canal>) = JSONArray(m.values.map { c ->
-            JSONObject().put("app", c.app.name).put("paquete", c.paquete).put("id", c.id).put("nombre", c.nombre).put("alta", c.alta).put("conv", c.conv)
+            JSONObject().put("app", c.app.name).put("paquete", c.paquete).put("id", c.id).put("nombre", c.nombre).put("alta", c.alta).put("conv", c.conv).put("visto", c.visto)
         }).toString()
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
-            putInt("version", 2)
+            putInt("version", 4)
             putString("canales", json(canales))
             putString("cambiados", json(cambiados))
             putString("ahoraNo", ahoraNo.joinToString(",") { it.name })
@@ -115,7 +141,10 @@ object RevisionDoble {
         val antes = canales[c.clave]
         // Llegó una notificación real: ya no hace falta el "Revisado" provisional.
         val confirma = revisados.remove(app)
-        if (confirma || antes == null || antes.alta != alta || antes.nombre != c.nombre) {
+        // También se guarda si cambió el ID (canal nuevo de la misma base) o pasó un día (para "visto").
+        if (confirma || antes == null || antes.alta != alta || antes.nombre != c.nombre || antes.id != c.id ||
+            c.visto - antes.visto > 24L * 60 * 60 * 1000
+        ) {
             canales[c.clave] = c
             // Arreglado: ya puede volver a avisar si algún día vuelve a salir doble.
             if (!alta && canales.values.none { it.app == app && it.alta }) ahoraNo.remove(app)

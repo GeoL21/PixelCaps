@@ -29,7 +29,7 @@ cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo ne
     Los mensajes y las llamadas de WhatsApp, Telegram y el teléfono no van a la isla.
   - **Todo en la isla**: los mensajes de WhatsApp, Telegram y las apps que agregues llegan a la isla
     con un contador. **Al tocar** (por defecto): la isla avisa en compacto con una animación del color
-    de la app (Pista, Gota de agua, Barrido de brillo, Destello del logo u Onda) y queda con el borde encendido;
+    de la app (Pista, Gota de agua, Relámpagos, Barrido de brillo, Destello del logo u Onda) y queda con el borde encendido;
     un toque abre el mensaje y otro toque lo abre en la app; mantener presionada abre los accesos.
     **Automática**: el mensaje se despliega solo. La llamada entrante la muestra Android (enciende la
     pantalla); la isla muestra la llamada en curso con su tiempo y el botón de colgar. Si la app todavía muestra su

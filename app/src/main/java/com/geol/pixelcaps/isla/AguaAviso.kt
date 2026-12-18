@@ -17,7 +17,7 @@ import android.graphics.Shader
  * interpola entre los dos últimos pasos en cada cuadro: se ve fluida a 120 Hz sin simular de más.
  * Todo se reserva al cambiar de tamaño; en cada cuadro no se crea ningún objeto.
  */
-internal class AguaAviso(private val d: Float) {
+internal class AguaAviso(private val d: Float, private val vibra: VibraAviso) {
     private val malla = MallaAgua(d)
     private var px = IntArray(0)
     private var bmp: Bitmap? = null
@@ -33,6 +33,14 @@ internal class AguaAviso(private val d: Float) {
 
     private var gotasCaidas = 0
     private var k = 1f
+
+    /**
+     * Choques de la última gota contra los lados largos y contra las puntas: desde qué momento
+     * (s) puede llegar su onda. Se vibra cuando el agua del borde de verdad sube (la onda chocó);
+     * con varias gotas, así cada toque espera a la onda de la suya y no salen juntos.
+     */
+    private var desdeLado = Float.MAX_VALUE
+    private var desdePunta = Float.MAX_VALUE
 
     // ---- Tiempos (s), escalados por k ----
     fun caida(i: Int) = (PREVIO + i * ENTRE_GOTAS) * k
@@ -54,6 +62,7 @@ internal class AguaAviso(private val d: Float) {
         }
         malla.reiniciar()
         gotasCaidas = 0
+        desdeLado = Float.MAX_VALUE; desdePunta = Float.MAX_VALUE
     }
 
     /** Avanza la física hasta [t] s y dibuja el agua recortada a la forma (con [alfa] 0..1). */
@@ -66,8 +75,19 @@ internal class AguaAviso(private val d: Float) {
         val bm = bmp ?: return
         val gx = malla.w / 2; val gy = malla.h / 2
         // Gotas que ya tocaba soltar (sobre la cámara, al centro).
-        while (gotasCaidas < GOTAS && t >= caida(gotasCaidas)) { malla.gota(gx, gy); gotasCaidas++ }
+        while (gotasCaidas < GOTAS && t >= caida(gotasCaidas)) {
+            malla.gota(gx, gy); gotasCaidas++
+            // La onda avanza ~ritmo/√2 celdas por segundo: llega primero arriba y abajo, luego a las puntas.
+            val celdasSeg = malla.ritmo * 0.7071f
+            desdeLado = t + (malla.h / 2f - RADIO_HUELLA) / celdasSeg * LLEGADA
+            desdePunta = t + (malla.w / 2f - RADIO_HUELLA) / celdasSeg * LLEGADA
+        }
         malla.avanzar(t)
+        // Las ondas chocan con la isla: un toque suave (solo mientras el agua se ve entera).
+        if (alfa >= 1f) {
+            if (t >= desdeLado && malla.choqueLado > UMBRAL_CHOQUE && vibra.toque()) desdeLado = Float.MAX_VALUE
+            else if (t >= desdePunta && malla.choquePunta > UMBRAL_CHOQUE && vibra.toque()) desdePunta = Float.MAX_VALUE
+        }
         pintar()
         bm.setPixels(px, 0, malla.w, 0, 0, malla.w, malla.h)
         pintura.alpha = (255 * alfa).toInt().coerceIn(0, 255)
@@ -124,5 +144,10 @@ internal class AguaAviso(private val d: Float) {
         /** Tras la última gota, el agua sigue un rato y se desvanece mientras se enciende el borde. */
         const val DESPUES = 2.8f
         const val DESVANECER = 1.2f
+        /** Altura del agua en el borde que cuenta como choque. */
+        const val UMBRAL_CHOQUE = 0.06f
+        /** Radio de la huella de la gota (celdas) y margen para no adelantar el choque (fracción del viaje). */
+        const val RADIO_HUELLA = 3f
+        const val LLEGADA = 0.85f
     }
 }

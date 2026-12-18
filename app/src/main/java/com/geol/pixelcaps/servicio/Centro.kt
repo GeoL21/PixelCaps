@@ -35,6 +35,9 @@ object Centro {
 
     fun desconectarLector() { lector = null }
 
+    /** ¿Está unido el lector de notificaciones? */
+    val lectorConectado get() = lector != null
+
     /** Reconstruye llamadas y temporizadores en curso (sin repetir mensajes viejos). */
     private fun recargar() {
         val l = lector ?: return
@@ -78,6 +81,11 @@ object Centro {
         val app = com.geol.pixelcaps.config.AppIsla.mensajesDe(sbn.packageName) ?: return
         if (app == com.geol.pixelcaps.config.AppIsla.OTRA) return
         if (!a.enIsla(app)) return
+        // Con la app abierta la isla no muestra sus mensajes (y Telegram usa otro canal, "en la app",
+        // con ventana propia): eso nunca sale doble, así que no cuenta.
+        // Lo que llegó con la app abierta sigue sin contar aunque luego se revise de nuevo (al cambiar el Ranking).
+        if (sbn.packageName == paqueteFrente) { conAppAbierta.add(sbn.key); return }
+        if (sbn.key in conAppAbierta) return
         seguro { RevisionDoble.observar(l, app, sbn, ranking) }
     }
 
@@ -101,7 +109,11 @@ object Centro {
         recargar()
     }
 
+    /** Notificaciones de mensajes que llegaron con su app abierta (no cuentan para la revisión doble). */
+    private val conAppAbierta = HashSet<String>()
+
     fun quitada(sbn: StatusBarNotification) {
+        conAppAbierta.remove(sbn.key)
         arbitro?.let { seguro { LectorNotificaciones.quitar(sbn, it) } }
     }
 

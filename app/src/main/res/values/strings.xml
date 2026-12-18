@@ -435,6 +435,8 @@
     <string name="aviso_destello_det">The logo sends out rings; the island stays still</string>
     <string name="aviso_gota">Water drop</string>
     <string name="aviso_gota_det">The island turns to water: drops fall and ripples bounce off the edges</string>
+    <string name="aviso_relampagos">Lightning</string>
+    <string name="aviso_relampagos_det">Bolts in the app\'s color cross the island from wall to wall</string>
     <string name="aviso_onda">Wave</string>
     <string name="aviso_onda_det">Colored rings spread out from the island</string>
     <string name="aviso_velocidad">Animation speed</string>

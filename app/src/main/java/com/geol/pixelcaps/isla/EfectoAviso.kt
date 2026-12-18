@@ -40,7 +40,9 @@ class EfectoAviso(private val vista: View) {
     /** Cuándo empieza a encenderse el borde final. */
     private var inicioBorde = 0f
 
-    private val agua = AguaAviso(d)
+    private val vibra = VibraAviso(vista.context)
+    private val agua = AguaAviso(d, vibra)
+    private val rayos = RayosAviso(d, vibra)
 
     private val reloj = ValueAnimator.ofFloat(0f, 1f).apply {
         interpolator = LinearInterpolator()
@@ -90,6 +92,7 @@ class EfectoAviso(private val vista: View) {
             EstiloAviso.DESTELLO -> { inicioBorde = VECES * 1.6f * k; total = (2 * VECES + 1) * 0.8f * k }
             EstiloAviso.ONDA -> { inicioBorde = VECES * 1.8f * k; total = (2 * VECES + 1) * 0.9f * k }
             EstiloAviso.GOTA -> { agua.reiniciar(color, k); inicioBorde = agua.inicioBorde; total = agua.total }
+            EstiloAviso.RELAMPAGOS -> { rayos.reiniciar(color, k); inicioBorde = rayos.finRayos; total = inicioBorde + 0.45f * k }
         }
         activo = true
         reloj.cancel()
@@ -113,6 +116,7 @@ class EfectoAviso(private val vista: View) {
     fun dibujarDentro(c: Canvas, rect: RectF, radio: Float) {
         if (!activo) return
         if (estilo == EstiloAviso.GOTA) { gota(c, rect, radio); return }
+        if (estilo == EstiloAviso.RELAMPAGOS) { relampagos(c, rect, radio); return }
         if (estilo != EstiloAviso.BARRIDO) return
         // Cada barrido: cruza en 1,2 s × k y espera 0,8 s × k.
         val vez = (t / (2f * k)).toInt()
@@ -143,6 +147,17 @@ class EfectoAviso(private val vista: View) {
         c.restoreToCount(n)
     }
 
+    /** Los relámpagos cruzan por dentro de la isla, recortados a su forma. */
+    private fun relampagos(c: Canvas, rect: RectF, radio: Float) {
+        if (t >= inicioBorde) return
+        recorte.rewind()
+        recorte.addRoundRect(rect, radio, radio, Path.Direction.CW)
+        val n = c.save()
+        c.clipPath(recorte)
+        rayos.dibujar(c, t, rect)
+        c.restoreToCount(n)
+    }
+
     /** Pista, onda, destello y el borde final: por fuera (o encima) de la isla. */
     fun dibujarFuera(c: Canvas, rect: RectF, radio: Float) {
         if (!activo) return
@@ -151,7 +166,7 @@ class EfectoAviso(private val vista: View) {
             EstiloAviso.PISTA -> if (t < VECES * vuelta) pista(c)
             EstiloAviso.ONDA -> anillos(c, 1.8f * k) { f -> onda(c, rect, radio, f) }
             EstiloAviso.DESTELLO -> anillos(c, 1.6f * k) { f -> destello(c, rect, f) }
-            EstiloAviso.BARRIDO, EstiloAviso.GOTA -> Unit
+            EstiloAviso.BARRIDO, EstiloAviso.GOTA, EstiloAviso.RELAMPAGOS -> Unit
         }
         // Borde final: se enciende suave y queda quieto.
         val b = if (total <= inicioBorde) 1f else ((t - inicioBorde) / (total - inicioBorde)).coerceIn(0f, 1f)

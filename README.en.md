@@ -28,7 +28,7 @@ system alerts, in the style of the Dynamic Island: a single shape that morphs wi
     Messages and calls from WhatsApp, Telegram and the phone don't go to the island.
   - **All in the island**: messages from WhatsApp, Telegram and any apps you add arrive in the island
     with a counter. **On tap** (default): the island alerts you in compact form with an animation in the
-    app's color (Track, Water drop, Shine sweep, Logo flash or Wave) and keeps its edge lit; a tap opens the message
+    app's color (Track, Water drop, Lightning, Shine sweep, Logo flash or Wave) and keeps its edge lit; a tap opens the message
     and another tap opens it in the app; touch and hold opens the shortcuts. **Automatic**: the message
     expands by itself. Incoming calls are shown by Android (they wake the screen); the island shows the
     ongoing call with its timer and a hang-up button. If the app still shows its pop-up (double notification), the island

@@ -297,8 +297,13 @@ private fun SeccionAviso(a: Ajustes, cambiar: Cambiar) {
                             selected = elegido,
                             onClick = { cambiar { it.copy(estiloAviso = e) }; pruebaEstilo++ },
                             label = { Text(res.getString(e.nombre)) },
-                            // El activo se vuelve píldora.
+                            // El activo se vuelve píldora y toma el color de acento (se distingue de un vistazo).
                             shape = if (elegido) CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                            colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                                labelColor = c.texto,
+                                selectedContainerColor = c.acento,
+                                selectedLabelColor = c.sobreAcento,
+                            ),
                         )
                     }
                 }

@@ -434,6 +434,8 @@
     <string name="aviso_destello_det">El logo emite anillos; la isla queda quieta</string>
     <string name="aviso_gota">Gota de agua</string>
     <string name="aviso_gota_det">La isla es agua: caen gotas y las ondas rebotan en los bordes</string>
+    <string name="aviso_relampagos">Relámpagos</string>
+    <string name="aviso_relampagos_det">Rayos del color de la app cruzan la isla de pared a pared</string>
     <string name="aviso_onda">Onda</string>
     <string name="aviso_onda_det">Anillos de color salen de la isla</string>
     <string name="aviso_velocidad">Velocidad de la animación</string>

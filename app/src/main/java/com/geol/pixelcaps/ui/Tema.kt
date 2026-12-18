@@ -103,7 +103,10 @@ private fun esquemaBase(ctx: Context, a: Ajustes, oscuro: Boolean): ColorScheme 
  * es variable (eje 'wght' de 1 a 1000), así que no cambia el ancho de las letras.
  */
 /** Escalón extra de grosor de toda la interfaz de ajustes. */
-private const val REFUERZO = 100
+private const val REFUERZO = 130
+
+/** Todo el texto de los ajustes un poco más grande (≈ +1 sp en los tamaños de siempre). */
+private const val ESCALA_TEXTO = 1.06f
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private fun tipografia(assets: android.content.res.AssetManager): Typography {
@@ -148,7 +151,10 @@ fun TemaApp(esquema: ColorScheme, contenido: @Composable () -> Unit) {
     val reducido = com.geol.pixelcaps.movimiento.Movimiento.reducido
     val movimiento = androidx.compose.runtime.remember(reducido) { com.geol.pixelcaps.movimiento.Movimiento.esquema() }
     MaterialTheme(colorScheme = esquema, motionScheme = movimiento, typography = tipo) {
+        val dens = androidx.compose.ui.platform.LocalDensity.current
         CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(dens.density, dens.fontScale * ESCALA_TEXTO),
             LocalColores provides ColoresApp.de(esquema),
             // Efecto liga de iOS en lugar del estiramiento de Android.
             androidx.compose.foundation.LocalOverscrollFactory provides FabricaLiga,

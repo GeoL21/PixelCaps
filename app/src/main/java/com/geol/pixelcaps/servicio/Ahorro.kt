@@ -28,6 +28,9 @@ class Ahorro(
     /** En la pantalla de bloqueo el sistema dice que la barra de estado está oculta (el bloqueo
      *  dibuja la suya), así que ahí no se aplica la regla de pantalla completa. */
     private var bloqueada = false
+        set(v) { field = v; alCambiarBloqueo?.invoke(v) }
+    /** Pantalla bloqueada o no (apagada cuenta como bloqueada). */
+    var alCambiarBloqueo: ((Boolean) -> Unit)? = null
     private val esJuego = HashMap<String, Boolean>()
 
     val suspendida get() = motivos != 0
@@ -38,9 +41,10 @@ class Ahorro(
     private val receptor = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             when (i.action) {
-                Intent.ACTION_SCREEN_OFF -> { bloqueada = true; evaluarPantallaCompleta(); poner(PANTALLA_APAGADA, true) }
-                Intent.ACTION_SCREEN_ON -> { bloqueada = km.isKeyguardLocked; evaluarPantallaCompleta(); poner(PANTALLA_APAGADA, false) }
+                Intent.ACTION_SCREEN_OFF -> { terminarGracia(); bloqueada = true; evaluarPantallaCompleta(); poner(PANTALLA_APAGADA, true) }
+                Intent.ACTION_SCREEN_ON -> { if (!km.isKeyguardLocked) empezarGracia(); bloqueada = km.isKeyguardLocked; evaluarPantallaCompleta(); poner(PANTALLA_APAGADA, false) }
                 Intent.ACTION_USER_PRESENT -> {
+                    empezarGracia()
                     bloqueada = false; evaluarPantallaCompleta()
                     // Al desbloquear: si el lector de notificaciones quedó suelto, se vuelve a unir.
                     if (!Centro.lectorConectado) ServicioNotificaciones.reconectar(ctx)
@@ -48,6 +52,28 @@ class Ahorro(
             }
         }
     }
+
+    /**
+     * Recién desbloqueado: el bloqueo deja dicho que no hay barra de estado y tarda en corregirse.
+     * Durante este momento no se toma como pantalla completa (si no, la isla se escondía 1 o 2 s y se
+     * perdía el primer toque en la cámara). Al terminar se mira de nuevo si hay barra.
+     */
+    private var recienDesbloqueada = false
+    /** Pide mirar otra vez si está la barra de estado. */
+    var alRevisarBarra: (() -> Unit)? = null
+    private val finGracia = Runnable {
+        recienDesbloqueada = false
+        barraVisible = true // si de verdad no está, la revisión lo confirma enseguida
+        alRevisarBarra?.invoke()
+    }
+
+    private fun empezarGracia() {
+        recienDesbloqueada = true
+        manejador.removeCallbacks(finGracia)
+        manejador.postDelayed(finGracia, GRACIA_MS)
+    }
+
+    private fun terminarGracia() { recienDesbloqueada = false; manejador.removeCallbacks(finGracia) }
 
     /** Al volver la barra de estado se espera un momento: si fue solo un deslizamiento para
      *  ver las barras en un video, la isla no aparece y desaparece de golpe. */
@@ -67,6 +93,7 @@ class Ahorro(
     fun detener() {
         runCatching { ctx.unregisterReceiver(receptor) }
         manejador.removeCallbacks(volverDePantallaCompleta)
+        terminarGracia()
     }
 
     private var aplicandoAcceso = false
@@ -85,7 +112,7 @@ class Ahorro(
     private fun evaluarPantallaCompleta() {
         manejador.removeCallbacks(volverDePantallaCompleta)
         // Mientras PixelCaps aplica un acceso, el panel de Android esconde la barra: no es pantalla completa.
-        val completa = !barraVisible && !bloqueada && !aplicandoAcceso
+        val completa = !barraVisible && !bloqueada && !aplicandoAcceso && !recienDesbloqueada
         if (completa) poner(PANTALLA_COMPLETA, true)
         else if (motivos and PANTALLA_COMPLETA != 0) {
             // En el bloqueo se quita al momento; si la barra volvió dentro de una app (por
@@ -154,5 +181,7 @@ class Ahorro(
         const val HORIZONTAL = 16
         const val USUARIO = 32
         const val ESPERA_BARRAS = 700L
+        /** Lo que tarda la animación de desbloqueo en dejar la barra de estado en su sitio. */
+        const val GRACIA_MS = 1000L
     }
 }

@@ -478,4 +478,19 @@
     <string name="tam_listo">Listo</string>
     <string name="tam_guardado">Tamaño guardado</string>
     <string name="tam_restablecida">%1$s restablecida</string>
+    <string name="msj_junto_ahora">· %1$s</string>
+    <string name="msj_cerrar">Cerrar</string>
+    <string name="desactivado">Desactivado</string>
+    <string name="accesos_usar">Usar accesos</string>
+    <string name="accesos_usar_si">Tocar la cámara abre los accesos</string>
+    <string name="accesos_usar_no">Tocar la cámara no hace nada</string>
+    <string name="carrusel_usar">Usar carrusel</string>
+    <string name="carrusel_usar_si">Deslizar ← → sobre la cámara</string>
+    <string name="carrusel_usar_no">Deslizar ← → no hace nada</string>
+    <string name="notif_cierre">Cerrar mensajes</string>
+    <string name="notif_cierre_manual">Manual</string>
+    <string name="notif_cierre_auto">Automático</string>
+    <string name="notif_cierre_manual_det">El mensaje se queda abierto hasta que toques la X, abras el chat o toques fuera de la isla</string>
+    <string name="notif_cierre_auto_det">El mensaje se cierra solo a los pocos segundos</string>
+    <string name="aviso_gestos_det_sin">Toque: abre el mensaje. El borde queda encendido hasta que abras el mensaje</string>
 </resources>

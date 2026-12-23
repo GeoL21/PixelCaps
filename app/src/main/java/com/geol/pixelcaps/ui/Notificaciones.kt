@@ -35,6 +35,7 @@ import com.geol.pixelcaps.config.AppIsla
 import com.geol.pixelcaps.config.ModoNotificaciones
 import com.geol.pixelcaps.config.ModoExpansion
 import com.geol.pixelcaps.config.EstiloAviso
+import com.geol.pixelcaps.config.CierreMensajes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -275,6 +276,16 @@ private fun SeccionAviso(a: Ajustes, cambiar: Cambiar) {
             listOf(ModoExpansion.AL_TOCAR to res.getString(R.string.notif_exp_tocar), ModoExpansion.AUTOMATICA to res.getString(R.string.notif_exp_auto)),
             a.modoExpansion,
         ) { m -> cambiar { it.copy(modoExpansion = m) } }
+        val manual = a.cierreMensajes == CierreMensajes.MANUAL
+        Fila(
+            res.getString(R.string.notif_cierre),
+            res.getString(if (manual) R.string.notif_cierre_manual_det else R.string.notif_cierre_auto_det),
+            icono = R.drawable.tb_x,
+        )
+        Segmentado(
+            listOf(CierreMensajes.MANUAL to res.getString(R.string.notif_cierre_manual), CierreMensajes.AUTOMATICO to res.getString(R.string.notif_cierre_auto)),
+            a.cierreMensajes,
+        ) { m -> cambiar { it.copy(cierreMensajes = m) } }
     }
     if (!alTocar) return
     Spacer(Modifier.height(12.dp))
@@ -314,7 +325,7 @@ private fun SeccionAviso(a: Ajustes, cambiar: Cambiar) {
                 { res.getString(nombres[(it.toInt() - 1).coerceIn(0, 4)]) },
             ) { v -> cambiar { it.copy(velocidadAviso = v.toInt()) } }
         }
-        Fila(res.getString(R.string.aviso_gestos), res.getString(R.string.aviso_gestos_det), icono = R.drawable.tb_hand_click)
+        Fila(res.getString(R.string.aviso_gestos), res.getString(if (a.usarAccesos) R.string.aviso_gestos_det else R.string.aviso_gestos_det_sin), icono = R.drawable.tb_hand_click)
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(res.getString(R.string.aviso_probar), color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             Text(res.getString(R.string.aviso_probar_det), color = c.texto2, fontSize = 14.sp)

@@ -19,10 +19,10 @@ system alerts, in the style of the Dynamic Island: a single shape that morphs wi
 - **Quick shortcuts**: tap the camera while the island is at rest and it expands with brightness,
   volume and up to 4 buttons of your choice: Wi‑Fi, mobile data, Wallet (NFC for 5 minutes), a flashlight
   with intensity, Bluetooth (hold it to see what's connected and its battery), location and airplane mode.
-  Choose and order them in Settings.
+  Choose and order them in Settings, or turn them off with one switch.
 - **Info carousel**: swipe ← → over the camera to glance at your next alarm, next event, battery,
   steps today, mobile data used today, screen time, Bluetooth devices, network and storage. A tap shows
-  the details. You choose which ones and in what order; music and calls join on their own while active.
+  the details. You choose which ones and in what order (or turn it off); music and calls join on their own while active.
 - **Notification mode** (Settings → Notifications):
   - **Stock** (default): every app shows its own notification, as if there were no island.
     Messages and calls from WhatsApp, Telegram and the phone don't go to the island.
@@ -30,7 +30,8 @@ system alerts, in the style of the Dynamic Island: a single shape that morphs wi
     with a counter. **On tap** (default): the island alerts you in compact form with an animation in the
     app's color (Track, Water drop, Lightning, Shine sweep, Logo flash or Wave) and keeps its edge lit; a tap opens the message
     and another tap opens it in the app; touch and hold opens the shortcuts. **Automatic**: the message
-    expands by itself. Incoming calls are shown by Android (they wake the screen); the island shows the
+    expands by itself. An open message stays until you close it with the X, open the chat or tap outside the
+    island; it can also close by itself if you prefer. Incoming calls are shown by Android (they wake the screen); the island shows the
     ongoing call with its timer and a hang-up button. If the app still shows its pop-up (double notification), the island
     takes you to the exact setting to turn it off. If PixelCaps turns off, a notification warns you
     so you don't miss anything.

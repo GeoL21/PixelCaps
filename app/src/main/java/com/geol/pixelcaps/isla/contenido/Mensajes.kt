@@ -232,8 +232,8 @@ sealed interface Resultado {
 }
 
 /**
- * Isla expandida (ancho de pantalla − 16 dp, radio de la isla): avatar, nombre, "+N más", texto
- * en 2 líneas, "ahora" y los botones "Responder" y "Marcar como leído".
+ * Isla expandida (ancho elegido): avatar, nombre, "ahora", "+N más" y texto en 2 líneas. Con el
+ * cierre manual, además la X a la derecha. Un toque en el resto abre el chat.
  */
 class TarjetaMensaje(
     private val ctx: Context,
@@ -242,35 +242,71 @@ class TarjetaMensaje(
     private val alLeer: () -> Unit,
     private val alAbrirChat: (Mensaje) -> Unit,
     private val alCerrar: () -> Unit,
+    /** La X: cierra solo la conversación que se ve. */
+    private val alEquis: (Mensaje) -> Unit,
 ) : Contenido() {
     private val margen = ctx.dp(BordesIsla.MARGEN_INTERIOR_DP)
     private val avatar = Avatar(ctx)
     private val nombre = textoMsj(ctx, 16f, ColMsj.BLANCO, 700)
     private val mas = textoMsj(ctx, 13f, ColMsj.MAS, 500)
-    private val texto = textoMsj(ctx, 14f, ColMsj.TEXTO2, 500, lineas = 2).apply { setLineSpacing(0f, 1.15f) }
+    private val texto = textoMsj(ctx, 14f, ColMsj.TEXTO2, 500, lineas = 2).apply {
+        setLineSpacing(0f, 1.15f)
+        maxLines = 2 // de verdad 2, con "…" (textoMsj lo pierde al fijar isSingleLine después)
+    }
     private val altoArriba = altoEncabezado(ctx, avatar, nombre, texto)
     // Sin botones (2.3.0): un toque en cualquier parte abre el chat en la app.
-    private val disp = geo.notificacion(geo.despejeCamara + altoArriba + ctx.px(14f))
+    private val disp = geo.notificacion(geo.despejeMensaje + altoArriba + ctx.px(14f))
     override val forma = Forma(disp.ancho, disp.alto)
     override fun disposicion(g: Geometria): Disposicion = disp
 
     private val ahora = textoMsj(ctx, 13f, ColMsj.HORA, 500).apply { text = ctx.getString(R.string.msj_ahora) }
-
-    private val mensaje = columna(ctx).apply {
-        addView(fila(ctx).apply {
-            gravity = Gravity.TOP
-            addView(avatar.vista, LinearLayout.LayoutParams(avatar.medida, avatar.medida))
-            addView(columna(ctx).apply {
-                setPadding(ctx.dp(12f), ctx.dp(1f), ctx.dp(8f), 0)
-                addView(fila(ctx).apply {
-                    addView(nombre, LinearLayout.LayoutParams(-2, -2).apply { weight = 0f })
-                    addView(mas, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ctx.dp(6f) })
-                })
-                addView(texto, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(3f) })
-            }, pesoUno())
-            addView(ahora)
-        }, LinearLayout.LayoutParams(-1, altoArriba))
+    /** Cierre manual: "· ahora" al lado del nombre (a la derecha va la X). */
+    private val ahoraJunto = textoMsj(ctx, 13f, ColMsj.HORA, 500).apply { text = ctx.getString(R.string.msj_junto_ahora, ctx.getString(R.string.msj_ahora)) }
+    /** Cierre manual: X redonda que cierra solo esta conversación. */
+    private val equis = ImageView(ctx).apply {
+        setImageResource(R.drawable.tb_x)
+        imageTintList = ColorStateList.valueOf(ColMsj.BLANCO)
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ColMsj.GRIS) }
+        val p = ctx.dp(12f); setPadding(p, p, p, p)
+        contentDescription = ctx.getString(R.string.msj_cerrar)
     }
+
+    /** Nombre, "· ahora", "+N más" y el texto. */
+    private val bloque = columna(ctx).apply {
+        setPadding(ctx.dp(12f), 0, ctx.dp(8f), 0)
+        // El nombre es el único con peso: si no cabe todo, solo él se acorta (con "…").
+        addView(fila(ctx).apply {
+            addView(nombre, LinearLayout.LayoutParams(-2, -2, 1f))
+            addView(ahoraJunto, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ctx.dp(5f) })
+            addView(mas, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ctx.dp(6f) })
+        }, LinearLayout.LayoutParams(-2, -2))
+        addView(texto, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(3f) })
+    }
+
+    /**
+     * El bloque de texto manda: empieza arriba, justo debajo de la cámara, y el avatar y la X (que
+     * van a los lados de la cámara) se centran con él, aunque para eso suban por encima.
+     */
+    private val mensaje = object : LinearLayout(ctx) {
+        private val circuloAvatar = ctx.dp(46f)
+        override fun onLayout(cambio: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            super.onLayout(cambio, l, t, r, b)
+            val centro = bloque.top + bloque.height / 2
+            avatar.vista.offsetTopAndBottom(centro - circuloAvatar / 2 - avatar.vista.top)
+            if (equis.visibility != View.GONE) equis.offsetTopAndBottom(centro - equis.height / 2 - equis.top)
+        }
+    }.apply {
+        gravity = Gravity.TOP
+        clipChildren = false
+        clipToPadding = false
+        addView(avatar.vista, LinearLayout.LayoutParams(avatar.medida, avatar.medida))
+        addView(bloque, pesoUno())
+        addView(ahora)
+        addView(equis, LinearLayout.LayoutParams(ctx.dp(44f), ctx.dp(44f)))
+    }
+
+    /** Ancho de la fila del nombre con la X a la derecha. */
+    private val anchoFila = disp.ancho - 2 * margen - avatar.medida - ctx.dp(12f) - ctx.dp(8f) - ctx.dp(44f)
 
     // "Enviado a X" (círculo verde con check) o "No se pudo enviar" con "Abrir chat".
     private val circulo = ImageView(ctx).apply {
@@ -295,8 +331,10 @@ class TarjetaMensaje(
     }
 
     override val vista: View = FrameLayout(ctx).apply {
-        setPadding(margen, geo.despejeCamara.toInt(), margen, ctx.dp(14f))
-        addView(mensaje, FrameLayout.LayoutParams(-1, -2))
+        setPadding(margen, geo.despejeMensaje.toInt(), margen, ctx.dp(14f))
+        clipChildren = false
+        clipToPadding = false
+        addView(mensaje, FrameLayout.LayoutParams(-1, altoArriba))
         addView(resultado, FrameLayout.LayoutParams(-1, -1))
     }
 
@@ -311,6 +349,12 @@ class TarjetaMensaje(
         mas.text = if (m.lista.size > 1) ctx.getString(R.string.msj_mas, m.lista.size - 1) else ""
         mas.visibility = if (m.lista.size > 1) View.VISIBLE else View.GONE
         texto.text = u.texto
+        val manual = com.geol.pixelcaps.config.Config.actual.cierreMensajes == com.geol.pixelcaps.config.CierreMensajes.MANUAL
+        equis.isVisible = manual; ahora.isVisible = !manual
+        // Con letra muy grande o la tarjeta angosta, "· ahora" cede su lugar para que el nombre se lea.
+        val restoFila = anchoFila - ahoraJunto.paint.measureText(ahoraJunto.text.toString()) - ctx.dp(5f) -
+            (if (mas.isVisible) mas.paint.measureText(mas.text.toString()) + ctx.dp(6f) else 0f)
+        ahoraJunto.isVisible = manual && restoFila >= minOf(nombre.paint.measureText(u.quien), ctx.px(60f))
         mensaje.visibility = View.VISIBLE; resultado.visibility = View.GONE
     }
 
@@ -337,7 +381,7 @@ class TarjetaMensaje(
     override fun aplicar(r: Recursos) {
         super.aplicar(r)
         nombre.typeface = Typeface.create(r.tipoPrincipal, 700, false)
-        for (t in listOf(texto, mas, ahora, textoResultado, abrirChat)) t.typeface = Typeface.create(r.tipoPrincipal, 500, false)
+        for (t in listOf(texto, mas, ahora, ahoraJunto, textoResultado, abrirChat)) t.typeface = Typeface.create(r.tipoPrincipal, 500, false)
     }
 
     override fun tocar(x: Float, y: Float) {
@@ -346,6 +390,7 @@ class TarjetaMensaje(
         when {
             f != null && abrirChat.isVisible && dentro(abrirChat, vista, x, y, extra) -> alAbrirChat(f)
             resultado.isVisible -> alCerrar()
+            equis.isVisible && dentro(equis, vista, x, y, extra) -> actual?.let(alEquis)
             // Toque en cualquier lugar de la tarjeta: abre el chat en la app (como la notificación).
             else -> actual?.takeIf { it.abrir != null }?.let(alAbrirChat) ?: alCerrar()
         }

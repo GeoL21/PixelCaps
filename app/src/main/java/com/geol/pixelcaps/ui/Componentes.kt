@@ -61,6 +61,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.sp
 import com.geol.pixelcaps.isla.barras.EstiloBarra
 import com.geol.pixelcaps.isla.barras.PintorBarra
@@ -213,6 +215,37 @@ fun Interruptor(valor: Boolean, alCambiar: (Boolean) -> Unit) =
 @Composable
 fun FilaInterruptor(titulo: String, detalle: String? = null, valor: Boolean, @DrawableRes icono: Int? = null, alCambiar: (Boolean) -> Unit) =
     Fila(titulo, detalle, alPulsar = { alCambiar(!valor) }, icono = icono, derecha = { Interruptor(valor, alCambiar) })
+
+/** Interruptor principal de una pantalla ("Usar accesos"): píldora grande, como "Usar PixelCaps". */
+@Composable
+fun FilaPrincipal(titulo: String, detalle: String, valor: Boolean, alCambiar: (Boolean) -> Unit) {
+    val esq = androidx.compose.material3.MaterialTheme.colorScheme
+    val fuente = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Row(
+        Modifier.padding(top = 4.dp, bottom = 12.dp).escalaAlTocar(fuente).fillMaxWidth().clip(RoundedCornerShape(50))
+            .background(esq.primaryContainer)
+            .clickable(fuente, androidx.compose.foundation.LocalIndication.current) { alCambiar(!valor) }
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(titulo, color = esq.onPrimaryContainer, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            Text(detalle, color = esq.onPrimaryContainer, fontSize = 14.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Interruptor(valor, alCambiar)
+    }
+}
+
+/** Lo que depende de un interruptor principal: apagado se ve atenuado y no se puede tocar (sí desplazar). */
+@Composable
+fun SegunInterruptor(encendido: Boolean, contenido: @Composable () -> Unit) {
+    Box {
+        Column(if (encendido) Modifier else Modifier.graphicsLayer { alpha = 0.4f }.clearAndSetSemantics { }) { contenido() }
+        // Encima de todo: se queda con los toques.
+        if (!encendido) Box(Modifier.matchParentSize().pointerInput(Unit) { })
+    }
+}
 
 @Composable
 fun Muestra(color: Int, tam: Int = 28) {

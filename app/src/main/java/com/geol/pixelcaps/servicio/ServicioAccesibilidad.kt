@@ -82,8 +82,6 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         com.geol.pixelcaps.movimiento.Movimiento.leerReducido(this)
         super.onServiceConnected()
         Log.i(TAG, "Servicio de accesibilidad conectado (${System.identityHashCode(this)})")
-        // Las alarmas se borran al reiniciar: la de los pasos de medianoche se vuelve a poner aquí.
-        Pasos.programar(this)
         // La configuración se lee una vez al arrancar y luego solo cuando cambia (Flow).
         alcance.launch {
             Almacen.flujo(this@ServicioAccesibilidad).collect { a ->
@@ -96,6 +94,8 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     private fun crear(a: Ajustes) {
         ultimaHuella = Recursos.huellaDelFondo(this)
         Config.actual = a
+        // Las alarmas se borran al reiniciar: la de los pasos de medianoche se vuelve a poner aquí.
+        Pasos.programar(this)
         val v = VentanaIsla(this)
         v.agregar()
         ventana = v
@@ -124,6 +124,8 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
             if (!s) revisarFrente()
             if (!s && Pendientes.nfc) apagarNfc()
         }
+        ah.alRevisarBarra = { revisarBarra() }
+        ah.alCambiarBloqueo = { p.bloqueada = it }
         ah.alCambiarLlamadas = { p.soloLlamadas = it }
         ahorro = ah
         ultimaHorizontal = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -142,6 +144,7 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         // Los mensajes no se apagan en "Estados": los gobierna el modo de notificaciones.
         arbitro?.apply { orden = a.orden; habilitados = a.habilitados + com.geol.pixelcaps.estado.TipoEstado.MENSAJES }
         if (!primera && (a.modoNotificaciones != antes.modoNotificaciones || a.appsIsla != antes.appsIsla)) { Centro.cambioModo(); AvisoSeguridad.revisar(this) }
+        if (!primera && Pasos.enUso(a) != Pasos.enUso(antes)) Pasos.programar(this)
         ahorro?.apagadaPorUsuario(!a.activa)
         val geo = if (primera || a.cambiaGeometria(antes)) Geometria.medir(this, a) else null
         presentador?.aplicar(r, geo)
@@ -325,6 +328,9 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
         if (clave == null) com.geol.pixelcaps.estado.Bandeja.vaciar(a) else com.geol.pixelcaps.estado.Bandeja.quitarConversacion(clave, a)
     }
 
+    override fun tecladoAbierto(): Boolean =
+        runCatching { windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } }.getOrDefault(false)
+
     override fun abrirApp(paquete: String) {
         val i = packageManager.getLaunchIntentForPackage(paquete) ?: return
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
@@ -429,6 +435,16 @@ class ServicioAccesibilidad : AccessibilityService(), Acciones {
     fun probarAvisoExtra(paquete: String) {
         val a = arbitro ?: return
         com.geol.pixelcaps.estado.Bandeja.agregar(listOf(Ejemplos.mensajeExtra(this, paquete)), a)
+    }
+
+    /** Conversación simulada (solo desde el receptor de pruebas): abrirla abre los Ajustes del teléfono. */
+    internal fun pruebaChat(dato: String) {
+        val a = arbitro ?: return
+        val (quien, texto) = dato.split("|", limit = 2).let { it[0] to it.getOrElse(1) { "Hola" } }
+        val abrir = PendingIntent.getActivity(this, 77, Intent(android.provider.Settings.ACTION_SETTINGS), PendingIntent.FLAG_IMMUTABLE)
+        com.geol.pixelcaps.estado.Bandeja.agregar(listOf(com.geol.pixelcaps.estado.Mensaje(
+            "prueba.$quien", "com.whatsapp", com.geol.pixelcaps.config.AppIsla.WHATSAPP, quien, texto, null, null, null, abrir, emptyList(),
+        )), a)
     }
 
     internal fun probar(estado: String) {

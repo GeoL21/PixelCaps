@@ -56,6 +56,8 @@ class Geometria(
      * por el agujero). Distancia desde el borde superior de la isla.
      */
     val despejeCamara = (camaraY + diametroCamara / 2f) - arriba + dp(8f)
+    /** Solo la tarjeta del mensaje: el nombre empieza 2 dp debajo de la cámara (más arriba que las demás). */
+    val despejeMensaje = (camaraY + diametroCamara / 2f) - arriba + dp(2f)
     /** Espacio libre a cada lado de la cámara en las píldoras. */
     val huecoCamara = if (horizontal) dp(10f) else diametroCamara + dp(10f)
 

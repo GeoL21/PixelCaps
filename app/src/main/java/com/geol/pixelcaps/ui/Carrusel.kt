@@ -66,6 +66,16 @@ private fun explicacionDe(d: Dato) = when (d) {
 @Composable
 fun PantallaCarrusel(a: Ajustes, cambiar: Cambiar, revision: Int) {
     val res = androidx.compose.ui.platform.LocalResources.current
+    FilaPrincipal(
+        res.getString(R.string.carrusel_usar),
+        res.getString(if (a.usarCarrusel) R.string.carrusel_usar_si else R.string.carrusel_usar_no), a.usarCarrusel,
+    ) { si -> cambiar { it.copy(usarCarrusel = si) } }
+    SegunInterruptor(a.usarCarrusel) { ContenidoCarruselAjustes(a, cambiar, revision) }
+}
+
+@Composable
+private fun ContenidoCarruselAjustes(a: Ajustes, cambiar: Cambiar, revision: Int) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     val ctx = LocalContext.current
     // Encendido de verdad = elegido y con su permiso (sin permiso se ve apagado y no sale en la isla).
@@ -203,7 +213,10 @@ private fun VistaPreviaCarrusel(a: Ajustes, revision: Int) {
     // Ajustes nuevos: se aplican y el recorrido vuelve a empezar por el n.º 1.
     LaunchedEffect(a, presentador, revision) {
         val p = presentador ?: return@LaunchedEffect
+        // Carrusel apagado: no se lee ningún dato ni avanza el recorrido.
+        if (!a.usarCarrusel) p.cerrarCarrusel()
         p.aplicar(Recursos(ctx, a), Geometria.medir(ctx, a))
+        if (!a.usarCarrusel) return@LaunchedEffect
         var i = 0
         while (true) {
             delay(if (i == 0) 350L else 1800L)

@@ -479,4 +479,19 @@
     <string name="tam_listo">Done</string>
     <string name="tam_guardado">Size saved</string>
     <string name="tam_restablecida">%1$s reset</string>
+    <string name="msj_junto_ahora">· %1$s</string>
+    <string name="msj_cerrar">Close</string>
+    <string name="desactivado">Off</string>
+    <string name="accesos_usar">Use shortcuts</string>
+    <string name="accesos_usar_si">Tapping the camera opens the shortcuts</string>
+    <string name="accesos_usar_no">Tapping the camera does nothing</string>
+    <string name="carrusel_usar">Use carousel</string>
+    <string name="carrusel_usar_si">Swipe ← → over the camera</string>
+    <string name="carrusel_usar_no">Swiping ← → does nothing</string>
+    <string name="notif_cierre">Close messages</string>
+    <string name="notif_cierre_manual">Manual</string>
+    <string name="notif_cierre_auto">Automatic</string>
+    <string name="notif_cierre_manual_det">The message stays open until you tap the X, open the chat or tap outside the island</string>
+    <string name="notif_cierre_auto_det">The message closes by itself after a few seconds</string>
+    <string name="aviso_gestos_det_sin">Tap: opens the message. The edge stays lit until you open the message</string>
 </resources>

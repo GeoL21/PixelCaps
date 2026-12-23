@@ -316,9 +316,9 @@ private fun Inicio(
             FilaNavegar(res.getString(R.string.sec_tiempos), res.getString(R.string.inicio_tiempos_detalle, segundos(a.avisosMs.toFloat())), R.drawable.tb_clock) { ir(Seccion.TIEMPOS) }
             FilaNavegar(res.getString(R.string.sec_prioridad), res.getString(R.string.inicio_prioridad_detalle, res.getString(a.orden.first().nombre)), R.drawable.tb_arrows_sort) { ir(Seccion.PRIORIDAD) }
             val nAccesos = a.accesosActivos.size
-            FilaNavegar(res.getString(R.string.sec_accesos), res.getQuantityString(R.plurals.estados_activos, nAccesos, nAccesos), R.drawable.tb_adjustments_horizontal) { ir(Seccion.ACCESOS) }
+            FilaNavegar(res.getString(R.string.sec_accesos), if (!a.usarAccesos) res.getString(R.string.desactivado) else res.getQuantityString(R.plurals.estados_activos, nAccesos, nAccesos), R.drawable.tb_adjustments_horizontal) { ir(Seccion.ACCESOS) }
             val nDatos = remember(a.datosActivos, revision) { a.datosActivos.count { com.geol.pixelcaps.config.PermisosDatos.listo(ctx, it) } }
-            FilaNavegar(res.getString(R.string.sec_carrusel), res.getQuantityString(R.plurals.carrusel_datos, nDatos, nDatos), R.drawable.tb_carousel_horizontal) { ir(Seccion.CARRUSEL) }
+            FilaNavegar(res.getString(R.string.sec_carrusel), if (!a.usarCarrusel) res.getString(R.string.desactivado) else res.getQuantityString(R.plurals.carrusel_datos, nDatos, nDatos), R.drawable.tb_carousel_horizontal) { ir(Seccion.CARRUSEL) }
             FilaNavegar(
                 res.getString(R.string.sec_notificaciones),
                 res.getString(if (a.modoNotificaciones == com.geol.pixelcaps.config.ModoNotificaciones.ISLA) R.string.notif_modo_isla else R.string.notif_modo_stock),

@@ -42,6 +42,15 @@ object RevisionDoble {
     /** ID del canal sin el número de versión del final. */
     internal fun base(id: String): String = id.replace(Regex("[_-]+-?\\d+$"), "")
 
+    /**
+     * Canal que Telegram usa solo con Telegram abierto ("Por defecto en la app", `..._ia_...`). La isla
+     * no muestra esos mensajes, así que nunca salen doble.
+     */
+    private fun soloAppAbierta(id: String) = "_ia_" in id
+
+    /** Apps cuyo último mensaje llegó por un canal que sale doble (solo en memoria). */
+    private val ultimoDoble = HashSet<AppIsla>()
+
     /** Un canal que no da señales en este tiempo probablemente ya no existe: se olvida. */
     private const val OLVIDAR_MS = 14L * 24 * 60 * 60 * 1000
 
@@ -102,6 +111,7 @@ object RevisionDoble {
         // encendida (es la que prende la pantalla al timbrar). Se olvida lo visto de llamadas;
         // lo ya "arreglado" sigue en la lista de Stock para poder reactivarlo.
         canales.values.removeAll { it.app == AppIsla.LLAMADAS }
+        canales.values.removeAll { soloAppAbierta(it.id) }
         val ahora = System.currentTimeMillis()
         canales.values.removeAll { ahora - it.visto > OLVIDAR_MS }
         lista("cambiados", cambiados)
@@ -128,17 +138,21 @@ object RevisionDoble {
      * Mira el canal de [sbn] (de [app]) en el Ranking. Devuelve true si sale doble (importancia alta).
      * También se llama cuando cambia el Ranking (por ejemplo, al volver de "Arreglar").
      */
-    fun observar(ctx: Context, app: AppIsla, sbn: StatusBarNotification, ranking: NotificationListenerService.RankingMap?): Boolean {
+    fun observar(ctx: Context, app: AppIsla, sbn: StatusBarNotification, ranking: NotificationListenerService.RankingMap?, nueva: Boolean = false): Boolean {
         cargar(ctx)
         val r = NotificationListenerService.Ranking()
         if (ranking == null || !ranking.getRanking(sbn.key, r)) return doble(ctx, app)
         val ch = r.channel ?: return doble(ctx, app)
+        if (soloAppAbierta(ch.id)) { if (nueva) ultimoDoble.remove(app); return false }
         val alta = ch.importance >= NotificationManager.IMPORTANCE_HIGH
+        if (nueva) { if (alta) ultimoDoble.add(app) else ultimoDoble.remove(app) }
         val conv = ch.conversationId
         val c = if (conv != null && ch.parentChannelId != null) {
             Canal(app, sbn.packageName, ch.parentChannelId!!, ch.name?.toString() ?: ch.id, alta, conv)
         } else Canal(app, sbn.packageName, ch.id, ch.name?.toString() ?: ch.id, alta)
         val antes = canales[c.clave]
+        // Al revisar la cortina solo se ponen al día los canales ya conocidos (vistos con un mensaje de la isla).
+        if (!nueva && antes == null) return alta
         // Llegó una notificación real: ya no hace falta el "Revisado" provisional.
         val confirma = revisados.remove(app)
         // También se guarda si cambió el ID (canal nuevo de la misma base) o pasó un día (para "visto").
@@ -159,8 +173,11 @@ object RevisionDoble {
         return canales.values.any { it.app == app && it.alta }
     }
 
-    /** ¿Hay que mostrar el aviso en la isla? (doble y sin "Ahora no"). */
-    fun avisar(ctx: Context, app: AppIsla): Boolean = doble(ctx, app) && app !in ahoraNo
+    /**
+     * ¿Hay que mostrar el aviso en la isla? Solo si el mensaje que acaba de llegar salió doble (no
+     * por lo guardado de otro canal) y sin "Ahora no".
+     */
+    fun avisar(ctx: Context, app: AppIsla): Boolean = app in ultimoDoble && doble(ctx, app) && app !in ahoraNo
 
     fun ahoraNo(ctx: Context, app: AppIsla) {
         cargar(ctx)
@@ -190,6 +207,9 @@ object RevisionDoble {
         // Canal desconocido: se recuerda la app entera (id vacío) para la lista de Stock.
         val cambio = c ?: Canal(app, paquete, "", "", false)
         cambiados[cambio.clave] = cambio
+        // Se da por arreglado: si sigue saliendo doble, el próximo mensaje de ese canal lo vuelve a marcar.
+        if (c != null) canales[c.clave] = Canal(c.app, c.paquete, c.id, c.nombre, false, c.conv)
+        ultimoDoble.remove(app)
         revisados.add(app)
         guardar(ctx)
         abrirCanal(ctx, paquete, c?.id, c?.conv)

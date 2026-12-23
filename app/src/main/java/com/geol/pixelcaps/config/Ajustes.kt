@@ -111,6 +111,8 @@ data class Ajustes(
     val appsExtra: Set<String> = emptySet(),
     /** Al llegar un mensaje: la isla avisa en compacto (al tocar) o se despliega sola. */
     val modoExpansion: ModoExpansion = ModoExpansion.AL_TOCAR,
+    /** Cómo se cierra el mensaje abierto. */
+    val cierreMensajes: CierreMensajes = CierreMensajes.MANUAL,
     /** Animación de aviso en la compacta (modo "Al tocar"). */
     val animacionAviso: Boolean = true,
     val estiloAviso: EstiloAviso = EstiloAviso.PISTA,
@@ -127,6 +129,8 @@ data class Ajustes(
     /** Solo en la APK de prueba (por adb): pinta la zona de toque en rojo. */
     val mostrarAreaToque: Boolean = false,
     // Accesos de la isla expandida
+    /** Interruptor principal: apagado, tocar la cámara no abre nada (los elegidos se conservan). */
+    val usarAccesos: Boolean = true,
     val accesosActivos: Set<Acceso> = (Acceso.BARRAS + Acceso.BOTONES_POR_DEFECTO).toSet(),
     /** Todos los botones: los activos se ven en la isla en este orden (máximo [Acceso.MAX_BOTONES]). */
     val ordenBotones: List<Acceso> = Acceso.BOTONES,
@@ -139,6 +143,8 @@ data class Ajustes(
     val anchoNotificacion: Float = 372f,
     val anchoMusica: Float = 372f,
     // Carrusel de la isla (deslizar ← → sobre la cámara)
+    /** Interruptor principal: apagado, deslizar de lado no hace nada (los elegidos se conservan). */
+    val usarCarrusel: Boolean = true,
     val ordenDatos: List<Dato> = Dato.entries,
     val datosActivos: Set<Dato> = Dato.POR_DEFECTO,
     val paletas: List<PaletaGuardada> = emptyList(),
@@ -194,6 +200,7 @@ data class Ajustes(
         put("estiloIsla", estiloIsla.name); put("desenfoque", desenfoque); put("oscuridad", oscuridad); put("tenirTema", tenirTema)
         put("modoNotificaciones", modoNotificaciones.name); put("appsIsla", JSONArray(appsIsla.map { it.name }))
         put("appsExtra", JSONArray(appsExtra.toList()))
+        put("cierreMensajes", cierreMensajes.name); put("usarAccesos", usarAccesos); put("usarCarrusel", usarCarrusel)
         put("modoExpansion", modoExpansion.name); put("animacionAviso", animacionAviso); put("estiloAviso", estiloAviso.name); put("velocidadAviso", velocidadAviso)
         put("accesosActivos", JSONArray(accesosActivos.map { it.name })); put("ordenBotones", JSONArray(ordenBotones.map { it.name }))
         put("vibracionAccesos", vibracionAccesos.name)
@@ -246,6 +253,9 @@ data class Ajustes(
                 modoNotificaciones = enumDe(j.optString("modoNotificaciones"), d.modoNotificaciones),
                 appsExtra = j.optJSONArray("appsExtra")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }.toSet() } ?: d.appsExtra,
                 modoExpansion = enumDe(j.optString("modoExpansion"), d.modoExpansion),
+                cierreMensajes = enumDe(j.optString("cierreMensajes"), d.cierreMensajes),
+                usarAccesos = j.optBoolean("usarAccesos", d.usarAccesos),
+                usarCarrusel = j.optBoolean("usarCarrusel", d.usarCarrusel),
                 animacionAviso = j.optBoolean("animacionAviso", d.animacionAviso),
                 estiloAviso = enumDe(j.optString("estiloAviso"), d.estiloAviso),
                 velocidadAviso = j.optInt("velocidadAviso", d.velocidadAviso).coerceIn(1, 5),

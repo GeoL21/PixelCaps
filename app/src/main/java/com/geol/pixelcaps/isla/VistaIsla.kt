@@ -530,6 +530,11 @@ class VistaIsla(ctx: Context, private val ventana: AnfitrionIsla) : FrameLayout(
         if (z != null) ventana.ajustar(z, reposo = true) else ventana.reposo()
     }
 
+    /** Cambió [zonaReposo] con la isla quieta: la zona de toque se vuelve a colocar ya. */
+    fun recolocarToque() {
+        if (visibility != VISIBLE) colocarZonaReposo() else if (!calentando && !animando()) ventana.ajustar(zonaVentanaToque())
+    }
+
     /**
      * Corrimiento entre la ventana de toque y la forma: los toques llegan relativos a la ventana
      * y los contenidos los esperan relativos a la forma (x forma = x ventana + toqueDx).

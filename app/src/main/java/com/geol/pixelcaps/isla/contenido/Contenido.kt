@@ -43,6 +43,8 @@ interface Acciones {
     fun enviarCon(pi: PendingIntent, datos: android.content.Intent): Boolean = false
     /** Quita de la bandeja los mensajes de la conversación [clave] (null = todos). */
     fun quitarMensajes(clave: String?) {}
+    /** ¿Está el teclado en pantalla? (escribir no cuenta como "tocar fuera" de la isla). */
+    fun tecladoAbierto(): Boolean = false
 }
 
 /** Un contenido de la isla: su vista (colocada una vez), su forma y cómo responde a toques. */

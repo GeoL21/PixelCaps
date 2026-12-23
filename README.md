@@ -19,11 +19,11 @@ cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo ne
 - **Accesos rápidos**: toca la cámara con la isla en reposo y se expande con brillo, volumen y
   hasta 4 botones a elegir: Wi‑Fi, datos, Wallet (NFC por 5 minutos), linterna con intensidad,
   Bluetooth (mantén presionado para ver lo conectado y su batería), ubicación y modo avión.
-  Se eligen y ordenan en Ajustes.
+  Se eligen y ordenan en Ajustes. Se pueden apagar con un interruptor.
 - **Carrusel de datos**: desliza ← → sobre la cámara para ver de un vistazo la próxima alarma,
   el próximo evento, la batería, los pasos del día, los datos móviles usados hoy, el tiempo de
   pantalla, lo conectado por Bluetooth, la red y el almacenamiento. Un toque muestra el detalle.
-  Tú eliges cuáles y en qué orden; la música y las llamadas entran solas mientras están activas.
+  Tú eliges cuáles y en qué orden (o lo apagas del todo); la música y las llamadas entran solas mientras están activas.
 - **Modo de notificaciones** (Ajustes → Notificaciones):
   - **Stock** (por defecto): cada app muestra su propia notificación, como si no hubiera isla.
     Los mensajes y las llamadas de WhatsApp, Telegram y el teléfono no van a la isla.
@@ -31,7 +31,8 @@ cambia con resortes a 120 Hz (alargada, dividida en dos o tarjeta), con fondo ne
     con un contador. **Al tocar** (por defecto): la isla avisa en compacto con una animación del color
     de la app (Pista, Gota de agua, Relámpagos, Barrido de brillo, Destello del logo u Onda) y queda con el borde encendido;
     un toque abre el mensaje y otro toque lo abre en la app; mantener presionada abre los accesos.
-    **Automática**: el mensaje se despliega solo. La llamada entrante la muestra Android (enciende la
+    **Automática**: el mensaje se despliega solo. El mensaje abierto se queda hasta que lo cierres con la X,
+    abras el chat o toques fuera de la isla; si prefieres, también puede cerrarse solo. La llamada entrante la muestra Android (enciende la
     pantalla); la isla muestra la llamada en curso con su tiempo y el botón de colgar. Si la app todavía muestra su
     ventana emergente (notificación doble), la isla te lleva al ajuste exacto para quitarla.
     Si PixelCaps se apaga, te avisa con una notificación para que no te pierdas nada.

@@ -47,8 +47,10 @@ object Centro {
     }
 
     fun publicada(sbn: StatusBarNotification, ranking: android.service.notification.NotificationListenerService.RankingMap? = null) {
-        revisarDoble(sbn, ranking)
         arbitro?.let { seguro { LectorNotificaciones.procesar(sbn, it, inicial = false, paqueteFrente, ranking) } }
+        // Después de procesarla: solo cuenta como doble lo que de verdad salió en la isla (no los estados
+        // de WhatsApp, los envíos de fotos, etc.).
+        if (com.geol.pixelcaps.estado.Bandeja.conversaciones().any { it.clave == sbn.key }) revisarDoble(sbn, ranking, nueva = true)
         // El reproductor actualizó su notificación (a veces trae la carátula antes que la sesión).
         if (sbn.notification.extras.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION)) musica?.reevaluar()
     }
@@ -70,7 +72,7 @@ object Centro {
      * ¿Sale doble? Solo apps elegidas en "Todo en la isla" y solo mensajes (las llamadas
      * entrantes las muestra Android). Solo se mira el canal.
      */
-    private fun revisarDoble(sbn: StatusBarNotification, ranking: android.service.notification.NotificationListenerService.RankingMap?) {
+    private fun revisarDoble(sbn: StatusBarNotification, ranking: android.service.notification.NotificationListenerService.RankingMap?, nueva: Boolean = false) {
         val l = lector ?: return
         val a = com.geol.pixelcaps.config.Config.actual
         val n = sbn.notification
@@ -86,7 +88,7 @@ object Centro {
         // Lo que llegó con la app abierta sigue sin contar aunque luego se revise de nuevo (al cambiar el Ranking).
         if (sbn.packageName == paqueteFrente) { conAppAbierta.add(sbn.key); return }
         if (sbn.key in conAppAbierta) return
-        seguro { RevisionDoble.observar(l, app, sbn, ranking) }
+        seguro { RevisionDoble.observar(l, app, sbn, ranking, nueva) }
     }
 
     /** Cambió el Ranking (por ejemplo, el usuario apagó "Mostrar en pantalla"): se revisa al momento. */

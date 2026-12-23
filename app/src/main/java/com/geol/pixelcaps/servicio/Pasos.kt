@@ -102,8 +102,11 @@ object Pasos {
         ctx, 0, Intent(ctx, MedianochePasos::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
+    /** ¿Se usan los pasos? El dato encendido y el carrusel también. */
+    fun enUso(a: com.geol.pixelcaps.config.Ajustes) = a.usarCarrusel && Dato.PASOS in a.datosActivos
+
     /** Alarma no exacta a la próxima medianoche (si el dato está encendido y con permiso). */
-    fun programar(ctx: Context, activo: Boolean = Dato.PASOS in Config.actual.datosActivos) {
+    fun programar(ctx: Context, activo: Boolean = enUso(Config.actual)) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         if (!permitido(ctx) || !activo) { am.cancel(intento(ctx)); return }
         val manana = Calendar.getInstance().apply {

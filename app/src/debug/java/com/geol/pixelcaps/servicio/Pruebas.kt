@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
 import com.geol.pixelcaps.config.Ajustes
-import com.geol.pixelcaps.isla.Resortes
 import org.json.JSONObject
 
 /**
@@ -15,7 +14,6 @@ import org.json.JSONObject
  * receptor que otra app pueda llamar.
  *
  *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --es estado musica|llamada|tiempo|…|nada
- *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --es velocidad suave|normal|rapido
  *   adb shell "am broadcast -a com.geol.pixelcaps.PRUEBA --es ajustes '{\"ondaAltura\":5}'"
  *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --ez restaurar true
  *   adb shell am broadcast -a com.geol.pixelcaps.PRUEBA --es mensaje "Laura|¿Ya saliste?"
@@ -26,9 +24,6 @@ object Pruebas {
     fun conectar(s: ServicioAccesibilidad): () -> Unit {
         val receptor = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                i.getStringExtra("velocidad")?.let { v ->
-                    Resortes.entries.firstOrNull { it.name.equals(v, true) }?.let { s.pruebaVelocidad(it) }
-                }
                 i.getStringExtra("ajustes")?.let { parche ->
                     val p = runCatching { JSONObject(parche) }.getOrNull()
                     if (p == null) { Log.w("PixelCaps", "Prueba: JSON inválido"); return@let }
@@ -46,6 +41,9 @@ object Pruebas {
                 if (i.getBooleanExtra("restaurar", false)) s.pruebaAjustes { Ajustes.POR_DEFECTO }
                 if (i.getBooleanExtra("info", false)) Log.i("PixelCaps", "Diagnóstico: ${s.diagnostico()}")
                 i.getStringExtra("estado")?.let { s.probar(it) }
+                // Conversación simulada directa a la isla: --es chat "Nombre|texto"; --es leido "Nombre" la quita
+                i.getStringExtra("chat")?.let { s.pruebaChat(it) }
+                i.getStringExtra("leido")?.let { s.quitarMensajes("prueba.$it") }
                 // Mensaje simulado tipo WhatsApp (con respuesta): --es mensaje "Nombre|texto"
                 i.getStringExtra("mensaje")?.let { MensajePrueba.publicar(c, it) }
             }

@@ -68,6 +68,16 @@ import kotlin.math.roundToInt
 @Composable
 fun PantallaAccesos(a: Ajustes, cambiar: Cambiar, revision: Int) {
     val res = androidx.compose.ui.platform.LocalResources.current
+    FilaPrincipal(
+        res.getString(R.string.accesos_usar),
+        res.getString(if (a.usarAccesos) R.string.accesos_usar_si else R.string.accesos_usar_no), a.usarAccesos,
+    ) { si -> cambiar { it.copy(usarAccesos = si) } }
+    SegunInterruptor(a.usarAccesos) { ContenidoAccesosAjustes(a, cambiar, revision) }
+}
+
+@Composable
+private fun ContenidoAccesosAjustes(a: Ajustes, cambiar: Cambiar, revision: Int) {
+    val res = androidx.compose.ui.platform.LocalResources.current
     val c = LocalColores.current
     val ctx = LocalContext.current
     Text(

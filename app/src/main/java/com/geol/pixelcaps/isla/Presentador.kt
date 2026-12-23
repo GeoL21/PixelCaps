@@ -83,14 +83,32 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
     private var accesosSobreAviso = false
     private var vigilando = false
 
-    /** Toques fuera: con los accesos abiertos o con un mensaje abierto en el modo "Al tocar". */
+    /**
+     * Toques fuera: con los accesos abiertos o con un mensaje abierto (en el cierre automático,
+     * solo en el modo "Al tocar"; en el manual, solo mientras el mensaje se ve).
+     */
     private fun vigilar() {
-        val v = accesosAbiertos || (mensajeAbierto && alTocar())
+        val v = accesosAbiertos || (if (manual()) mensajeEnPantalla else mensajeAbierto && alTocar())
         if (v != vigilando) { vigilando = v; ventana.vigilarFuera(v) }
     }
 
     /** Modo "Al tocar": el mensaje avisa en compacto y se abre al tocar. */
     private fun alTocar() = com.geol.pixelcaps.config.Config.actual.modoExpansion == com.geol.pixelcaps.config.ModoExpansion.AL_TOCAR
+    /** "Cerrar mensajes: Manual": el mensaje abierto se queda hasta la X, abrir el chat o un toque fuera. */
+    private fun manual() = Config.actual.cierreMensajes == com.geol.pixelcaps.config.CierreMensajes.MANUAL
+    /** La tarjeta del mensaje es lo que se ve ahora mismo. */
+    private var mensajeEnPantalla = false
+    /** Mensaje que muestra la tarjeta y desde cuándo (contra toques accidentales). */
+    private var mensajeMostrado: com.geol.pixelcaps.estado.Mensaje? = null
+    private var mensajeDesde = 0L
+    /** El mensaje abierto se puede ver (no lo tapa una llamada ni la pantalla bloqueada). */
+    private var mensajeVisible = false
+    /** El usuario abrió el mensaje durante una llamada en curso, o con la pantalla bloqueada. */
+    private var abiertoEnLlamada = false
+    private var abiertoBloqueado = false
+    /** Pantalla bloqueada: en el cierre manual, el mensaje que quedó abierto se ve compacto. */
+    var bloqueada = false
+        set(v) { if (field != v) { field = v; abiertoBloqueado = false; if (manual() && mensajeAbierto) refrescar() } }
     /** Llegó un mensaje y la animación de aviso aún no se reprodujo. */
     private var avisoNuevo = false
 
@@ -192,6 +210,29 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (app != null) ofrecerDoble(app)
         refrescar()
     }
+    /** Cierre manual, la X: quita solo la conversación que se ve; si quedan otras, sale la siguiente. */
+    private fun cerrarConversacion(m: com.geol.pixelcaps.estado.Mensaje) {
+        if (previa || android.os.SystemClock.uptimeMillis() - mensajeDesde < ESPERA_EQUIS_MS) return
+        acc.vibrar(false)
+        acc.quitarMensajes(m.clave)
+        if (com.geol.pixelcaps.estado.Bandeja.vacia) sinMensajes(m.app)
+    }
+
+    /** Cierre manual, toque fuera: quita todos los mensajes. */
+    private fun cerrarTodos() {
+        val app = mensajes()?.ultimo?.app
+        acc.quitarMensajes(null)
+        sinMensajes(app)
+    }
+
+    /** Cierre manual: ya no queda ninguno (también si se veía dentro del carrusel). */
+    private fun sinMensajes(app: com.geol.pixelcaps.config.AppIsla?) {
+        mensajeAbierto = false; llegadaPendiente = false
+        if (pagina != null) salirDelCarrusel()
+        if (app != null) ofrecerDoble(app)
+        refrescar()
+    }
+
     /** El mensaje abierto es uno que acaba de llegar (no uno que el usuario abrió). */
     private var llegadaPendiente = false
 
@@ -227,7 +268,10 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         vista.alFuera = alFuera@{ d ->
             if (previaTam != null) return@alFuera
             if (accesosAbiertos) { if (!(aplicandoAcceso && d == 0)) cerrarAccesos() }
-            else if (mensajeAbierto && alTocar() && respondiendo == null) mensajeVisto()
+            else if (manual()) {
+                // Escribir en el teclado también llega como "toque fuera": no cierra nada.
+                if (mensajeEnPantalla && android.os.SystemClock.uptimeMillis() - mensajeDesde >= ESPERA_FUERA_MS && !acc.tecladoAbierto()) cerrarTodos()
+            } else if (mensajeAbierto && alTocar() && respondiendo == null) mensajeVisto()
         }
         vista.alDeslizarAbajo = { if (previaTam == null) { cerrarAccesos(); acc.abrirCortina() } }
         vista.alMantener = alMantener@{ x, y ->
@@ -250,6 +294,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             if (previaTam != null) return@alDeslizarArriba
             when {
                 prueba -> { prueba = false; mostrar(ultima, forzar = true) }
+                mensajeEnPantalla && manual() -> Unit // el mensaje solo se cierra con la X, al abrirlo o tocando fuera
                 pagina != null -> arribaCarrusel()
                 else -> compactar()
             }
@@ -319,11 +364,18 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 resultado = null; manejador.removeCallbacks(cerrarResultado)
                 manejador.removeCallbacks(cerrarMensaje); mensajeAbierto = false
                 acc.vibrar(false); acc.enviar(m.abrir)
+                if (manual()) {
+                    // Solo esta conversación; si quedan otras, la compacta (no tapa el chat).
+                    if (pagina != null) salirDelCarrusel()
+                    avisoNuevo = false; llegadaPendiente = false
+                    acc.quitarMensajes(m.clave)
+                }
                 // "Al tocar": abrir el chat cuenta como visto (contador a 0).
-                if (alTocar()) acc.quitarMensajes(null)
+                else if (alTocar()) acc.quitarMensajes(null)
                 refrescar()
             },
-            alCerrar = { if (alTocar() && resultado == null) mensajeVisto() else cerrarMensajeYa() },
+            alEquis = { cerrarConversacion(it) },
+            alCerrar = { if (manual() && resultado == null) mensajes()?.let { cerrarConversacion(it.ultimo) } else if (alTocar() && resultado == null) mensajeVisto() else cerrarMensajeYa() },
         )
         tarjetaRespuesta = com.geol.pixelcaps.isla.contenido.TarjetaRespuesta(
             ctx, geo, alEnviar = { t, eleccion -> enviarRespuesta(t, eleccion) }, alCancelar = { cancelarRespuesta() },
@@ -339,7 +391,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         vista.registrar(dividida.burbuja, dividida.rectBurbuja)
         recursos?.let { r -> for (c in todos) c.aplicar(r) }
         // La cámara recibe el toque (accesos) y el deslizar de lado (carrusel) aunque la isla esté oculta.
-        vista.zonaReposo = zonaCamara(geo)
+        vista.zonaReposo = zonaReposo(geo)
         if (actual == null && !suspendida) vista.colocarZonaReposo()
         // Vista previa de Ajustes: la isla expandida queda abierta para ver los cambios en vivo.
         if (previa && previaAccesos && !accesos.vacio) { accesos.refrescar(); accesosAbiertos = true }
@@ -350,6 +402,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
      * posición o el tamaño, se reconstruyen los contenidos (solo pasa al ajustar).
      */
     fun aplicar(r: Recursos, geometria: Geometria?) {
+        if (!previa) aplicarInterruptores()
         vista.cuandoQuieta {
             recursos = r
             vista.colores(r.colores)
@@ -362,6 +415,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 construir()
                 mostrar(ultima)
             } else {
+                // Accesos o carrusel encendidos o apagados: la zona de la cámara cambia ya.
+                val z = zonaReposo(ventana.geo)
+                if (z != vista.zonaReposo) { vista.zonaReposo = z; if (!suspendida) vista.recolocarToque() }
                 // Ahora solo el que se ve; el resto, de a uno cuando el hilo esté libre entre
                 // cuadros (así un cambio de ajustes no recarga un solo cuadro con todo).
                 val visible = actual
@@ -372,6 +428,23 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             }
         }
     }
+
+    /** Lo apagado se cierra, y el mensaje abierto toma el modo de cierre elegido. */
+    private fun aplicarInterruptores() {
+        if (!Config.actual.usarAccesos) cerrarAccesos()
+        if (!Config.actual.usarCarrusel) cerrarCarrusel()
+        val m = manual()
+        if (m != eraManual) {
+            eraManual = m
+            manejador.removeCallbacks(cerrarMensaje)
+            if (mensajeAbierto) { if (!m) manejador.postDelayed(cerrarMensaje, MENSAJE_TOQUE_MS); refrescar() }
+        }
+    }
+    private var eraManual = manual()
+
+    /** Zona de la cámara en reposo; sin accesos ni carrusel no hay (los toques pasan a la app). */
+    private fun zonaReposo(geo: Geometria) =
+        if (Config.actual.usarAccesos || Config.actual.usarCarrusel) zonaCamara(geo) else null
 
     private val porAplicar = ArrayList<Contenido>()
     private var esperandoLibre = false
@@ -418,6 +491,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         prueba = false
         previaTam?.let { if (!suspendida) { mostrarPreviaTamano(it); return } }
         if (suspendida) {
+            mensajeEnPantalla = false
+            vigilar()
             // Viendo un video o en horizontal: solo una llamada entrante, como tarjeta flotante.
             val llamadaEntrante = (a as? Llamada)?.takeIf { it.entrante && soloLlamadas }
             val c = llamadaEntrante?.let { contenidoDe(it) }
@@ -446,7 +521,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         val hayLlamada = a is Llamada || b is Llamada
         huboLlamada = hayLlamada
         var llegoNuevo = false
-        if (msj == null) {
+        if (msj == null && manual() && !com.geol.pixelcaps.estado.Bandeja.vacia) {
+            // Un aviso breve u otras actividades lo tapan un momento: el mensaje abierto vuelve después.
+        } else if (msj == null) {
             if (mensajeAbierto) { manejador.removeCallbacks(cerrarMensaje); mensajeAbierto = false }
             nuevosVistos = 0
             avisoNuevo = false
@@ -457,14 +534,17 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
                 // Otra notificación tapa el aviso de doble: volverá a salir la próxima vez.
                 if (avisoDoble != null) { manejador.removeCallbacks(cerrarAviso); avisoDoble = null }
                 llegoNuevo = true
-                if (alTocar()) {
+                if (manual() && mensajeAbierto) {
+                    // Ya hay uno abierto: se ve el nuevo en su lugar, con "+N más".
+                } else if (alTocar()) {
                     // Avisa en compacto: cada mensaje nuevo vuelve a reproducir la animación.
                     avisoNuevo = true
                 } else {
                     mensajeAbierto = true
                     llegadaPendiente = true
+                    abiertoBloqueado = false
                     manejador.removeCallbacks(cerrarMensaje)
-                    manejador.postDelayed(cerrarMensaje, MENSAJE_LLEGA_MS)
+                    if (!manual()) manejador.postDelayed(cerrarMensaje, MENSAJE_LLEGA_MS)
                 }
                 if (pagina != null) salirDelCarrusel()
             }
@@ -482,18 +562,23 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             musicaExpandida = false
         }
 
+        if (a !is Llamada || a.entrante) abiertoEnLlamada = false
+        // Una llamada siempre tapa el mensaje abierto (salvo que se abra a propósito durante la llamada).
+        mensajeVisible = mensajeAbierto && (a !is Llamada || abiertoEnLlamada) && !(manual() && bloqueada && !abiertoBloqueado)
+
         // ¿Qué actividad se ve sola? La principal, salvo que el usuario haya elegido la segunda.
         val vis = when {
             b == null -> a
+            manual() && mensajeVisible && msj != null -> msj
             enfocada == b.tipo -> b
             musicaExpandida && b is Musica -> b
-            mensajeAbierto && b is com.geol.pixelcaps.estado.Mensajes -> b
+            mensajeVisible && b is com.geol.pixelcaps.estado.Mensajes -> b
             expandida != null && expandida == b.tipo -> b
             else -> a
         }
         // Dos actividades fijas y ninguna expandida o elegida: isla dividida (forma C).
         val dividir = a != null && b != null && !a.tipo.temporal && enfocada == null && expandida == null &&
-            !musicaExpandida && !mensajeAbierto && !(a is Llamada && a.entrante)
+            !musicaExpandida && !mensajeVisible && !(a is Llamada && a.entrante)
 
         // Un aviso breve (mensaje, carga…) interrumpe el carrusel.
         if (pagina != null && a?.tipo?.temporal == true) salirDelCarrusel()
@@ -516,6 +601,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
             else -> contenidoDe(vis)
         }
         actualizarAviso(c)
+        mensajeEnPantalla = c === tarjetaMensaje && resultado == null
+        if (!mensajeEnPantalla) mensajeMostrado = null
+        else if (msj != null && msj.ultimo !== mensajeMostrado) { mensajeMostrado = msj.ultimo; mensajeDesde = android.os.SystemClock.uptimeMillis() }
         vigilar()
         val ladoAhora = lado
         lado = 0
@@ -568,7 +656,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
      * la inercia (r = 0,998): cambia de página o vuelve con .snappy y la velocidad del dedo.
      */
     private fun alLado(dx: Float, fin: Boolean, vx: Float) {
-        if (arrastreUsado || previaTam != null || suspendida || accesosAbiertos || prueba) {
+        if (!Config.actual.usarCarrusel || arrastreUsado || previaTam != null || suspendida || accesosAbiertos || prueba) {
             if (fin) { ladoCambiado = false; vista.soltarLado(vx) }
             return
         }
@@ -596,7 +684,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
 
     /** Deslizar de lado: entra al carrusel o pasa a la página siguiente o anterior. */
     fun deslizar(dir: Int) {
-        if (suspendida || accesosAbiertos || prueba) return
+        if (!Config.actual.usarCarrusel || suspendida || accesosAbiertos || prueba) return
         val nuevas = construirPaginas()
         if (nuevas.isEmpty()) return
         // Vibración suave en cada deslizamiento (con la intensidad elegida): el gesto se tomó.
@@ -732,7 +820,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
      * Con un solo acceso activo, el toque lo ejecuta directamente.
      */
     fun abrirAccesos(sobreAviso: Boolean = false) {
-        if (suspendida || accesos.vacio) return
+        if (suspendida || accesos.vacio || !(previa || Config.actual.usarAccesos)) return
         if (sobreAviso) {
             if (mensajes() == null) return
             acc.vibrar(true)
@@ -818,7 +906,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         } else grabacion.also { it.mostrar(a) }
         is Microfono -> microfono
         Camara -> camara
-        is com.geol.pixelcaps.estado.Mensajes -> if (mensajeAbierto) tarjetaMensaje.also { it.mostrar(a) } else pildoraMensajes.also { it.mostrar(a) }
+        is com.geol.pixelcaps.estado.Mensajes -> if (mensajeVisible) tarjetaMensaje.also { it.mostrar(a) } else pildoraMensajes.also { it.mostrar(a) }
         is Tiempo -> tiempo.also { it.mostrar(a) }
         is Carga -> aviso.also { it.mostrar(Avisos.carga(ctx, a.porcentaje)) }
         is Aviso -> when {
@@ -832,6 +920,8 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         t ?: return
         acc.vibrar(false)
         enfocada = t
+        // Mensaje abierto debajo de la llamada: tocar su burbuja lo vuelve a mostrar.
+        if (t == TipoEstado.MENSAJES && mensajeAbierto) abiertoEnLlamada = true
         manejador.removeCallbacks(desenfocar)
         manejador.postDelayed(desenfocar, ENFOQUE_MS)
         refrescar()
@@ -858,7 +948,7 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         if (expandida != null) { expandida = null; cambio = true }
         if (musicaExpandida) { manejador.removeCallbacks(colapsarMusica); musicaExpandida = false; cambio = true }
         if (enfocada != null) { manejador.removeCallbacks(desenfocar); enfocada = null; cambio = true }
-        if (mensajeAbierto && respondiendo == null) { manejador.removeCallbacks(cerrarMensaje); mensajeAbierto = false; cambio = true }
+        if (mensajeAbierto && !manual() && respondiendo == null) { manejador.removeCallbacks(cerrarMensaje); mensajeAbierto = false; cambio = true }
         if (cambio) { acc.vibrar(false); refrescar() }
     }
 
@@ -922,8 +1012,10 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         mensajeAbierto = true
         llegadaPendiente = false
         avisoNuevo = false
+        abiertoEnLlamada = ultima is Llamada
+        abiertoBloqueado = bloqueada
         manejador.removeCallbacks(cerrarMensaje)
-        manejador.postDelayed(cerrarMensaje, if (alTocar()) MENSAJE_AL_TOCAR_MS else MENSAJE_TOQUE_MS)
+        if (!manual()) manejador.postDelayed(cerrarMensaje, if (alTocar()) MENSAJE_AL_TOCAR_MS else MENSAJE_TOQUE_MS)
         refrescar()
     }
 
@@ -1020,6 +1112,9 @@ class Presentador(private val ctx: Context, private val ventana: AnfitrionIsla, 
         const val MENSAJE_TOQUE_MS = 5000L
         /** "Al tocar": el mensaje abierto se cierra solo a los 8 s (o con un toque fuera). */
         const val MENSAJE_AL_TOCAR_MS = 8000L
+        /** Cierre manual: contra toques accidentales, desde que el mensaje aparece o cambia. */
+        const val ESPERA_EQUIS_MS = 400L
+        const val ESPERA_FUERA_MS = 1500L
         const val ENFOCAR_MS = 350L
         const val ENVIADO_MS = 1300L
         const val FALLO_MS = 6000L

@@ -13,6 +13,9 @@ enum class ModoNotificaciones { STOCK, ISLA }
 /** Al llegar un mensaje en "Todo en la isla": AL_TOCAR avisa en compacto; AUTOMATICA se despliega sola. */
 enum class ModoExpansion { AL_TOCAR, AUTOMATICA }
 
+/** El mensaje abierto: MANUAL se queda hasta que el usuario lo cierre (X o toque fuera); AUTOMATICO se cierra solo. */
+enum class CierreMensajes { MANUAL, AUTOMATICO }
+
 /** Animación de aviso de la compacta (se reproduce una vez y queda el borde encendido). */
 enum class EstiloAviso(@StringRes val nombre: Int, @StringRes val detalle: Int) {
     PISTA(R.string.aviso_pista, R.string.aviso_pista_det),
